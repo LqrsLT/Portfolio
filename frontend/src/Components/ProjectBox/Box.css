@@ -28,7 +28,8 @@
 
 }
 
-.project-box:hover {
+.project-box:hover,
+.project-box.active {
     height: 12vw;
 }
 

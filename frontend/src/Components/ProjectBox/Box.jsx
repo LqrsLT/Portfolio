@@ -1,11 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './Box.css'
 
 export default function Boxes({ data }) {
     const getItemsForSection = (remainder) => 
     data.filter((_, index) => index % 3 === remainder);
-    
+
     const [sidebar, setSidebar] = useState(null)
+    const [activeBox, setActiveBox] = useState(null)
 
     useEffect(() => {
         if (!sidebar) {
@@ -21,32 +22,52 @@ export default function Boxes({ data }) {
 
     }, [sidebar])
     
+    useEffect(()=> {
+        if (!activeBox) {
+            return
+        }
+
+        let element = activeBox.current
+        element.classList.add('active')
+
+        return () => {
+            element.classList.remove('active')
+        }
+
+    }, [activeBox])
 
     return <section className='column-container'>
         <section className="column" id='1'>
             {getItemsForSection(0).map((item) => (
-                <Box key={item.item} data={item} id={item.item} setSidebar={setSidebar}/>
+                <Box key={item.item} data={item} id={item.item} setSidebar={setSidebar} activeBox={activeBox} setActiveBox={setActiveBox}/>
             ))}
         </section>
         
         <section className="column" id='2'>
             {getItemsForSection(1).map((item) => (
-                <Box key={item.item} data={item} id={item.item} setSidebar={setSidebar}/>
+                <Box key={item.item} data={item} id={item.item} setSidebar={setSidebar} activeBox={activeBox} setActiveBox={setActiveBox}/>
             ))}
         </section>
         
         <section className="column" id='3'>
             {getItemsForSection(2).map((item) => (
-                <Box key={item.item} data={item} id={item.item} setSidebar={setSidebar}/>
+                <Box key={item.item} data={item} id={item.item} setSidebar={setSidebar} activeBox={activeBox} setActiveBox={setActiveBox}/>
             ))}
         </section>
     </section>
 }
 
-function Box({data, id, setSidebar}) {
+function Box({data, id, setSidebar, activeBox, setActiveBox}) {
     const sidebarRef = useRef(null)
+    const boxRef = useRef(null)
     const shortDRef = useRef(null)
     const longDRef = useRef(null)
+
+    useEffect(() => {
+        if (activeBox !== boxRef) {
+            onMouseLeave();
+        }
+    }, [activeBox]); 
 
     function onMouseEnter() {
         let shortText = shortDRef.current
@@ -58,6 +79,12 @@ function Box({data, id, setSidebar}) {
     }
 
     function onMouseLeave() {
+        let box = boxRef.current
+
+        if (box.classList.contains('active')){
+            return
+        }
+
         let shortText = shortDRef.current
         let longText = longDRef.current
 
@@ -71,25 +98,31 @@ function Box({data, id, setSidebar}) {
 
     }
 
-    function onMouseClick() {
+    function onMouseClickOpen() {
         setSidebar(sidebarRef)
+        setActiveBox(boxRef)
+    }
+
+    function onMouseClickClose() {
+        setSidebar(null)
+        setActiveBox(null)
+
+        let box = boxRef.current
+        box.classList.remove('active')
+        onMouseLeave()
     }
 
     return <>
-        <div className="project-box" key={id} onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave} onMouseDown={onMouseClick}>
+        <div className="project-box" ref={boxRef} key={id} onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave} onMouseDown={onMouseClickOpen}>
             <h1 className="title">{ data.title }</h1>
             <p className="short-description" ref={shortDRef}>{ data.short_description }</p>
             <p className="long-description" ref={longDRef}>{ data.long_description }</p>
         </div>
-        <Sidebar sidebarRef={sidebarRef} data={data}/>
+        <Sidebar sidebarRef={sidebarRef} data={data} onMouseClick={onMouseClickClose}/>
     </>
 }
 
-function Sidebar({sidebarRef, data}) {
-    function onMouseClick() {
-        let sidebar = sidebarRef.current
-        sidebar.style.transform = 'translateX(100%)';
-    }
+function Sidebar({sidebarRef, data, onMouseClick}) {
 
     return <>
         <div className="sidebar" ref={sidebarRef}>
