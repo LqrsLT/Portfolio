@@ -21,12 +21,8 @@ function Box({data, id}){
             </div>
 
             <div className="info_box">
-                <div className="title">
-                <h1>{data.title}</h1>
-                </div>
-                <div className="explain">
-                <p>{data.explain}</p>
-                </div>
+                <div className="title">{data.title}</div>
+                <div className="explain">{data.explain}</div>
                 <div className="languages">
                     {
                         data.languages.map((l, i) => {

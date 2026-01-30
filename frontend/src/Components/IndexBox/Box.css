@@ -21,13 +21,11 @@
 
 .year {
     width: fit-content;
-    font-size: 10px;
     color: rgba(255, 255, 255, 0.5);
-    white-space: nowrap;
-    gap: 5px;
 }
 
 .year h1 {
+    font-size: medium;
     display: inline;
 }
 
@@ -41,13 +39,12 @@
     margin-right: 2px;
 }
 
-.info_box {
-    margin-left: 10px;
-}
-
 .title {
-    margin-left: 10px;
+    width: fit-content;
+    padding-left: 10px;
     transition: .3s ease;
+    font-size: larger;
+    font-weight: bold;
 }
 
 .explain {
@@ -57,7 +54,6 @@
 
 .languages {
     margin-left: 20px;
-    margin-top: 5px;
 }
 
 .languages p {
