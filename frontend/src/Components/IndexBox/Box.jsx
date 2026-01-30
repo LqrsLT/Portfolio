@@ -1,9 +1,19 @@
+import { NavLink } from 'react-router-dom'
 import './Box.css'
 
-export default function Box({data}){
+export default function Boxes({data}){
     return <section className="projects">
-        <a href="projects">
-            <div className="box">
+        {
+            data.map((d, i) => {
+                return <Box data={d} id={i}/>
+            })
+        }
+    </section>
+}
+
+function Box({data, id}){
+    return  <NavLink to="projects" key={id}>
+        <div className="box">
             <div className="year">
                 <h1 className="start" >{data.start}</h1>
                 <hr className="line" />
@@ -25,8 +35,6 @@ export default function Box({data}){
                     }
                 </div>
             </div>
-            </div>
-        </a>
-    </section>
-
+        </div>
+    </NavLink>
 }

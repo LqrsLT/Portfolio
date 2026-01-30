@@ -43,7 +43,9 @@ export default function App() {
                     </div>
                 </section>
             </section>
-            {/* <Box data={boxData}/> */}
+            <section className="right">
+                <Box data={boxesData}/>
+            </section>
         </section>
     )
 }
@@ -79,11 +81,40 @@ const aboutData = {
     }
 }
 
-
-const boxData = {
-    start: 2025,
-    end: 2026,
-    title: "Digitect",
-    explain: "Working at digitect",
-    languages: ["C--", "R"]
-}
+const boxesData = [
+     {
+        start: 2025,
+        end: 2026,
+        title: "Digitect",
+        explain: "Working at digitect",
+        languages: ["C--", "R"]
+    },
+    {
+        start: 2025,
+        end: 2026,
+        title: "Digitect",
+        explain: "Working at digitect",
+        languages: ["C--", "R"]
+    },
+    // {
+    //     start: 2025,
+    //     end: 2026,
+    //     title: "Digitect",
+    //     explain: "Working at digitect",
+    //     languages: ["C--", "R"]
+    // }, 
+    // {
+    //     start: 2025,
+    //     end: 2026,
+    //     title: "Digitect",
+    //     explain: "Working at digitect",
+    //     languages: ["C--", "R"]
+    // }, 
+    // {
+    //     start: 2025,
+    //     end: 2026,
+    //     title: "Digitect",
+    //     explain: "Working at digitect",
+    //     languages: ["C--", "R"]
+    // },
+]

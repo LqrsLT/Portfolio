@@ -12,6 +12,11 @@
     padding: 10px;
     font-size: larger;
     max-width: 100%;
+    transition: filter 0.5s ease;
+}
+
+.projects:hover .box:not(:hover) {
+    filter: blur(2px);
 }
 
 .year {
