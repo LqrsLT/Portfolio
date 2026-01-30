@@ -15,20 +15,11 @@ a {
 
 body {
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  position: relative;
-  z-index: 1;
-  background-color: #191714;
-  overflow-x: hidden;
-  color: white;
-}
-
-.gradiant {
-  position: fixed;
-  z-index: -100;
-  width: 100%;
-  height: 100%;
-  top: 0;
-  left: 0;
   background-color: #191714;
   background-image: radial-gradient(circle at 90vw -10vh, #3d1391 5%, #191714 74%);
+  background-attachment: fixed; /* This keeps the gradient still while you scroll */
+  color: white;
+  min-height: 100vh;
+  margin: 0;
 }
+

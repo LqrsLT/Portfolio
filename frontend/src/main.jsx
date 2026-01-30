@@ -8,7 +8,7 @@ import Contact from './Pages/Contact/contact.jsx'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 
 function MainRouter() {
-  return <div className='gradiant'>
+  return <>
     <StrictMode>
       <BrowserRouter>
         <Routes>
@@ -19,7 +19,7 @@ function MainRouter() {
         </Routes>
       </BrowserRouter>
     </StrictMode>
-  </div>
+  </>
 }
 
 createRoot(document.getElementById('root')).render(<MainRouter />);
