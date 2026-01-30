@@ -1,11 +1,14 @@
+import { useParams } from 'react-router-dom';
 import Navbar from '../../Components/Navbar/Navbar'
 import Box from '../../Components/ProjectBox/Box'
 import './projects.css'
 
 export default function App() {
+    const { id } = useParams();
+
     return <>
         <Navbar/>
-        <Box data={boxesData}/>
+        <Box data={boxesData} activeID={id}/>
     </>
 }
 
@@ -16,7 +19,8 @@ const boxesData = [
         title: "Digitect",
         short_description: "Working at digitect",
         long_description: "I worked at digitect but i really need this text to be longer",
-        image_path: "Test",
+        image_path: "",
+        alt_image: "test",
         links: ["link", "link"],
     },
     {
@@ -24,7 +28,8 @@ const boxesData = [
         title: "Digitect",
         short_description: "Working at digitect",
         long_description: "I worked at digitect but i really need this text to be longer",
-        image_path: "Test",
+        image_path: "",
+        alt_image: "test",
         links: ["link", "link"],
     },
     {
@@ -32,7 +37,8 @@ const boxesData = [
         title: "Digitect",
         short_description: "Working at digitect",
         long_description: "I worked at digitect but i really need this text to be longer",
-        image_path: "Test",
+        image_path: "",
+        alt_image: "test",
         links: ["link", "link"],
     },
     {
@@ -40,7 +46,8 @@ const boxesData = [
         title: "Digitect",
         short_description: "Working at digitect",
         long_description: "I worked at digitect but i really need this text to be longer",
-        image_path: "Test",
+        image_path: "",
+        alt_image: "test",
         links: ["link", "link"],
     },
     {
@@ -48,7 +55,8 @@ const boxesData = [
         title: "Digitect",
         short_description: "Working at digitect",
         long_description: "I worked at digitect but i really need this text to be longer",
-        image_path: "Test",
+        image_path: "",
+        alt_image: "test",
         links: ["link", "link"],
     },
     {
@@ -56,7 +64,8 @@ const boxesData = [
         title: "Digitect",
         short_description: "Working at digitect",
         long_description: "I worked at digitect but i really need this text to be longer",
-        image_path: "Test",
+        image_path: "",
+        alt_image: "test",
         links: ["link", "link"],
     },
 ]

@@ -12,7 +12,7 @@ function MainRouter() {
       <BrowserRouter>
         <Routes>
           <Route index element={<Home />} />
-          <Route path="projects" element={<Project />} />
+          <Route path="/projects/:id?" element={<Project />} />
           <Route path="cv" element={<CV />} />
         </Routes>
       </BrowserRouter>

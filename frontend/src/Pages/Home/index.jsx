@@ -79,6 +79,7 @@ const aboutData = {
 
 const boxesData = [
      {
+        item:0,
         start: 2025,
         end: 2026,
         title: "Digitect",
@@ -86,6 +87,7 @@ const boxesData = [
         languages: ["C--", "R"]
     },
     {
+        item:1,
         start: 2025,
         end: 2026,
         title: "Digitect",

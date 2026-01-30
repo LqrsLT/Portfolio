@@ -4,16 +4,16 @@ import './Box.css'
 export default function Boxes({data}){
     return <section className="projects">
         {
-            data.map((d, i) => {
-                return <Box data={d} id={i}/>
+            data.map((d) => {
+                return <Box data={d} key={d.item}/>
             })
         }
     </section>
 }
 
-function Box({data, id}){
-    return  <NavLink to="projects" key={id}>
-        <div className="box">
+function Box({data}){
+    return  <NavLink to={`/projects/${data.item}`} key={data.item}>
+        <div className="box" key={data.item}>
             <div className="year">
                 <h1 className="start" >{data.start}</h1>
                 <hr className="line" />

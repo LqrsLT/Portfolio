@@ -33,6 +33,19 @@
     height: 12vw;
 }
 
+.project-box:hover .short-description,
+.project-box.active .short-description {
+    opacity: 0;
+    max-height: 0;
+}
+
+.project-box:hover .long-description,
+.project-box.active .long-description {
+    opacity: 1;
+    max-height: fit-content;
+}
+
+
 .title {
     margin: 0;
     min-width: fit-content;
