@@ -1,32 +1,49 @@
-import { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import './Box.css'
 
 export default function Boxes({ data }) {
     const getItemsForSection = (remainder) => 
-        data.filter((_, index) => index % 3 === remainder);
+    data.filter((_, index) => index % 3 === remainder);
+    
+    const [sidebar, setSidebar] = useState(null)
+
+    useEffect(() => {
+        if (!sidebar) {
+            return
+        }
+
+        let element = sidebar.current
+        element.style.transform = 'translateX(0%)';
+
+        return () => {
+            element.style.transform = 'translateX(100%)';
+        };
+
+    }, [sidebar])
+    
 
     return <section className='column-container'>
         <section className="column" id='1'>
-            {getItemsForSection(0).map((item, i) => (
-                <Box key={i} data={item} id={i} />
+            {getItemsForSection(0).map((item) => (
+                <Box key={item.item} data={item} id={item.item} setSidebar={setSidebar}/>
             ))}
         </section>
         
         <section className="column" id='2'>
-            {getItemsForSection(1).map((item, i) => (
-                <Box key={i} data={item} id={i} />
+            {getItemsForSection(1).map((item) => (
+                <Box key={item.item} data={item} id={item.item} setSidebar={setSidebar}/>
             ))}
         </section>
         
         <section className="column" id='3'>
-            {getItemsForSection(2).map((item, i) => (
-                <Box key={i} data={item} id={i} />
+            {getItemsForSection(2).map((item) => (
+                <Box key={item.item} data={item} id={item.item} setSidebar={setSidebar}/>
             ))}
         </section>
     </section>
 }
 
-function Box({data, id}) {
+function Box({data, id, setSidebar}) {
     const sidebarRef = useRef(null)
     const shortDRef = useRef(null)
     const longDRef = useRef(null)
@@ -55,9 +72,7 @@ function Box({data, id}) {
     }
 
     function onMouseClick() {
-        let sidebar = sidebarRef.current
-        sidebar.style.transform = 'translateX(0%)';
-        sidebarActive = true;
+        setSidebar(sidebarRef)
     }
 
     return <>
