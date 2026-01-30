@@ -1,14 +1,29 @@
 import { useRef, useState } from 'react'
 import './Box.css'
 
-export default function Boxes({data}){
-   return <>
-        {
-            data.map((d, i)=>{
-                return <Box data={d} id={i}/>
-            })
-        }
-    </>
+export default function Boxes({ data }) {
+    const getItemsForSection = (remainder) => 
+        data.filter((_, index) => index % 3 === remainder);
+
+    return <section className='column-container'>
+        <section className="column" id='1'>
+            {getItemsForSection(0).map((item, i) => (
+                <Box key={i} data={item} id={i} />
+            ))}
+        </section>
+        
+        <section className="column" id='2'>
+            {getItemsForSection(1).map((item, i) => (
+                <Box key={i} data={item} id={i} />
+            ))}
+        </section>
+        
+        <section className="column" id='3'>
+            {getItemsForSection(2).map((item, i) => (
+                <Box key={i} data={item} id={i} />
+            ))}
+        </section>
+    </section>
 }
 
 function Box({data, id}) {

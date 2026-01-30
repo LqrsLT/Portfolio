@@ -1,5 +1,18 @@
+.column-container {
+    display: flex;
+}
+
+.column {
+    width: 33%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-left: 10px;
+    margin-right: 10px;
+}
+
 .project-box {
-    width: 33vw;
+    width: 100%;
     max-width: 350px;
     height: 10vw;
     margin: 1vw;
