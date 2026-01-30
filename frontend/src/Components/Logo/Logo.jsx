@@ -3,7 +3,7 @@ import './Logo.css'
 export default function Logo() {
     return <>
         <svg version="1.1" viewBox="0 0 208 212" id="animated-logo">
-            <g id="logo-path" fill="none" stroke="rgb(255,255,255)" stroke-width="6" stroke-miterlimit="10" pointer-events="stroke">
+            <g id="logo-path" fill="none" stroke="rgb(255,255,255)" strokeWidth="6" strokeMiterlimit="10" pointerEvents="stroke">
                 <path d="M 187 165 Q 227 109 174 31" />
                 <path d="M 175 32 Q 105 -29 28 36" />
                 <path d="M 29 35 Q -23 104 30 180" />
