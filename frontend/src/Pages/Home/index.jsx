@@ -6,7 +6,9 @@ import './index.css'
 export default function App() {
     return <section className="index">
         <Navbar/>
-        {/* <Typing text={"Lars Tokkie"} id={"logo-text"}/> */}
+        <section>
+            <Typing text={"Lars Tokkie"} id={"logo-text"}/>
+        </section>
         {/* <Box data={boxData}/> */}
     </section>
 }

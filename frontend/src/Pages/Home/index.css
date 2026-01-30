@@ -4,3 +4,7 @@
     height: 100;
     flex-wrap: wrap;
 }
+
+#logo-text {
+    font-size: x-large;
+}
