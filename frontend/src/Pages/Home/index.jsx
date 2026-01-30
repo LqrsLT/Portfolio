@@ -32,7 +32,7 @@ export default function App() {
                         ))}
                     </div>
                 </section>
-                <section className="contact">
+                  <section className="contact">
                     <div className="mail">
                         <a href={`mailto:${aboutData.contact.email}`}>
                             <h2>Neem contact op via</h2>
@@ -70,10 +70,6 @@ const aboutData = {
         {
             category: "Methodologie & Design",
             items: ["Agile/Scrum", "UML", "ERD", "Datamodellering", "DRY", "Design Patterns", "System Architecture"]
-        },
-        {
-            category: "Soft Skills & Leadership",
-            items: ["Team Leadership", "Mentoring", "Technical Presentations", "Technical Documentation"]
         }
     ],
     contact: {
