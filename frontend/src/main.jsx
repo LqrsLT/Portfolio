@@ -4,7 +4,6 @@ import './main.css'
 import Home from './Pages/Home/index.jsx'
 import Project from './Pages/Projects/projects.jsx'
 import CV from './Pages/CV/cv.jsx'
-import Contact from './Pages/Contact/contact.jsx'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 
 function MainRouter() {
@@ -15,7 +14,6 @@ function MainRouter() {
           <Route index element={<Home />} />
           <Route path="projects" element={<Project />} />
           <Route path="cv" element={<CV />} />
-          <Route path="contact" element={<Contact />} />
         </Routes>
       </BrowserRouter>
     </StrictMode>

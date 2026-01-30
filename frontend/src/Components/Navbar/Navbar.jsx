@@ -12,8 +12,7 @@ export default function Navbar() {
             <div className="navbar-items">
                 <NavLink to="/" >Home</NavLink>
                 <NavLink to="/projects" >Projects</NavLink>
-                <NavLink to="cv" >CV</NavLink>
-                <NavLink to="contact" >Contact</NavLink>
+                <NavLink to="/cv" >CV</NavLink>
 
                 <NavLink to="https://github.com/LarsLT">
                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" 
