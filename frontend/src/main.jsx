@@ -1,10 +1,25 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import App from './App.jsx'
-import './index.css'
+import './main.css'
+import Home from './Pages/Home/index.jsx'
+import Project from './Pages/Projects/projects.jsx'
+import CV from './Pages/CV/cv.jsx'
+import Contact from './Pages/Contact/contact.jsx'
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+function MainRouter() {
+  return <>
+    <StrictMode>
+      <BrowserRouter>
+        <Routes>
+          <Route index element={<Home />} />
+          <Route path="projects" element={<Project />} />
+          <Route path="cv" element={<CV />} />
+          <Route path="contact" element={<Contact />} />
+        </Routes>
+      </BrowserRouter>
+    </StrictMode>
+  </>
+}
+
+createRoot(document.getElementById('root')).render(<MainRouter />);
