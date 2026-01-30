@@ -1,31 +1,55 @@
 import { useRef, useState } from 'react'
 import './Box.css'
 
-export default function Box({data}){
-    const [text, setText] = useState(data.short_description)
-    const boxRef = useRef(null)
+export default function Boxes({data}){
+   return <>
+        {
+            data.map((d, i)=>{
+                return <Box data={d} id={i}/>
+            })
+        }
+    </>
+}
+
+function Box({data, id}) {
     const sidebarRef = useRef(null)
+    const shortDRef = useRef(null)
+    const longDRef = useRef(null)
 
     function onMouseEnter() {
-        setText(data.long_description)
+        let shortText = shortDRef.current
+        let longText = longDRef.current
+        shortText.style.opacity = 0
+        shortText.style.height = "0px"
+        longText.style.opacity = 1
+        longText.style.height = "fit-content"
     }
 
     function onMouseLeave() {
-        setText(data.short_description)
+        let shortText = shortDRef.current
+        let longText = longDRef.current
+
+        longText.style.opacity = 0
+        shortText.style.opacity = 1
+        
+        setTimeout(() => {
+            longText.style.height = "0px"
+            shortText.style.height = "fit-content"
+        }, 400);
+
     }
 
     function onMouseClick() {
-        let box = boxRef.current
-
         let sidebar = sidebarRef.current
         sidebar.style.transform = 'translateX(0%)';
         sidebarActive = true;
     }
 
     return <>
-        <div className="project-box" onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave} ref={boxRef} onMouseDown={onMouseClick}>
+        <div className="project-box" key={id} onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave} onMouseDown={onMouseClick}>
             <h1 className="title">{ data.title }</h1>
-            <p className="text">{ text }</p>
+            <p className="short-description" ref={shortDRef}>{ data.short_description }</p>
+            <p className="long-description" ref={longDRef}>{ data.long_description }</p>
         </div>
         <Sidebar sidebarRef={sidebarRef} data={data}/>
     </>
