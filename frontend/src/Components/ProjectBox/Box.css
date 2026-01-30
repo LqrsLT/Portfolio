@@ -1,0 +1,103 @@
+.project-box {
+    width: 33vw;
+    max-width: 350px;
+    height: fit-content;
+    margin: 1vw;
+    background-color: rgba(68, 0, 255, 0.1);
+    border: 2px solid white;
+    border-radius: 10px;
+    position: relative;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.title {
+    margin: 0;
+    min-width: fit-content;
+    height: fit-content;
+    text-align: center;
+}
+
+.text {
+    text-align: center;
+}
+
+.sidebar {
+    backdrop-filter: blur(10px);
+    background-color: rgba(68, 0, 255, 0.1);
+    height: 100%;
+    width: 30vw;
+    padding: 20px;
+    position: fixed;
+    z-index: 1;
+    top: 0;
+    right: 0;
+    transition: transform 0.5s;
+    transform: translateX(100%);
+    color: white;
+    overflow-y: auto;
+}
+
+.sidebar .close-btn {
+    color: white;
+    background-color: transparent;
+    border: transparent;
+    font-size: 1em;
+    width: 20px;
+    height: 40px;
+    transition: .3s;
+}
+
+.sidebar .close-btn:hover {
+    font-size: 1.2em;
+}
+
+.sidebar h1 {
+    font-size: 3em;
+}
+
+.sidebar h2 {
+    font-size: 2em;
+}
+
+.sidebar p {
+    line-height: 1.6;
+    margin-bottom: 10px;
+}
+
+.sidebar img {
+    width: 100%;
+    height: auto;
+    border-radius: 5px;
+}
+
+.sidebar .links {
+    margin-top: 20px;
+    font-size: 1.2em;
+}
+
+.sidebar .links div {
+    display: flex;
+    padding: 5px;
+}
+
+.sidebar .links a {
+    display: block;
+    color: white;
+    text-decoration: none;
+    margin-bottom: 10px;
+    font-size: 1em;
+}
+
+.sidebar .links i {
+    margin-top: 3px;
+    font-size: 1.3em;
+    margin-right: 5px;
+    height: fit-content;
+}
+
+.sidebar .links a:hover {
+    color: #0f82af;
+}
