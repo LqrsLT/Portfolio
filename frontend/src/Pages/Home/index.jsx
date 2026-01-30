@@ -7,7 +7,7 @@ export default function App() {
     return <section className="index">
         <Navbar/>
         {/* <Typing text={"Lars Tokkie"} id={"logo-text"}/> */}
-        <Box data={boxData}/>
+        {/* <Box data={boxData}/> */}
     </section>
 }
 

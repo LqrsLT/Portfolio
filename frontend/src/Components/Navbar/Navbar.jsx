@@ -1,3 +1,4 @@
+import { NavLink } from 'react-router-dom';
 import Logo from '../Logo/Logo'
 import './Navbar.css'
 
@@ -9,12 +10,12 @@ export default function Navbar() {
             </div>
 
             <div className="navbar-items">
-                <a href="/">Home</a>
-                <a href="projects">Projects</a>
-                <a href="cv">CV</a>
-                <a href="contact">Contact</a>
+                <NavLink to="/" >Home</NavLink>
+                <NavLink to="/projects" >Projects</NavLink>
+                <NavLink to="cv" >CV</NavLink>
+                <NavLink to="contact" >Contact</NavLink>
 
-                <a href="https://github.com/LarsLT">
+                <NavLink to="https://github.com/LarsLT">
                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" 
                         stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" 
                         data-lucide="github" className="lucide lucide-github side-icon">
@@ -23,7 +24,7 @@ export default function Navbar() {
                         <path d="M9 18c-4.51 2-5-2-7-2"></path>
                     </svg> 
                     github
-                </a>
+                </NavLink>
             </div>
         </nav>
     </>

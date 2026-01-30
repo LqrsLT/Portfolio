@@ -18,9 +18,19 @@
 
 .navbar-items a {
     color: white;
-    padding-left: 10px;
+    margin-top: 10px;
+    margin-left: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
+    transition: .1s;
 }
 
+.navbar-items a.active {
+    border-bottom: solid white;
+    margin-top: 0;
+}
+
+.navbar-items a:hover {
+    margin-top: 0;
+}
