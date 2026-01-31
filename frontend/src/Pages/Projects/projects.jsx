@@ -21,7 +21,8 @@ const boxesData = [
         long_description: "Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta nulla cum ullam, voluptatibus cumque et nobis, quia quis rem accusantium quidem neque ex rerum quam ipsa illum provident fugiat quo?",
         image_path: "",
         alt_image: "test",
-        links: ["link", "link"],
+        links: [{link: "test", adress: "https://test.com"}, {link: "test2", adress: "https://test2.com"}],
+        github: [{link: "test", adress: "https://test.com"}]
     },
     {
         item:1,
@@ -30,7 +31,8 @@ const boxesData = [
         long_description: "Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta nulla cum ullam, voluptatibus cumque et nobis, quia quis rem accusantium quidem neque ex rerum quam ipsa illum provident fugiat quo?",
         image_path: "",
         alt_image: "test",
-        links: ["link", "link"],
+        links: [{link: "test", adress: "https://test.com"}, {link: "test2", adress: "https://test2.com"}],
+        github: [{link: "test", adress: "https://test.com"}]
     },
     {
         item:2,
@@ -39,7 +41,8 @@ const boxesData = [
         long_description: "Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta nulla cum ullam, voluptatibus cumque et nobis, quia quis rem accusantium quidem neque ex rerum quam ipsa illum provident fugiat quo?",
         image_path: "",
         alt_image: "test",
-        links: ["link", "link"],
+        links: [{link: "test", adress: "https://test.com"}, {link: "test2", adress: "https://test2.com"}],
+        github: [{link: "test", adress: "https://test.com"}]
     },
     {
         item:3,
@@ -48,7 +51,8 @@ const boxesData = [
         long_description: "Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta nulla cum ullam, voluptatibus cumque et nobis, quia quis rem accusantium quidem neque ex rerum quam ipsa illum provident fugiat quo?",
         image_path: "",
         alt_image: "test",
-        links: ["link", "link"],
+        links: [{link: "test", adress: "https://test.com"}, {link: "test2", adress: "https://test2.com"}],
+        github: [{link: "test", adress: "https://test.com"}]
     },
     {
         item:4,
@@ -57,7 +61,8 @@ const boxesData = [
         long_description: "Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta nulla cum ullam, voluptatibus cumque et nobis, quia quis rem accusantium quidem neque ex rerum quam ipsa illum provident fugiat quo?Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta nulla cum ullam, voluptatibus cumque et nobis, quia quis rem accusantium quidem neque ex rerum quam ipsa illum provident fugiat quo?Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta nulla cum ullam, voluptatibus cumque et nobis, quia quis rem accusantium quidem neque ex rerum quam ipsa illum provident fugiat quo?Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta nulla cum ullam, voluptatibus cumque et nobis, quia quis rem accusantium quidem neque ex rerum quam ipsa illum provident fugiat quo?",
         image_path: "",
         alt_image: "test",
-        links: ["link", "link"],
+        links: [{link: "test", adress: "https://test.com"}, {link: "test2", adress: "https://test2.com"}],
+        github: [{link: "test", adress: "https://test.com"}]
     },
     {
         item:5,
@@ -66,7 +71,8 @@ const boxesData = [
         long_description: "Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta nulla cum ullam, voluptatibus cumque et nobis, quia quis rem accusantium quidem neque ex rerum quam ipsa illum provident fugiat quo?",
         image_path: "",
         alt_image: "test",
-        links: ["link", "link"],
+        links: [{link: "test", adress: "https://test.com"}, {link: "test2", adress: "https://test2.com"}],
+        github: [{link: "test", adress: "https://test.com"}]
     },
     {
         item:6,
@@ -75,7 +81,8 @@ const boxesData = [
         long_description: "Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta nulla cum ullam, voluptatibus cumque et nobis, quia quis rem accusantium quidem neque ex rerum quam ipsa illum provident fugiat quo?",
         image_path: "",
         alt_image: "test",
-        links: ["link", "link"],
+        links: [],
+        github: [{link: "test", adress: "https://test.com"}]
     },
   
 ]
