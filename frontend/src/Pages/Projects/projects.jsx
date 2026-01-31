@@ -16,7 +16,7 @@ export default function App() {
 const boxesData = [
     {
         item:0,
-        title: "Digitect",
+        title: "0Digitect",
         short_description: "Working at digitect Working at digitect Working at digitect  Working at digitect  Working at digitect",
         long_description: "Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta nulla cum ullam, voluptatibus cumque et nobis, quia quis rem accusantium quidem neque ex rerum quam ipsa illum provident fugiat quo?",
         image_path: "",
@@ -26,7 +26,7 @@ const boxesData = [
     },
     {
         item:1,
-        title: "Digitect",
+        title: "1Digitect",
         short_description: "Working at digitect",
         long_description: "Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta nulla cum ullam, voluptatibus cumque et nobis, quia quis rem accusantium quidem neque ex rerum quam ipsa illum provident fugiat quo?",
         image_path: "",
@@ -36,7 +36,7 @@ const boxesData = [
     },
     {
         item:2,
-        title: "Digitect",
+        title: "2Digitect",
         short_description: "Working at digitect",
         long_description: "Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta nulla cum ullam, voluptatibus cumque et nobis, quia quis rem accusantium quidem neque ex rerum quam ipsa illum provident fugiat quo?",
         image_path: "",
@@ -46,7 +46,7 @@ const boxesData = [
     },
     {
         item:3,
-        title: "Digitect",
+        title: "3Digitect",
         short_description: "Working at digitect",
         long_description: "Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta nulla cum ullam, voluptatibus cumque et nobis, quia quis rem accusantium quidem neque ex rerum quam ipsa illum provident fugiat quo?",
         image_path: "",
@@ -56,7 +56,7 @@ const boxesData = [
     },
     {
         item:4,
-        title: "Digitect",
+        title: "4Digitect",
         short_description: "Working at digitect",
         long_description: "Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta nulla cum ullam, voluptatibus cumque et nobis, quia quis rem accusantium quidem neque ex rerum quam ipsa illum provident fugiat quo?Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta nulla cum ullam, voluptatibus cumque et nobis, quia quis rem accusantium quidem neque ex rerum quam ipsa illum provident fugiat quo?Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta nulla cum ullam, voluptatibus cumque et nobis, quia quis rem accusantium quidem neque ex rerum quam ipsa illum provident fugiat quo?Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta nulla cum ullam, voluptatibus cumque et nobis, quia quis rem accusantium quidem neque ex rerum quam ipsa illum provident fugiat quo?",
         image_path: "",
@@ -66,7 +66,7 @@ const boxesData = [
     },
     {
         item:5,
-        title: "Digitect",
+        title: "5Digitect",
         short_description: "Working at digitect",
         long_description: "Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta nulla cum ullam, voluptatibus cumque et nobis, quia quis rem accusantium quidem neque ex rerum quam ipsa illum provident fugiat quo?",
         image_path: "",
@@ -76,7 +76,7 @@ const boxesData = [
     },
     {
         item:6,
-        title: "Digitect",
+        title: "6Digitect",
         short_description: "Working at digitect",
         long_description: "Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta nulla cum ullam, voluptatibus cumque et nobis, quia quis rem accusantium quidem neque ex rerum quam ipsa illum provident fugiat quo?",
         image_path: "",

@@ -2,13 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import './Box.css'
 
 export default function Boxes({ data, activeID}) {
-    const getItemsForSection = (remainder) => 
-    data.filter((_, index) => index % 4 === remainder);
-
     const [sidebar, setSidebar] = useState(null)
     const [activeBox, setActiveBox] = useState(null)
     const [active, setActive] = useState(activeID)
-
+    const [columns, setColumns] = useState(4)
 
     useEffect(() => {
         if (!sidebar) {
@@ -37,36 +34,50 @@ export default function Boxes({ data, activeID}) {
         }
 
     }, [activeBox])
+    
+    useEffect(() => {
+        const updateColumns = () => {
+            if (window.innerWidth <= 600) setColumns(1);
+            else if (window.innerWidth <= 900) setColumns(2);
+            else if (window.innerWidth <= 1200) setColumns(3);
+            else setColumns(4);
+        };
 
-    return <section className='column-container'>
-        <section className="column" id='1'>
-            {getItemsForSection(0).map((item) => (
-                <Box key={item.item} data={item} id={item.item} setSidebar={setSidebar} 
-                   setActiveBox={setActiveBox} activeId={activeID} active={active} setActive={setActive}/>
-            ))}
-        </section>
+        updateColumns();
         
-        <section className="column" id='2'>
-            {getItemsForSection(1).map((item) => (
-                <Box key={item.item} data={item} id={item.item} setSidebar={setSidebar} 
-                   setActiveBox={setActiveBox} activeId={activeID} active={active} setActive={setActive}/>
-            ))}
+        window.addEventListener('resize', updateColumns);
+        return () =>{ 
+            window.removeEventListener('resize', updateColumns)
+        }
+    }, []);
+
+    const columnData = Array.from({ length: columns }, () => []);
+    data.forEach((item, index) => {
+        columnData[index % columns].push(item);
+    });
+
+    return <> 
+        <section className='masonry-container'>
+            {
+                columnData.map((colItems, colIndex) => {
+                    return <div key={colIndex} className='masonry-column'>
+                        {colItems.map((item) => {
+                            return <Box 
+                                key={item.item} 
+                                data={item} 
+                                id={item.item} 
+                                setSidebar={setSidebar} 
+                                setActiveBox={setActiveBox} 
+                                activeId={activeID} 
+                                active={active} 
+                                setActive={setActive}
+                            />
+                        })}
+                    </div>
+                })
+            }
         </section>
-        
-        <section className="column" id='3'>
-            {getItemsForSection(2).map((item) => (
-                <Box key={item.item} data={item} id={item.item} setSidebar={setSidebar} 
-                   setActiveBox={setActiveBox} activeId={activeID} active={active} setActive={setActive}/>
-            ))}
-        </section>
-        
-        <section className="column" id='4'>
-            {getItemsForSection(3).map((item) => (
-                <Box key={item.item} data={item} id={item.item} setSidebar={setSidebar} 
-                   setActiveBox={setActiveBox} activeId={activeID} active={active} setActive={setActive}/>
-            ))}
-        </section>
-    </section>
+    </>
 }
 
 function Box({data, id, setSidebar, setActiveBox, activeId, active, setActive}) {

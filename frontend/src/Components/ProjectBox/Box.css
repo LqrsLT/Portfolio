@@ -1,33 +1,36 @@
-.column-container {
+/* ADD THIS SECTION */
+.masonry-container {
     display: flex;
+    flex-direction: row;
+    gap: 1vw;
+    width: 100%;
+    padding: 20px;
+    box-sizing: border-box;
+    align-items: flex-start; /* Prevents columns from stretching to match height */
 }
 
-.column {
-    width: 25%;
-    height: fit-content;
+.masonry-column {
+    display: flex;
+    flex-direction: column;
+    flex: 1; /* Makes all columns equal width */
+    gap: 1vh; /* Space between items vertically */
+}
+
+/* Update project-box to work in flex */
+.project-box {
+    width: 100%; 
+    /* Remove 'break-inside: avoid' and 'display: inline-block' as they are for column-count */
     display: flex;
     flex-direction: column;
     align-items: center;
-    margin-left: 10px;
-    margin-right: 10px;
-}
-
-.project-box {
-    width: 100%;
-    height: fit-content;
-    margin: 1vw;
-    padding: 10px;
     background-color: rgba(68, 0, 255, 0.1);
     border: 2px solid white;
     border-radius: 10px;
+    padding: 10px;
     position: relative;
     cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    transition: height 0.5s;
-    overflow-y: hidden;
-
+    /* remove transition: height 0.5s; -> You cannot transition height to auto in CSS easily */
+    overflow: hidden; 
 }
 
 .project-box:hover .short-description,
@@ -79,7 +82,7 @@
     backdrop-filter: blur(10px);
     background-color: rgba(68, 0, 255, 0.1);
     height: 100%;
-    width: 30vw;
+    width: 500px;
     padding: 20px;
     position: fixed;
     z-index: 1;
@@ -148,4 +151,11 @@
     font-size: 1em;
     margin-right: 6px;
     vertical-align: middle;
+}
+
+
+@media (max-width: 500px) {
+    .sidebar {
+        width: 100%;
+    }
 }
