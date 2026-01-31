@@ -1,4 +1,5 @@
 import Box from '../../Components/IndexBox/Box'
+import Contact from '../../Components/Contact/Contact'
 import Navbar from '../../Components/Navbar/Navbar'
 import Typing from '../../Components/Typing/Typing'
 import './index.css'
@@ -12,7 +13,9 @@ export default function App() {
             <section className="left">
                 <section className="me">
                     <div className="text_container">
-                        <Typing id={"logo-text"} text={"Lars Tokkie"} />
+                        <div className="logo-text-container">
+                            <Typing id={"logo-text"} text={"Lars Tokkie"} />
+                        </div>
                         <h2 className="subtitle">Software Engineer</h2>
                     </div>
                 </section>
@@ -29,19 +32,11 @@ export default function App() {
                         </div>
                     </div>
                 </section>
-                  <section className="contact">
-                    <div className="mail">
-                        <a href={`mailto:${aboutData.contact.email}`}>
-                            <h2>Neem contact op via</h2>
-                            <h2 id="adres">
-                                <wbr />Contact<wbr />@<wbr />LarsTokkie<wbr />.<wbr />com
-                            </h2>
-                        </a>
-                    </div>
-                </section>
+                <Contact aboutData={aboutData}/>
             </section>
             <section className="right">
                 <Box data={boxesData}/>
+                <Contact aboutData={aboutData}/>
             </section>
         </section>
     )

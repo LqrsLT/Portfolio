@@ -112,3 +112,56 @@
     height: 75vh;
 }
 
+.right .contact {
+    display: none;
+}
+
+@media (max-width : 970px) {
+    .left {
+        width: 100vw;
+        height: fit-content;
+        text-align: center;
+        align-items: center;
+        margin: 0;
+        padding: 2vw;
+
+    }
+    .me {
+        margin: 0;
+        padding: 0;
+    }
+
+    .logo-text-container {
+        width: fit-content;
+        margin-left: calc(50% - 112.925px);
+    }
+
+
+    .intro {
+        text-align: center;
+    }
+
+    .subtitle {
+        text-align: center;
+        margin-left: 0;
+        margin-right: 0;
+    }
+
+
+    .left .contact {
+        display: none;
+    }
+
+    
+
+    .right {
+        width: 100vw;
+        height: fit-content;
+        max-height: 1000Vh;
+        margin-top: 2vh;
+    }
+
+    .right .contact {
+        display: block;
+    }
+}
