@@ -3,7 +3,7 @@ import './Box.css'
 
 export default function Boxes({ data, activeID}) {
     const getItemsForSection = (remainder) => 
-    data.filter((_, index) => index % 3 === remainder);
+    data.filter((_, index) => index % 4 === remainder);
 
     const [sidebar, setSidebar] = useState(null)
     const [activeBox, setActiveBox] = useState(null)
@@ -53,6 +53,13 @@ export default function Boxes({ data, activeID}) {
         
         <section className="column" id='3'>
             {getItemsForSection(2).map((item) => (
+                <Box key={item.item} data={item} id={item.item} setSidebar={setSidebar} 
+                   setActiveBox={setActiveBox} activeId={activeID}/>
+            ))}
+        </section>
+        
+        <section className="column" id='4'>
+            {getItemsForSection(3).map((item) => (
                 <Box key={item.item} data={item} id={item.item} setSidebar={setSidebar} 
                    setActiveBox={setActiveBox} activeId={activeID}/>
             ))}

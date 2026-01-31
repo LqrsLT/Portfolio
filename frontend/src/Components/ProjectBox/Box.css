@@ -3,7 +3,7 @@
 }
 
 .column {
-    width: 33%;
+    width: 25%;
     height: fit-content;
     display: flex;
     flex-direction: column;
