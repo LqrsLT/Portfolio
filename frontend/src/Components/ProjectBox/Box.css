@@ -39,7 +39,6 @@
 .project-box:hover .long-description,
 .project-box.active .long-description {
     opacity: 1;
-    max-height: 15vh;
     transition-delay: 0.25s;
 }
 
@@ -63,7 +62,6 @@
     text-align: center;
     transition: opacity 0.75s, max-height 0.75s;
     transition-property: opacity, max-height;
-    max-height: 4em;
     overflow: hidden;
 }
 
@@ -73,8 +71,8 @@
 }
 
 .long-description {
-    opacity: 0;
-    max-height: 0;
+    transition: opacity 0.75s, max-height 0.75s;
+    overflow: hidden;
 }
 
 .sidebar {

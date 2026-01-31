@@ -7,6 +7,8 @@ export default function Boxes({ data, activeID}) {
 
     const [sidebar, setSidebar] = useState(null)
     const [activeBox, setActiveBox] = useState(null)
+    const [active, setActive] = useState(activeID)
+
 
     useEffect(() => {
         if (!sidebar) {
@@ -40,40 +42,44 @@ export default function Boxes({ data, activeID}) {
         <section className="column" id='1'>
             {getItemsForSection(0).map((item) => (
                 <Box key={item.item} data={item} id={item.item} setSidebar={setSidebar} 
-                   setActiveBox={setActiveBox} activeId={activeID}/>
+                   setActiveBox={setActiveBox} activeId={activeID} active={active} setActive={setActive}/>
             ))}
         </section>
         
         <section className="column" id='2'>
             {getItemsForSection(1).map((item) => (
                 <Box key={item.item} data={item} id={item.item} setSidebar={setSidebar} 
-                   setActiveBox={setActiveBox} activeId={activeID}/>
+                   setActiveBox={setActiveBox} activeId={activeID} active={active} setActive={setActive}/>
             ))}
         </section>
         
         <section className="column" id='3'>
             {getItemsForSection(2).map((item) => (
                 <Box key={item.item} data={item} id={item.item} setSidebar={setSidebar} 
-                   setActiveBox={setActiveBox} activeId={activeID}/>
+                   setActiveBox={setActiveBox} activeId={activeID} active={active} setActive={setActive}/>
             ))}
         </section>
         
         <section className="column" id='4'>
             {getItemsForSection(3).map((item) => (
                 <Box key={item.item} data={item} id={item.item} setSidebar={setSidebar} 
-                   setActiveBox={setActiveBox} activeId={activeID}/>
+                   setActiveBox={setActiveBox} activeId={activeID} active={active} setActive={setActive}/>
             ))}
         </section>
     </section>
 }
 
-function Box({data, id, setSidebar, setActiveBox, activeId}) {
+function Box({data, id, setSidebar, setActiveBox, activeId, active, setActive}) {
     const sidebarRef = useRef(null)
     const boxRef = useRef(null)
+    const longDescRef = useRef(null)
+    const [descHeight, setDescHeight] = useState(0)
+    const [descOpen, setDescOpen] = useState(false)
 
     function onMouseClickOpen() {
         setSidebar(sidebarRef)
         setActiveBox(boxRef)
+        setActive(id)
     }
 
     function onMouseClickClose() {
@@ -82,25 +88,78 @@ function Box({data, id, setSidebar, setActiveBox, activeId}) {
 
         let box = boxRef.current
         box.classList.remove('active')
+
+        setDescOpen(false)
+        setDescHeight(0)
+        setActive(null)
     }
 
     useEffect(() => {
-        if (!activeId) {
+        if (!active) {
             return
         }
 
-        if (id == activeId) {
+        if (id == active) {
             setSidebar(sidebarRef)
             setActiveBox(boxRef)
+            
+            setDescOpen(true)
+            if (longDescRef.current) {
+                setDescHeight(longDescRef.current.scrollHeight)
+            }
         }
-    },[activeId])
 
+        return () => {
+            if (active == id) {
+                setDescOpen(false)
+                setDescHeight(0)
+            }
+        }
+    },[active])
+
+    function handleMouseEnter() {
+        setDescOpen(true)
+        if (longDescRef.current) {
+            setDescHeight(longDescRef.current.scrollHeight)
+        }
+    }
+    function handleMouseLeave() {
+        if (id == active) {
+            return 
+        }
+
+        setDescOpen(false)
+        setDescHeight(0)
+    }
+
+    useEffect(() => {
+        if (descOpen && longDescRef.current) {
+            setDescHeight(longDescRef.current.scrollHeight)
+        }
+    }, [descOpen, data.long_description])
 
     return <>
-        <div className="project-box" ref={boxRef} key={id} onMouseDown={onMouseClickOpen}>
+        <div className="project-box" ref={boxRef} key={id} onMouseDown={onMouseClickOpen}
+            onMouseEnter={handleMouseEnter}
+            onMouseLeave={handleMouseLeave}
+        >
             <h1 className="title">{ data.title }</h1>
-            <p className="short-description" >{ data.short_description }</p>
-            <p className="long-description" >{ data.long_description }</p>
+            <p className="short-description" 
+                style={{ 
+                    opacity: descOpen ? 0 : 1, 
+                    maxHeight: descOpen ? 0 : '4em' 
+                    }}
+                >{ data.short_description }
+            </p>
+
+            <p className="long-description" ref={longDescRef}
+                style={{
+                    opacity: descOpen ? 1 : 0,
+                    maxHeight: descOpen ? descHeight : 0,
+                }}
+            >
+                { data.long_description }
+            </p>
         </div>
         <Sidebar sidebarRef={sidebarRef} data={data} onMouseClick={onMouseClickClose}/>
     </>
