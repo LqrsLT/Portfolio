@@ -14,7 +14,7 @@
 
 .project-box {
     width: 100%;
-    height: 6vw;
+    height: fit-content;
     margin: 1vw;
     padding: 10px;
     background-color: rgba(68, 0, 255, 0.1);
@@ -30,11 +30,6 @@
 
 }
 
-.project-box:hover,
-.project-box.active {
-    height: 11vw;
-}
-
 .project-box:hover .short-description,
 .project-box.active .short-description {
     opacity: 0;
@@ -44,9 +39,14 @@
 .project-box:hover .long-description,
 .project-box.active .long-description {
     opacity: 1;
-    max-height: fit-content;
+    max-height: 15vh;
+    transition-delay: 0.25s;
 }
 
+.project-box:not(:hover) .long-description,
+.project-box:not(.active) .long-description {
+    transition-delay: 0s;
+}
 
 .title {
     font-size: 2.5em;
@@ -61,16 +61,20 @@
 .long-description {
     font-size: large;
     text-align: center;
-    transition: opacity 0.5s;
+    transition: opacity 0.75s, max-height 0.75s;
+    transition-property: opacity, max-height;
+    max-height: 4em;
+    overflow: hidden;
 }
 
 .short-description {
     opacity: 1;
+    max-height: 4em;
 }
 
 .long-description {
     opacity: 0;
-    height: 0px;
+    max-height: 0;
 }
 
 .sidebar {
@@ -83,7 +87,7 @@
     z-index: 1;
     top: 0;
     right: 0;
-    transition: transform 0.5s;
+    transition: transform 1s;
     transform: translateX(100%);
     color: white;
     overflow-y: auto;
