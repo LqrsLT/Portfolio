@@ -78,12 +78,12 @@ const aboutData = {
 }
 
 const boxesData = [
-     {
+    {
         item:0,
         start: 2025,
         end: 2026,
         title: "Digitect",
-        explain: "Working at digitect",
+        explain: "Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta aspernatur voluptatem ipsa debitis vitae consequatur exercitationem quam. Iure veniam dolorum distinctio consectetur.",
         languages: ["C--", "R"]
     },
     {
@@ -91,28 +91,31 @@ const boxesData = [
         start: 2025,
         end: 2026,
         title: "Digitect",
-        explain: "Working at digitect",
+        explain: "Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta aspernatur voluptatem ipsa debitis vitae consequatur exercitationem quam. Iure veniam dolorum distinctio consectetur.",
         languages: ["C--", "R"]
     },
-    // {
-    //     start: 2025,
-    //     end: 2026,
-    //     title: "Digitect",
-    //     explain: "Working at digitect",
-    //     languages: ["C--", "R"]
-    // }, 
-    // {
-    //     start: 2025,
-    //     end: 2026,
-    //     title: "Digitect",
-    //     explain: "Working at digitect",
-    //     languages: ["C--", "R"]
-    // }, 
-    // {
-    //     start: 2025,
-    //     end: 2026,
-    //     title: "Digitect",
-    //     explain: "Working at digitect",
-    //     languages: ["C--", "R"]
-    // },
+    {
+        item:2,
+        start: 2025,
+        end: 2026,
+        title: "Digitect",
+        explain: "Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta aspernatur voluptatem ipsa debitis vitae consequatur exercitationem quam. Iure veniam dolorum distinctio consectetur.",
+        languages: ["C--", "R"]
+    },
+    {
+        item:3,
+        start: 2025,
+        end: 2026,
+        title: "Digitect",
+        explain: "Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta aspernatur voluptatem ipsa debitis vitae consequatur exercitationem quam. Iure veniam dolorum distinctio consectetur.",
+        languages: ["C--", "R"]
+    },
+    {
+        item:4,
+        start: 2025,
+        end: 2026,
+        title: "Digitect",
+        explain: "Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta aspernatur voluptatem ipsa debitis vitae consequatur exercitationem quam. Iure veniam dolorum distinctio consectetur.",
+        languages: ["C--", "R"]
+    },
 ]

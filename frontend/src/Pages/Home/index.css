@@ -6,7 +6,7 @@
 }
 
 .left {
-    width: 25vw;
+    width: 30vw;
     min-width: 300px;
     height: fit-content;
     margin-left: 2vw;
@@ -118,5 +118,6 @@
 .right {
     margin-left: 2vw;
     margin-top: 10vh;
+    height: 70vh;
 }
 

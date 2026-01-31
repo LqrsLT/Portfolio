@@ -1,6 +1,6 @@
 .projects {
     width: 50vw;
-    height: fit-content;
+    height: 100%;
     overflow: hidden;
 }
 
@@ -20,7 +20,7 @@
 }
 
 .year {
-    width: fit-content;
+    min-width: fit-content;
     color: rgba(255, 255, 255, 0.5);
 }
 
