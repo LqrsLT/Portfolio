@@ -42,6 +42,8 @@ export default function App() {
                 </section>
             </section>
 
+            <div className="resume-line-phone" ></div>
+
             <section className="middle">
                 <div className="statement">
                     <h1>Profiel</h1>
@@ -72,6 +74,8 @@ export default function App() {
                 </div>
             </section>
 
+            <div className="resume-line-phone"></div>
+
             <section className="end_bar">
                 <div className="edu">
                     <h1 className='edu-course'>Opleiding</h1>
@@ -92,9 +96,11 @@ export default function App() {
 
                 <div className="expertise">
                     <h1>Expertise</h1>
-                    <ul>
-                        {resumeData.expertise.map((skill, i) => <li key={i}>{skill}</li>)}
-                    </ul>
+                    <div className="exp-items">
+                        <ul>
+                            {resumeData.expertise.map((skill, i) => <li key={i}>{skill}</li>)}
+                        </ul>
+                    </div>
                 </div>
 
                 <div className="resume-line"></div>
