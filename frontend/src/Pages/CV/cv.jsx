@@ -114,7 +114,7 @@ export default function App() {
                 <div className="resume-line"></div>
 
                 <div className="download-resume">
-                    <a href="" class="download" target="_blank">
+                    <a href="" className="download" target="_blank">
                         <h1>Download mijn CV</h1>
                     </a>
                 </div>
