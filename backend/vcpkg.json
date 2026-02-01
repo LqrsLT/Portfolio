@@ -1,8 +1,10 @@
 {
-  "name": "my-project",
+  "name": "website-backend",
   "version-string": "0.1.0",
   "dependencies": [
-    "fmt",
-    "nlohmann-json"
+    "cpr",
+    "nlohmann-json",
+    "sqlite3",
+    "libpqxx"
   ]
 }

@@ -1,9 +1,11 @@
 #include <iostream>
-#include <vector>
+#include <cpr/cpr.h>
+#include <nlohmann/json.hpp>
+#include <sqlite3.h>
+#include <pqxx/pqxx>
 
+using json = nlohmann::json;
 
 int main() {
-    std::cout << "TEST" << std::endl;
-
-    return 0;
+   
 }

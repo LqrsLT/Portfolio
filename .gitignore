@@ -143,3 +143,4 @@ target
 .vscode
 
 build/
+vcpkg_installed/
