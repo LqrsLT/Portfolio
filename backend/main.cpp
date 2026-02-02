@@ -10,6 +10,7 @@ int main() {
     CROW_ROUTE(app, "/")([]() { return "test"; });
     CROW_ROUTE(app, "/index")([]() { return index(); });
     CROW_ROUTE(app, "/index/about")([]() { return aboutData(); });
+    CROW_ROUTE(app, "/index/projects")([]() { return boxes(); });
     CROW_ROUTE(app, "/projects")([]() { return projects(); });
     CROW_ROUTE(app, "/resume")([]() { return resume(); });
 

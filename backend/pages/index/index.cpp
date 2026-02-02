@@ -3,6 +3,7 @@
 #include <string>
 #include <variant>
 #include "crow.h"
+#include "../../database/projects.cc"
 
 using json = nlohmann::json;
 
@@ -18,5 +19,9 @@ crow::response aboutData(){
     m["skills"] = {"C++", "Rust", "GO", "Python", "Java", "HTML & CSS", "JavaScript", "React", "SQL", "NoSQL", "Bash/Shell"};
     m["email"] = "Contact@LarsTokkie.com";
     return crow::response(m.dump());
+}
+
+crow::response boxes(){
+    return Boxes();
 }
 
