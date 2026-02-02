@@ -1,21 +1,16 @@
 #include "crow.h"
-#include <sqlite3.h>
-#include <map>
-#include <string>
-#include <iostream>
-#include <nlohmann/json.hpp>
-#include <pqxx/pqxx>
 
-using json = nlohmann::json;
+#include "index/index.cpp"
+#include "projects/projects.cpp"
+#include "resume/resume.cpp"
 
 int main() {
     crow::SimpleApp app;
 
-    std::map<std::string, int> m{{"CPU", 10}, {"GPU", 15}, {"RAM", 20}};
-
-    CROW_ROUTE(app, "/")([&](){
-        return crow::response(json(m).dump());
-    });
+    CROW_ROUTE(app, "/")([]() { return "test"; });
+    CROW_ROUTE(app, "/index")([]() { return index(); });
+    CROW_ROUTE(app, "/projects")([]() { return projects(); });
+    CROW_ROUTE(app, "/resume")([]() { return resume(); });
 
     app.port(3000).multithreaded().run();
 }
