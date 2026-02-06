@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import Navbar from '../../Components/Navbar/Navbar'
+import meImage from '../../images/me.png'
 import './cv.css'
 
 export default function App() {
@@ -35,7 +36,7 @@ export default function App() {
                     <p className="job-title">Software Engineer</p>
                 </div>
 
-                <img src="" alt="IMG" className="resume-image" />
+                <img src={meImage} alt="IMG" className="resume-image" />
 
                 <section className="contact">
                     <div className="email">
