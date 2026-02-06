@@ -1,7 +1,31 @@
+import { useState, useEffect } from 'react'
 import Navbar from '../../Components/Navbar/Navbar'
 import './cv.css'
 
 export default function App() {
+    const [resumeData, setResumeData] = useState(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        fetch('/api/resume')
+            .then(r => r.json())
+            .then(data => {
+                setResumeData(data);
+                setLoading(false);
+            })
+            .catch(err => {
+                console.error('Failed to fetch resume:', err);
+                setLoading(false);
+            });
+    }, []);
+
+    if (loading || !resumeData) {
+        return <>
+            <Navbar />
+            <p style={{ textAlign: 'center', marginTop: '2rem' }}>Loading...</p>
+        </>
+    }
+
     return <>
         <Navbar />
         <div className="resume-content">
@@ -128,47 +152,3 @@ export default function App() {
         </div>
     </>
 }
-
-const resumeData = {
-    contact: {
-        email: "Contact@LarsTokkie.nl",
-        location: "Zuid-Holland, Nederland",
-        languages: ["Nederlands (Moedertaal)", "Engels (Vloeiend)"]
-    },
-    profile: `Enthousiaste en oplossingsgerichte programmeur met een passie voor zowel low-level talen zoals C++ en Rust als het 
-          integreren van software met hardware. Ervaren in het ontwikkelen van efficiënte oplossingen voor uiteenlopende 
-          uitdagingen — van eenvoudige, repetitieve processen tot complexe problemen die een doordachte aanpak vereisen.`,
-    experience: [
-        {
-            title: "Stage Software Ontwikkelaar",
-            company: "Digitect",
-            startYear: "2024",
-            endYear: "heden",
-            description: "Stage bij Digitect met focus op Java-ontwikkeling. Betrokken bij het maken van tools voor het omzetten van YAML-bestanden naar Java-klassen.",
-            bullets: [
-                "Tools ontwikkeld voor het verwerken van YAML naar Java code",
-                "Processen geautomatiseerd om data efficiënter te verwerken",
-                "Samengewerkt aan enterprise-level Java-applicaties"
-            ]
-        }
-    ],
-    education: [
-        {
-            degree: "HBO ICT Technische Informatica",
-            school: "Hogeschool Utrecht",
-            start: "2023",
-            end: "2027"
-        },
-        {
-            degree: "HAVO Technasium",
-            school: "Groene Hart Lyceum, Alphen aan den Rijn",
-            start: "2018",
-            end: "2023"
-        }
-    ],
-    expertise: ["C++", "Go", "Web Development"],
-    references: [
-        { name: "Marcel Grauwen", title: "Eigenaar Digitect" },
-        { name: "Thomas Nieboer", title: "Product Owner" }
-    ]
-};

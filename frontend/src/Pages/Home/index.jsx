@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react'
 import Box from '../../Components/IndexBox/Box'
 import Contact from '../../Components/Contact/Contact'
 import Navbar from '../../Components/Navbar/Navbar'
@@ -7,9 +8,42 @@ import './index.css'
 
 
 export default function App() {
+    const [aboutData, setAboutData] = useState(null);
+    const [boxesData, setBoxesData] = useState([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        Promise.all([
+            fetch('/api/about').then(r => r.json()),
+            fetch('/api/projects').then(r => r.json())
+        ])
+            .then(([about, projects]) => {
+                setAboutData({
+                    intro: about.intro,
+                    skills: about.skills,
+                    contact: { email: about.email }
+                });
+                setBoxesData(projects);
+                setLoading(false);
+            })
+            .catch(err => {
+                console.error('Failed to fetch data:', err);
+                setLoading(false);
+            });
+    }, []);
+
+    if (loading || !aboutData) {
+        return (
+            <section className="index">
+                <Navbar />
+                <p style={{ textAlign: 'center', marginTop: '2rem' }}>Loading...</p>
+            </section>
+        );
+    }
+
     return (
         <section className="index">
-            <Navbar/>
+            <Navbar />
             <section className="left">
                 <section className="me">
                     <div className="text_container">
@@ -32,65 +66,12 @@ export default function App() {
                         </div>
                     </div>
                 </section>
-                <Contact aboutData={aboutData}/>
+                <Contact aboutData={aboutData} />
             </section>
             <section className="right">
-                <Box data={boxesData}/>
-                <Contact aboutData={aboutData}/>
+                <Box data={boxesData} />
+                <Contact aboutData={aboutData} />
             </section>
         </section>
     )
 }
-
-
-// Simulated backend data
-const aboutData = {
-    intro: "Student Technische Informatica met een passie voor low-level programmeren. Momenteel bezig met een stage bij Digitect waar ik werk aan Java-tools voor data verwerking. In mijn vrije tijd bouw ik graag aan projecten met Rust, C++ en hardware integratie.",
-    skills: ["C++", "Rust", "GO", "Python", "Java",, "HTML & CSS", "JavaScript", "React", "SQL", "NoSQL", "Bach/Shell"],
-    contact: {
-        email: "Contact@LarsTokkie.com"
-    }
-}
-
-const boxesData = [
-    {
-        item:0,
-        start: 2025,
-        end: 2026,
-        title: "Digitect",
-        explain: "Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta aspernatur voluptatem ipsa debitis vitae consequatur exercitationem quam. Iure veniam dolorum distinctio consectetur.",
-        languages: ["C--", "R"]
-    },
-    {
-        item:1,
-        start: 2025,
-        end: 2026,
-        title: "Digitect",
-        explain: "Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta aspernatur voluptatem ipsa debitis vitae consequatur exercitationem quam. Iure veniam dolorum distinctio consectetur.",
-        languages: ["C--", "R"]
-    },
-    {
-        item:2,
-        start: 2025,
-        end: 2026,
-        title: "Digitect",
-        explain: "Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta aspernatur voluptatem ipsa debitis vitae consequatur exercitationem quam. Iure veniam dolorum distinctio consectetur.",
-        languages: ["C--", "R"]
-    },
-    {
-        item:3,
-        start: 2025,
-        end: 2026,
-        title: "Digitect",
-        explain: "Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta aspernatur voluptatem ipsa debitis vitae consequatur exercitationem quam. Iure veniam dolorum distinctio consectetur.",
-        languages: ["C--", "R"]
-    },
-    {
-        item:4,
-        start: 2025,
-        end: 2026,
-        title: "Digitect",
-        explain: "Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta aspernatur voluptatem ipsa debitis vitae consequatur exercitationem quam. Iure veniam dolorum distinctio consectetur.",
-        languages: ["C--", "R"]
-    },
-]

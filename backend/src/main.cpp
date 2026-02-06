@@ -1,17 +1,16 @@
 #include "crow.h"
-#include "pages/index/index.cpp"
-#include "pages/projects/projects.cpp"
-#include "pages/resume/resume.cpp"
+#include "database/queries.cpp"
 
 int main() {
   crow::SimpleApp app;
 
-  CROW_ROUTE(app, "/")([]() { return "test"; });
-  CROW_ROUTE(app, "/index")([]() { return index(); });
-  CROW_ROUTE(app, "/index/about")([]() { return aboutData(); });
-  CROW_ROUTE(app, "/index/projects")([]() { return boxes(); });
-  CROW_ROUTE(app, "/projects")([]() { return projects(); });
-  CROW_ROUTE(app, "/resume")([]() { return resume(); });
+  CROW_ROUTE(app, "/")([]() { return "Portfolio API is running"; });
 
-  app.port(3000).multithreaded().run();
+  CROW_ROUTE(app, "/api/about")([]() { return aboutData(); });
+
+  CROW_ROUTE(app, "/api/projects")([]() { return boxes(); });
+
+  CROW_ROUTE(app, "/api/resume")([]() { return resume(); });
+
+  app.port(5000).multithreaded().run();
 }

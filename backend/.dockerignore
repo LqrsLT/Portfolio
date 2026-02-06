@@ -1,0 +1,5 @@
+build/
+builds/
+.git
+*.md
+vcpkg_installed/

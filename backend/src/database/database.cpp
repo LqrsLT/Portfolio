@@ -1,36 +1,36 @@
-#include <map>
-#include <nlohmann/json.hpp>
+#include <cstdlib>
+#include <memory>
+#include <pqxx/pqxx>
 #include <string>
-#include <variant>
-#include "crow.h"
 
-using json = nlohmann::json;
+class Database {
+ public:
+  static Database& instance() {
+    static Database db;
+    return db;
+  }
 
-crow::response Boxes() {
-    json boxesData = json::array();
+  pqxx::connection& connection() { return *conn_; }
 
-    for (int i = 0; i < 10; i++) {
-        boxesData.push_back({
-            {"item", i},
-            {"start", 2025},
-            {"end", 2026},
-            {"title", i +"Digitect"},
-            {"explain", "Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta aspernatur voluptatem ipsa debitis vitae consequatur exercitationem quam. Iure veniam dolorum distinctio consectetur."},
-            {"languages", {"C++", "rust"}},
-            {"short_description", "Working at digitect Working at digitect Working at digitect  Working at digitect  Working at digitect"},
-            {"long_description", "Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta nulla cum ullam, voluptatibus cumque et nobis, quia quis rem accusantium quidem neque ex rerum quam ipsa illum provident fugiat quo?"},
-            {"image_path", ""},
-            {"alt_image", "test"},
-            {"links", json::array({
-                {{"link", "test"}, {"adress", "https://test.com"}},
-                {{"link", "test2"}, {"adress", "https://test2.com"}}
-            })},
-            {"github", json::array({
-                {{"link", "test"}, {"adress", "https://test.com"}}
-            })}
-        });
-    }
+  Database(const Database&) = delete;
+  Database& operator=(const Database&) = delete;
 
+ private:
+  Database() {
+    const char* host = std::getenv("DB_HOST");
+    const char* port = std::getenv("DB_PORT");
+    const char* name = std::getenv("DB_NAME");
+    const char* user = std::getenv("DB_USER");
+    const char* pass = std::getenv("DB_PASS");
 
-    return crow::response(boxesData.dump());
-}
+    std::string connStr = "host=" + std::string(host ? host : "localhost") +
+                          " port=" + std::string(port ? port : "5432") +
+                          " dbname=" + std::string(name ? name : "portfolio") +
+                          " user=" + std::string(user ? user : "portfolio") +
+                          " password=" + std::string(pass ? pass : "portfolio");
+
+    conn_ = std::make_unique<pqxx::connection>(connStr);
+  }
+
+  std::unique_ptr<pqxx::connection> conn_;
+};

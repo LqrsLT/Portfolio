@@ -4,7 +4,6 @@
   "dependencies": [
     "crow",
     "nlohmann-json",
-    "sqlite3",
     "libpqxx"
   ]
 }
