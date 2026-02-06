@@ -7,7 +7,9 @@
 using json = nlohmann::json;
 
 crow::response aboutData() {
-  auto& conn = Database::instance().connection();
+  auto& db = Database::instance();
+  std::lock_guard<std::mutex> lock(db.mutex());
+  auto& conn = db.connection();
   pqxx::work txn(conn);
 
   // Fetch about info
@@ -31,7 +33,9 @@ crow::response aboutData() {
 }
 
 crow::response boxes() {
-  auto& conn = Database::instance().connection();
+  auto& db = Database::instance();
+  std::lock_guard<std::mutex> lock(db.mutex());
+  auto& conn = db.connection();
   pqxx::work txn(conn);
 
   auto projects = txn.exec(
@@ -94,7 +98,9 @@ crow::response boxes() {
 }
 
 crow::response resume() {
-  auto& conn = Database::instance().connection();
+  auto& db = Database::instance();
+  std::lock_guard<std::mutex> lock(db.mutex());
+  auto& conn = db.connection();
   pqxx::work txn(conn);
 
   json resumeData;

@@ -1,5 +1,6 @@
 #include <cstdlib>
 #include <memory>
+#include <mutex>
 #include <pqxx/pqxx>
 #include <string>
 
@@ -11,6 +12,7 @@ class Database {
   }
 
   pqxx::connection& connection() { return *conn_; }
+  std::mutex& mutex() { return mtx_; }
 
   Database(const Database&) = delete;
   Database& operator=(const Database&) = delete;
@@ -33,4 +35,5 @@ class Database {
   }
 
   std::unique_ptr<pqxx::connection> conn_;
+  std::mutex mtx_;
 };
