@@ -24,12 +24,10 @@ RUN apt-get update && apt-get install -y \
 
 WORKDIR /app
 
-# Copy vcpkg and install dependencies
-COPY vcpkg/ vcpkg/
-COPY vcpkg.json CMakeLists.txt CMakePresets.json ./
+# Clone and bootstrap vcpkg
+RUN git clone https://github.com/microsoft/vcpkg.git && cd vcpkg && ./bootstrap-vcpkg.sh
 
-# Bootstrap vcpkg
-RUN cd vcpkg && ./bootstrap-vcpkg.sh
+COPY vcpkg.json CMakeLists.txt CMakePresets.json ./
 
 # Copy source code
 COPY src/ src/
