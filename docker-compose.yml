@@ -1,5 +1,5 @@
 services:
-  db:
+  website-db:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
@@ -17,28 +17,28 @@ services:
       timeout: 5s
       retries: 10
 
-  backend:
+  website-backend:
     build: ./backend
     restart: unless-stopped
     ports:
       - "5000:5000"
     environment:
-      DB_HOST: db
+      DB_HOST: website-db
       DB_PORT: "5432"
       DB_NAME: portfolio
       DB_USER: portfolio
       DB_PASS: portfolio
     depends_on:
-      db:
+      website-db:
         condition: service_healthy
 
-  frontend:
+  website-frontend:
     build: ./frontend
     restart: unless-stopped
     ports:
       - "3000:3000"
     depends_on:
-      - backend
+      - website-backend
 
 volumes:
   pgdata:
