@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     # ports:
     #   - "5432:5432"
-      volumes:
+    volumes:
       - pgdata:/var/lib/postgresql/data
       - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
     healthcheck:
@@ -39,11 +39,16 @@ services:
       - app_net               # reachable by nginx
     security_opt:
       - no-new-privileges:true
+    read_only: true           # filesystem is read-only; attacker can't save/run scripts
+    tmpfs:
+      - /tmp                  # in-memory scratch space in case the app needs it
 
   website-frontend:
     build: ./frontend
     restart: unless-stopped
     container_name: website-frontend
+    # ports:
+    #   - "3000:3000"
     depends_on:
       - website-backend
     networks:
