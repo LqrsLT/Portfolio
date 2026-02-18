@@ -6,8 +6,8 @@ services:
       POSTGRES_DB: portfolio
       POSTGRES_USER: portfolio
       POSTGRES_PASSWORD: portfolio
-    ports:
-      - "5432:5432"
+    # ports:
+    #   - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
@@ -16,12 +16,13 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    networks:
+      - portfolio_website
 
   website-backend:
     build: ./backend
     restart: unless-stopped
-    ports:
-      - "5000:5000"
+    container_name: website-backend
     environment:
       DB_HOST: website-db
       DB_PORT: "5432"
@@ -31,14 +32,27 @@ services:
     depends_on:
       website-db:
         condition: service_healthy
+    networks:
+      - portfolio_website
 
   website-frontend:
     build: ./frontend
     restart: unless-stopped
-    ports:
-      - "3000:3000"
+    container_name: website-frontend
+    # ports:
+    #   - "3000:3000"
     depends_on:
       - website-backend
+    networks:
+      - portfolio_website
+      - tunnel_net
+
+networks:
+  portfolio_website:
+    name: internal_portfolio_website
+  tunnel_net:
+    external: true
+    name: shared_tunnel_net
 
 volumes:
   pgdata:
