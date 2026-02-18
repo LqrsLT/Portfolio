@@ -5,10 +5,10 @@ services:
     environment:
       POSTGRES_DB: portfolio
       POSTGRES_USER: portfolio
-      POSTGRES_PASSWORD: portfolio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     # ports:
     #   - "5432:5432"
-    volumes:
+      volumes:
       - pgdata:/var/lib/postgresql/data
       - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
     healthcheck:
@@ -17,7 +17,9 @@ services:
       timeout: 5s
       retries: 10
     networks:
-      - portfolio_website
+      - db_net                # only the backend can reach this network
+    security_opt:
+      - no-new-privileges:true
 
   website-backend:
     build: ./backend
@@ -28,28 +30,35 @@ services:
       DB_PORT: "5432"
       DB_NAME: portfolio
       DB_USER: portfolio
-      DB_PASS: portfolio
+      DB_PASS: ${POSTGRES_PASSWORD}
     depends_on:
       website-db:
         condition: service_healthy
     networks:
-      - portfolio_website
+      - db_net                # talks to postgres
+      - app_net               # reachable by nginx
+    security_opt:
+      - no-new-privileges:true
 
   website-frontend:
     build: ./frontend
     restart: unless-stopped
     container_name: website-frontend
-    # ports:
-    #   - "3000:3000"
     depends_on:
       - website-backend
     networks:
-      - portfolio_website
-      - tunnel_net
+      - app_net               # talks to backend
+      - tunnel_net            # exposed to the internet via tunnel
+    security_opt:
+      - no-new-privileges:true
 
 networks:
-  portfolio_website:
-    name: internal_portfolio_website
+  db_net:
+    name: internal_db_net
+    internal: true            # no internet access on this network
+  app_net:
+    name: internal_app_net
+    internal: true            # no internet access on this network
   tunnel_net:
     external: true
     name: shared_tunnel_net

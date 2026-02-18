@@ -46,8 +46,14 @@ RUN apt-get update && apt-get install -y \
     libpq5 \
     && rm -rf /var/lib/apt/lists/*
 
+# Run as a non-root user
+RUN useradd -r -s /bin/false appuser
+
 WORKDIR /app
 COPY --from=builder /app/build/main .
+RUN chown appuser:appuser /app/main
+
+USER appuser
 
 EXPOSE 5000
 

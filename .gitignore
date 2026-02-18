@@ -145,3 +145,4 @@ target
 build/
 vcpkg_installed/
 vcpkg/
+.env
