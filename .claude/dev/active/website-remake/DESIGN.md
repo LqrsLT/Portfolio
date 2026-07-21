@@ -85,10 +85,20 @@ clock. On mobile the bar collapses to a sticky top strip with anchor pills.
 
 ### Terminal commands
 
-`help`, `ls projects`, `cat about`, `cat cv`, `contact`, `map` (opens/focuses
-the map), `neofetch` (ASCII logo + site stack info). Commands resolve through
-a registry map; input is never evaluated. Unknown command prints an error line
-in-character. Handlers use the same api client as the windows.
+Plain words first — the terminal must work for someone who has never seen a
+shell, children included:
+
+- Primary commands: `help`, `about`, `projects`, `cv`, `contact`, `map`.
+- On open, the terminal prints a short welcome listing the commands. Every
+  command name shown in terminal output is clickable and runs on click, so
+  typing is never required.
+- Unknown input answers with a friendly nudge toward `help`, not a unix error.
+- Unix forms stay as easter-egg aliases for devs: `ls`/`ls projects`,
+  `cat about`, `cat cv`, and `neofetch` (ASCII logo + site stack info).
+- Commands resolve through a registry map; input is never evaluated. Handlers
+  use the same api client as the windows.
+- Rule: no content is reachable only through the terminal. Tiles and bar cover
+  everything; the terminal is a bonus lens, never a gate.
 
 ### First load
 
@@ -200,6 +210,9 @@ Test the Wayland tiers early on Lars's own Hyprland setup.
 - Terminal output is an `aria-live=polite` region; terminal is skippable.
 - Contrast AA everywhere, accent verified against near-black.
 - Reduced motion honored globally (see visual language).
+- Approachable beyond devs: no unix knowledge assumed anywhere in the primary
+  UI. The terminal speaks plain words (see terminal section); the WM metaphor
+  stays decorative, never a prerequisite for finding content.
 
 ### Errors
 

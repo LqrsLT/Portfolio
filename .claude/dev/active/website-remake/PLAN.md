@@ -59,6 +59,10 @@ clang-format) landed on `main` on 2026-07-21; build happens on `development` +
 - 2026-07-21: remake is TypeScript. WM core (window registry, rects,
   BroadcastChannel message shapes) is where types pay off. `typescript` as dev
   dependency approved.
+- 2026-07-21: terminal must work for non-technical visitors, children
+  included. Plain-word commands are primary (`about`, `projects`, `cv`),
+  everything clickable, unix forms (`ls`, `cat`) demoted to easter-egg
+  aliases. No content is ever terminal-only.
 
 ## Open questions
 
