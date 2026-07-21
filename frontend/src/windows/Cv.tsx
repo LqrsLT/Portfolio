@@ -11,7 +11,7 @@ export default function Cv() {
         href="/cv.pdf"
         className="mt-auto inline-flex items-center gap-2 w-fit border border-stroke/40 px-3 py-2 font-mono text-xs transition-colors hover:border-accent focus-visible:border-accent motion-reduce:transition-none"
       >
-        <Download size={14} strokeWidth={1.5} aria-hidden="true" />
+        <Download size={16} strokeWidth={1.5} aria-hidden="true" />
         download PDF
       </a>
     </div>

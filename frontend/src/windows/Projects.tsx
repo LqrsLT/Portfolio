@@ -12,7 +12,7 @@ export default function Projects({ onOpen }: { onOpen: (slug: string) => void })
             className="w-full border border-stroke/30 px-3 py-2 text-left transition-colors hover:border-accent focus-visible:border-accent motion-reduce:transition-none"
           >
             <span className="flex items-center gap-2 font-mono text-sm">
-              <ChevronRight size={14} strokeWidth={1.5} aria-hidden="true" />
+              <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" />
               {p.name}
             </span>
           </button>
