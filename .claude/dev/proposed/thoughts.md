@@ -1,1 +1,2 @@
 - make the website also available over ssh
+- make the individual boxes resizeable by the user
