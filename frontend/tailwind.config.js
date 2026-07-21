@@ -1,5 +1,5 @@
 // single source of truth for the accent, reused by the focus glow below
-const accent = '#fab387';
+const accent = '#22d3ee';
 
 module.exports = {
   content: ['./src/**/*.{js,jsx,ts,tsx}', './index.html'],
