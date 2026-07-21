@@ -28,8 +28,8 @@ desktop-only enhancement.
 - UI strings are plain ASCII: no unicode symbol glyphs, no en/em dashes in
   source literals. Icons come from lucide-react (approved runtime dependency);
   hand-drawn inline SVG only where lucide has no fitting icon.
-- Accent hue: decided in phase 1 during the visual pass (frontend-design
-  skill), checked for AA contrast against the background before adoption.
+- Accent: `#22d3ee` (bright cyan, ~10.9:1 contrast on `#0b0b10`, chosen
+  2026-07-21), WCAG AA/AAA.
 - `prefers-reduced-motion`: no draw-in, no reflow animation, no animated
   spatial lines. Everything appears instantly.
 
@@ -259,5 +259,4 @@ build when the backend is touched).
 
 ## Open questions
 
-- Accent hue — owned by phase 1 visual pass.
 - Featured projects and their imagery — owned by phase 2, needs Lars.

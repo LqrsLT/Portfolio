@@ -19,7 +19,7 @@ clang-format) landed on `main` on 2026-07-21; build happens on `development` +
 
 - [x] Decide visual direction — window-manager concept, riced dark + monoline
 - [x] Decide page structure and content model — see `DESIGN.md`
-- [ ] Phase 1 `feat/wm-shell` — WM core, chrome, bar, mobile stacking, visual pass
+- [x] Phase 1 `feat/wm-shell` — WM core, chrome, bar, mobile stacking, visual pass
 - [ ] Phase 2 `feat/content-windows` — api client, real windows, cv endpoint,
       legacy pages deleted
 - [ ] Phase 3 `feat/terminal` — command core + commands
