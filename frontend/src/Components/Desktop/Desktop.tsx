@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import Bar from '../Bar/Bar';
 import Window from '../Window/Window';
 import About from '../../windows/About';
@@ -39,60 +40,97 @@ function Workspace1() {
   const rects = size ? computeLayout(tiles, size) : null;
   const onOpen = (slug: string) => dispatch({ type: 'OPEN_DETAIL', slug });
   const onFocus = (id: WindowId) => dispatch({ type: 'FOCUS', id });
+  const detailCardRef = useRef<HTMLDivElement | null>(null);
+  const [isDesktop, setIsDesktop] = useState(
+    () => window.matchMedia('(min-width: 768px)').matches,
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    if (state.detailSlug && detailCardRef.current) {
+      const instant = window.matchMedia(
+        '(prefers-reduced-motion: reduce)',
+      ).matches;
+      detailCardRef.current.scrollIntoView({
+        behavior: instant ? 'auto' : 'smooth',
+        block: 'nearest',
+      });
+    }
+  }, [state.detailSlug]);
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape' && state.detailSlug) {
+      dispatch({ type: 'CLOSE_DETAIL' });
+    }
+  };
 
   return (
-    <div ref={ref} className="relative min-h-0 flex-1">
+    <div ref={ref} className="relative min-h-0 flex-1" onKeyDown={onKeyDown}>
       {/* mobile: stacked cards, desktop: absolute rects from the layout core */}
-      <div className="flex flex-col gap-4 p-4 md:hidden">
-        {tiles.map((id) => (
-          <div key={id} className="min-h-48">
-            <Window
-              id={id}
-              title={WINDOWS[id].title}
-              focused={state.focused === id}
-              onFocus={onFocus}
-              onClose={
-                WINDOWS[id].closable
-                  ? () => dispatch({ type: 'CLOSE_DETAIL' })
-                  : undefined
-              }
+      {!isDesktop && (
+        <div className="flex flex-col gap-4 p-4">
+          {tiles.map((id) => (
+            <div
+              key={id}
+              className="min-h-48"
+              ref={id === 'detail' ? detailCardRef : undefined}
             >
-              {windowContent(id, state.detailSlug, onOpen)}
-            </Window>
-          </div>
-        ))}
-      </div>
-      <div className="hidden md:block">
-        {rects &&
-          tiles.map((id) => {
-            const r = rects.get(id)!;
-            return (
-              <div
-                key={id}
-                className="absolute transition-all duration-300 ease-out motion-reduce:transition-none"
-                style={{
-                  transform: `translate(${r.x}px, ${r.y}px)`,
-                  width: r.w,
-                  height: r.h,
-                }}
+              <Window
+                id={id}
+                title={WINDOWS[id].title}
+                focused={state.focused === id}
+                onFocus={onFocus}
+                onClose={
+                  WINDOWS[id].closable
+                    ? () => dispatch({ type: 'CLOSE_DETAIL' })
+                    : undefined
+                }
               >
-                <Window
-                  id={id}
-                  title={WINDOWS[id].title}
-                  focused={state.focused === id}
-                  onFocus={onFocus}
-                  onClose={
-                    WINDOWS[id].closable
-                      ? () => dispatch({ type: 'CLOSE_DETAIL' })
-                      : undefined
-                  }
+                {windowContent(id, state.detailSlug, onOpen)}
+              </Window>
+            </div>
+          ))}
+        </div>
+      )}
+      {isDesktop && (
+        <div>
+          {rects &&
+            tiles.map((id) => {
+              const r = rects.get(id)!;
+              return (
+                <div
+                  key={id}
+                  className="absolute transition-all duration-300 ease-out motion-reduce:transition-none"
+                  style={{
+                    transform: `translate(${r.x}px, ${r.y}px)`,
+                    width: r.w,
+                    height: r.h,
+                  }}
                 >
-                  {windowContent(id, state.detailSlug, onOpen)}
-                </Window>
-              </div>
-            );
-          })}
-      </div>
+                  <Window
+                    id={id}
+                    title={WINDOWS[id].title}
+                    focused={state.focused === id}
+                    onFocus={onFocus}
+                    onClose={
+                      WINDOWS[id].closable
+                        ? () => dispatch({ type: 'CLOSE_DETAIL' })
+                        : undefined
+                    }
+                  >
+                    {windowContent(id, state.detailSlug, onOpen)}
+                  </Window>
+                </div>
+              );
+            })}
+        </div>
+      )}
     </div>
   );
 }

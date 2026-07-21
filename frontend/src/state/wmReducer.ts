@@ -20,7 +20,9 @@ export const initialWmState: WmState = {
 };
 
 export function visibleTiles(state: WmState): readonly WindowId[] {
-  return state.detailSlug ? [...BASE_TILES, 'detail'] : BASE_TILES;
+  return state.detailSlug
+    ? ['about', 'projects', 'detail', 'skills', 'cv']
+    : BASE_TILES;
 }
 
 export function wmReducer(state: WmState, action: WmAction): WmState {

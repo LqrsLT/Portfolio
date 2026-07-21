@@ -3,24 +3,37 @@ import { initialWmState, visibleTiles, wmReducer } from './wmReducer';
 
 describe('wmReducer', () => {
   it('starts on workspace 1 focused on about with no detail', () => {
-    expect(initialWmState).toEqual({ detailSlug: null, focused: 'about', workspace: 1 });
+    expect(initialWmState).toEqual({
+      detailSlug: null,
+      focused: 'about',
+      workspace: 1,
+    });
   });
 
   it('opens a detail and focuses it', () => {
-    const s = wmReducer(initialWmState, { type: 'OPEN_DETAIL', slug: 'esread' });
+    const s = wmReducer(initialWmState, {
+      type: 'OPEN_DETAIL',
+      slug: 'esread',
+    });
     expect(s.detailSlug).toBe('esread');
     expect(s.focused).toBe('detail');
   });
 
   it('replaces the open detail instead of stacking', () => {
-    const a = wmReducer(initialWmState, { type: 'OPEN_DETAIL', slug: 'esread' });
+    const a = wmReducer(initialWmState, {
+      type: 'OPEN_DETAIL',
+      slug: 'esread',
+    });
     const b = wmReducer(a, { type: 'OPEN_DETAIL', slug: 'escam' });
     expect(b.detailSlug).toBe('escam');
     expect(visibleTiles(b)).toHaveLength(5);
   });
 
   it('close returns focus to projects', () => {
-    const a = wmReducer(initialWmState, { type: 'OPEN_DETAIL', slug: 'esread' });
+    const a = wmReducer(initialWmState, {
+      type: 'OPEN_DETAIL',
+      slug: 'esread',
+    });
     const b = wmReducer(a, { type: 'CLOSE_DETAIL' });
     expect(b.detailSlug).toBeNull();
     expect(b.focused).toBe('projects');
@@ -36,9 +49,28 @@ describe('wmReducer', () => {
     expect(s.workspace).toBe(2);
   });
 
-  it('derives visible tiles from detail state', () => {
-    expect(visibleTiles(initialWmState)).toEqual(['about', 'projects', 'skills', 'cv']);
-    const s = wmReducer(initialWmState, { type: 'OPEN_DETAIL', slug: 'esread' });
-    expect(visibleTiles(s)).toEqual(['about', 'projects', 'skills', 'cv', 'detail']);
+  it('derives visible tiles with detail directly after projects', () => {
+    expect(visibleTiles(initialWmState)).toEqual([
+      'about',
+      'projects',
+      'skills',
+      'cv',
+    ]);
+    const s = wmReducer(initialWmState, {
+      type: 'OPEN_DETAIL',
+      slug: 'esread',
+    });
+    expect(visibleTiles(s)).toEqual([
+      'about',
+      'projects',
+      'detail',
+      'skills',
+      'cv',
+    ]);
+  });
+
+  it('close is a no-op when no detail is open', () => {
+    const s = wmReducer(initialWmState, { type: 'CLOSE_DETAIL' });
+    expect(s).toEqual({ ...initialWmState, focused: 'projects' });
   });
 });
