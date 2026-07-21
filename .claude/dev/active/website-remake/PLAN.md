@@ -8,19 +8,23 @@ portfolio Lars is happy to put on a CV.
 
 ## Approach
 
-Not decided yet — this plan is the anchor for that discussion. The infrastructure
-groundwork (claude-kit plugins, rules, CI, prettier/eslint, clang-format) landed
-on `main` on 2026-07-21; design and content work happens on `development` +
-`feat/` branches from here.
+Decided 2026-07-21, spec in `DESIGN.md` (same folder): the site is a
+window-manager portfolio — Hyprland-style tiled desktop in one tab, floating
+terminal, and a synced second-browser-window "map" as the showpiece. The
+infrastructure groundwork (claude-kit plugins, rules, CI, prettier/eslint,
+clang-format) landed on `main` on 2026-07-21; build happens on `development` +
+`feat/` branches per the phases in `DESIGN.md`.
 
 ## Steps
 
-- [ ] Decide visual direction (see open questions) — use the `frontend-design` skill
-- [ ] Decide page structure and content model
-- [ ] Check the DB schema against the new content model
-- [ ] Build the new layout shell (nav, footer, routing)
-- [ ] Rebuild pages one by one behind the new design
-- [ ] Delete legacy pages/components once replaced
+- [x] Decide visual direction — window-manager concept, riced dark + monoline
+- [x] Decide page structure and content model — see `DESIGN.md`
+- [ ] Phase 1 `feat/wm-shell` — WM core, chrome, bar, mobile stacking, visual pass
+- [ ] Phase 2 `feat/content-windows` — api client, real windows, cv endpoint,
+      legacy pages deleted
+- [ ] Phase 3 `feat/terminal` — command core + commands
+- [ ] Phase 4 `feat/world-map` — presence/sync/popout, map graph, tiers,
+      `project_skills` schema
 - [ ] Release PR `development` → `main`, deploy to the Pi
 
 ## Decisions
@@ -28,12 +32,37 @@ on `main` on 2026-07-21; design and content work happens on `development` +
 - 2026-07-21: keep the stack (React + Vite + Tailwind 3, Crow backend, Postgres).
   Remake is design + content, not a rewrite of the plumbing. Tailwind 4 migration
   considered and parked; revisit only if the remake hits a v3 limitation.
+- 2026-07-21: concept = window-manager portfolio. The site is a fake WM in one
+  browser tab; content areas (about, projects, terminal, ...) are windows.
+- 2026-07-21: layout behavior = hybrid, Hyprland's model. Tiled grid as the base
+  (all content visible, tiles stack on mobile), one or two floating draggable
+  windows on top (e.g. the terminal).
+- 2026-07-21: multi-window layer on top: windows can pop out into real browser
+  windows (`window.open`) sharing state via BroadcastChannel + `window.screenX/Y`
+  polling. Bouncing-ball payload REJECTED (gimmick, doesn't sell Lars). Payload
+  = "the map": an interactive skills-projects graph from the real DB, synced
+  with the main window (select project -> map focuses; select skill -> project
+  opens). Spatial connector lines between windows are the flourish, not the
+  substance. Desktop gets an "open in second window" CTA; mobile gets a "view
+  on a PC" note. Caveat to test early: native-Wayland browsers report bogus
+  screen coords (Lars's own Hyprland setup; XWayland is fine).
+- 2026-07-21: window model approved: ws1 tiles = about, projects (+detail tile
+  on click), skills, cv; terminal = the one floating window; bar = waybar-style
+  with contact links; no router, hash deep-links; mobile = stacked cards.
+- 2026-07-21: skin = riced dark + monoline. Near-black background, Hyprland
+  structure (gaps, slim bar, accent border on focus), chrome drawn in the logo's
+  thin-stroke language with draw-in border animation. Mono for chrome, clean
+  sans for content. Dark-first.
+
+- 2026-07-21: CV = a window rendering CV content from the API, with a prominent
+  PDF download button. One source of truth; terminal can `cat cv`.
+- 2026-07-21: remake is TypeScript. WM core (window registry, rects,
+  BroadcastChannel message shapes) is where types pay off. `typescript` as dev
+  dependency approved.
 
 ## Open questions
 
-- Visual direction: minimal/typographic? terminal-dev aesthetic? something playful?
-  Dark-first or light-first? What's the accent palette?
-- Single-page scroll or multi-page (current: Home / Projects / CV)?
-- CV: keep as a page, or PDF download only?
+- Accent palette (focus border / glow color; logo is white strokes on dark).
+- Window/content mapping: which windows exist, what's open by default,
+  workspaces or not.
 - Which projects get featured, and do they need better imagery?
-- TypeScript for the remake, or stay JSX?
