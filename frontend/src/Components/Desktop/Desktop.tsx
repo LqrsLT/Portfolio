@@ -78,7 +78,6 @@ function Workspace1() {
           {tiles.map((id) => (
             <div
               key={id}
-              className="min-h-48"
               ref={id === 'detail' ? detailCardRef : undefined}
             >
               <Window
