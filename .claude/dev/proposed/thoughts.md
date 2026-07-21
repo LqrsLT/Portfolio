@@ -1,0 +1,1 @@
+- make the website also available over ssh
