@@ -1133,19 +1133,29 @@ git commit -m "feat: mount desktop shell with tiled grid and mobile stacking"
 
 ---
 
-### Task 8: Keyboard flow + hash focus polish
+### Task 8: Keyboard flow + mobile detail adjacency
 
 **Files:**
-- Modify: `frontend/src/Components/Desktop/Desktop.tsx` (Workspace1)
+- Modify: `frontend/src/Components/Desktop/Desktop.tsx` (Workspace1), `frontend/src/state/wmReducer.ts` (visibleTiles)
 - Test: extend `frontend/src/state/wmReducer.test.ts`
 
 **Interfaces:**
 - Consumes: Task 3 reducer, Task 7 Desktop.
-- Produces: `Escape` closes the detail tile from anywhere inside it; DOM order = about, projects, skills, cv, detail so Tab order is logical.
+- Produces: `Escape` closes the detail tile from anywhere inside it; `visibleTiles` returns detail directly after projects (mobile stack adjacency, user-reported); opened detail scrolls into view on mobile.
 
-- [ ] **Step 1: Extend reducer test with the escape-path invariant**
+- [ ] **Step 1: Update the visible-tiles test for mobile adjacency (RED first)**
 
-Add to `frontend/src/state/wmReducer.test.ts`:
+User-reported on a phone: the detail card opened at the bottom of the stack, far from the projects list that opened it. Detail must sit directly after projects. In `frontend/src/state/wmReducer.test.ts`, change the derives-visible-tiles expectation to:
+
+```ts
+  it('derives visible tiles with detail directly after projects', () => {
+    expect(visibleTiles(initialWmState)).toEqual(['about', 'projects', 'skills', 'cv']);
+    const s = wmReducer(initialWmState, { type: 'OPEN_DETAIL', slug: 'esread' });
+    expect(visibleTiles(s)).toEqual(['about', 'projects', 'detail', 'skills', 'cv']);
+  });
+```
+
+Also add the escape-path invariant:
 
 ```ts
   it('close is a no-op when no detail is open', () => {
@@ -1154,7 +1164,34 @@ Add to `frontend/src/state/wmReducer.test.ts`:
   });
 ```
 
-Run: `npm run test -- --run` — this documents current behavior and must PASS already (close always lands focus on projects). If it fails, the reducer drifted from Task 3; fix the reducer, not the test.
+Run: `npm run test -- --run` — the adjacency test FAILS (current order has detail last); the escape test passes already.
+
+- [ ] **Step 1b: Make it green in `frontend/src/state/wmReducer.ts`**
+
+```ts
+export function visibleTiles(state: WmState): readonly WindowId[] {
+  return state.detailSlug ? ['about', 'projects', 'detail', 'skills', 'cv'] : BASE_TILES;
+}
+```
+
+Desktop templates match by set, order-insensitive, so the grid is unaffected; only the mobile DOM/stack order changes. Run: `npm run test -- --run` — all PASS.
+
+- [ ] **Step 1c: Scroll the opened detail into view on mobile**
+
+In `Workspace1` (Desktop.tsx), add a ref and effect:
+
+```tsx
+  const detailCardRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (state.detailSlug && detailCardRef.current) {
+      const instant = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      detailCardRef.current.scrollIntoView({ behavior: instant ? 'auto' : 'smooth', block: 'nearest' });
+    }
+  }, [state.detailSlug]);
+```
+
+Attach `ref={id === 'detail' ? detailCardRef : undefined}` on the mobile card wrapper div. The mobile branch is `display: none` on desktop, so the call is a no-op there. Add `useEffect, useRef` to the react import.
 
 - [ ] **Step 2: Add Escape handling in `Workspace1`**
 
@@ -1172,14 +1209,14 @@ and spread `onKeyDown={onKeyDown}` on the outer `div` (both branches keep workin
 
 - [ ] **Step 3: Manual check**
 
-`npm run dev`: open a project, press Escape inside the detail window, it closes and projects regains the accent border. Tab walks bar → about → projects → skills → cv in order.
+`npm run dev`: open a project, press Escape inside the detail window, it closes and projects regains the accent border. Tab walks bar → about → projects → skills → cv in order. In a narrow viewport (devtools mobile emulation), tapping a project scrolls the detail card, sitting directly under projects, into view.
 
 - [ ] **Step 4: Full verification + commit**
 
 ```bash
 npm run lint && npm run typecheck && npm run test -- --run && npm run build
 git add frontend/src
-git commit -m "feat: add escape to close detail and logical tab order"
+git commit -m "feat: add escape close and mobile detail adjacency"
 ```
 
 ---

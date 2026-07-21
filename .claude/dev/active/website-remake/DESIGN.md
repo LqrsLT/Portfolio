@@ -111,6 +111,8 @@ grid settles. Under reduced motion: instant.
 ### Mobile (below md)
 
 Grid becomes stacked full-width cards in order about, projects, skills, cv.
+A project detail card opens directly under projects and scrolls into view
+(instant under reduced motion) so the tap and its result stay adjacent.
 Terminal collapsed by default, tap to expand. Map and pop-out hidden; a quiet
 note in the bar area says the two-window map wants a PC. Windows keep their
 chrome look but nothing drags.
