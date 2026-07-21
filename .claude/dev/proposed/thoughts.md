@@ -1,2 +1,3 @@
 - make the website also available over ssh
 - make the individual boxes resizeable by the user
+- animations closing and oping a project when one is already open
