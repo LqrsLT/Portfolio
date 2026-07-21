@@ -79,6 +79,11 @@ function Workspace1() {
             <div
               key={id}
               ref={id === 'detail' ? detailCardRef : undefined}
+              style={
+                {
+                  '--wm-stagger': `${tiles.indexOf(id) * 120}ms`,
+                } as React.CSSProperties
+              }
             >
               <Window
                 id={id}
@@ -110,7 +115,8 @@ function Workspace1() {
                     transform: `translate(${r.x}px, ${r.y}px)`,
                     width: r.w,
                     height: r.h,
-                  }}
+                    '--wm-stagger': `${tiles.indexOf(id) * 120}ms`,
+                  } as React.CSSProperties}
                 >
                   <Window
                     id={id}

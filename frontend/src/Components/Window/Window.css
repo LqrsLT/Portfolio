@@ -1,6 +1,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .wm-window {
     animation: wm-window-in 500ms ease-out both;
+    animation-delay: var(--wm-stagger, 0ms);
   }
 
   @keyframes wm-window-in {
