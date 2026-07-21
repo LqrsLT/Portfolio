@@ -68,6 +68,22 @@ clang-format) landed on `main` on 2026-07-21; build happens on `development` +
   as the single runtime dependency; hand-drawn SVG only where lucide has no
   fitting icon.
 
+## Phase 2 carry-ins (from the phase 1 final review)
+
+- Focus-model gap: `state.focused` is not synced to DOM focus on programmatic
+  open/close (OPEN_DETAIL / CLOSE_DETAIL). Move DOM focus to the matching
+  window section when content windows are rebuilt.
+- Guard the `TEMPLATES` tiles/slots agreement (invariant test) next time
+  templates change; `slots[id]!` currently trusts it.
+- Fold `vitest.config.ts` and root configs into typechecking when `allowJs`
+  flips off.
+- Reducer FOCUS-success path and clock midnight cases: add the small tests.
+- `npx update-browserslist-db` housekeeping.
+- Do not copy icon snippets from the phase 1 plan: its Task 6 code used
+  `size={14}`, contradicting the size-16 constraint (fixed on the branch).
+
 ## Open questions
 
 - Which projects get featured, and do they need better imagery?
+- Confirm the public contact address in Bar.tsx (`lato@digitect.io`) is the
+  one Lars wants shown.
