@@ -1,0 +1,32 @@
+name: Tests
+
+# Placeholder wiring: runs the frontend test script when one exists.
+# The remake decides the test runner (vitest is the likely pick); until a "test"
+# script lands in frontend/package.json this job is a fast no-op.
+# Backend tests get their own job here once the backend has a test target.
+
+on:
+  pull_request:
+  push:
+    branches: [development, main]
+
+jobs:
+  frontend-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Run tests (if present)
+        run: npm test --if-present
