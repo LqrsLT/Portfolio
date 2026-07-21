@@ -63,6 +63,10 @@ clang-format) landed on `main` on 2026-07-21; build happens on `development` +
   included. Plain-word commands are primary (`about`, `projects`, `cv`),
   everything clickable, unix forms (`ls`, `cat`) demoted to easter-egg
   aliases. No content is ever terminal-only.
+- 2026-07-21: ASCII-only source and UI strings (editor confusable warnings on
+  en dashes; no unicode glyphs as icons). Icons from `lucide-react`, approved
+  as the single runtime dependency; hand-drawn SVG only where lucide has no
+  fitting icon.
 
 ## Open questions
 

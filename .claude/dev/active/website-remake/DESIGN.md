@@ -25,6 +25,9 @@ desktop-only enhancement.
 - Bar: slim, waybar-like. Monospace.
 - Type: monospace for chrome (bar, titles, terminal), clean sans for content.
   Self-hosted subsets, no font CDN.
+- UI strings are plain ASCII: no unicode symbol glyphs, no en/em dashes in
+  source literals. Icons come from lucide-react (approved runtime dependency);
+  hand-drawn inline SVG only where lucide has no fitting icon.
 - Accent hue: decided in phase 1 during the visual pass (frontend-design
   skill), checked for AA contrast against the background before adoption.
 - `prefers-reduced-motion`: no draw-in, no reflow animation, no animated
@@ -222,8 +225,8 @@ Test the Wayland tiers early on Lars's own Hyprland setup.
 
 ### Performance
 
-- Zero runtime dependencies added; react-router removed. Fonts self-hosted
-  subsets. Logo inline SVG.
+- Runtime dependencies: lucide-react only (tree-shaken per icon);
+  react-router removed. Fonts self-hosted subsets. Logo inline SVG.
 - Canvas work rAF-gated, paused when `document.hidden`.
 - Target Lighthouse 90+ on all categories, served from the Pi.
 

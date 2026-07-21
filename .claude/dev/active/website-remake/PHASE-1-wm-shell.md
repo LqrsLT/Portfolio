@@ -11,12 +11,13 @@
 ## Global Constraints
 
 - Working dir for all npm commands: `frontend/`. All paths below are repo-relative.
-- No runtime dependencies added, ever. Approved dev deps only: `typescript`, `typescript-eslint`, `@types/react`, `@types/react-dom`, `vitest`.
+- Runtime dependencies: only `lucide-react` (icons, user-approved 2026-07-21). Approved dev deps: `typescript`, `typescript-eslint`, `@types/react`, `@types/react-dom`, `vitest`. Nothing else.
 - Frontend rules F1–F8 apply (`.claude/rules/frontend.md`): Tailwind-first, component CSS only for keyframes with justification, semantic elements, AA contrast, `prefers-reduced-motion` gating, mobile-first.
 - Error rules E7–E9 apply (no fetches this phase, but effects clean up).
 - Comments per R11: short, plain, no rule codes, no em dashes.
 - Git per `.claude/rules/git.md`: branch `feat/wm-shell` off `development`; one-line conventional commits, no scope parens, no emoji, no attribution; NEVER push.
 - Dark-first: near-black bg, white monoline chrome, single accent (decided Task 10).
+- ASCII only in source and UI string literals: no unicode symbol characters, no en/em dashes (write `2022-24`, not an en dash). Icons come from `lucide-react` (size 16, `strokeWidth={1.5}`); hand-drawn inline SVG only where lucide has no fitting icon. Never unicode glyphs as icons.
 - Legacy pages stay on disk this phase, unrendered; they are deleted in phase 2.
 - Every task ends with `npm run lint`, `npm run typecheck`, `npm run test -- --run`, `npm run build` green unless the step says otherwise.
 
@@ -542,6 +543,7 @@ export default function Window(props: WindowProps): JSX element;
 - [ ] **Step 1: Implement `frontend/src/Components/Window/Window.tsx`**
 
 ```tsx
+import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { WindowId } from '../../wm/types';
 import './Window.css';
@@ -575,7 +577,7 @@ export default function Window({ id, title, focused, onFocus, onClose, children 
             onClick={onClose}
             className="px-1 hover:text-accent focus-visible:text-accent"
           >
-            ✕
+            <X size={14} strokeWidth={1.5} aria-hidden="true" />
           </button>
         )}
       </header>
@@ -676,6 +678,7 @@ export function formatClock(date: Date): string {
 Icons are small inline SVGs, monoline like the chrome. The mail link uses the public contact address, the GitHub link the public profile.
 
 ```tsx
+import { Github, Mail } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { WorkspaceId } from '../../wm/types';
 import { formatClock } from './clock';
@@ -720,15 +723,10 @@ export default function Bar({ workspace, onWorkspace }: BarProps) {
       </div>
       <div className="flex items-center gap-4">
         <a href="mailto:lato@digitect.io" aria-label="email" className="hover:text-accent focus-visible:text-accent">
-          <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
-            <rect x="1.5" y="3.5" width="13" height="9" />
-            <path d="M1.5 4.5 8 9.5l6.5-5" />
-          </svg>
+          <Mail size={16} strokeWidth={1.5} aria-hidden="true" />
         </a>
         <a href="https://github.com/LarsLT" aria-label="github" className="hover:text-accent focus-visible:text-accent">
-          <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
-            <path d="M8 1.5a6.5 6.5 0 0 0-2 12.7c.3 0 .4-.1.4-.3v-1.2c-1.8.4-2.2-.8-2.2-.8-.3-.8-.7-1-.7-1-.6-.4 0-.4 0-.4.7 0 1 .7 1 .7.6 1 1.6.7 2 .5 0-.4.2-.7.4-.9-1.4-.2-2.9-.7-2.9-3.2 0-.7.2-1.3.6-1.7 0-.2-.3-.9.1-1.8 0 0 .5-.2 1.8.7a6 6 0 0 1 3.2 0c1.2-.9 1.8-.7 1.8-.7.4.9.1 1.6.1 1.8.4.4.6 1 .6 1.7 0 2.5-1.5 3-2.9 3.2.2.2.4.6.4 1.2v1.9c0 .2.1.3.4.3A6.5 6.5 0 0 0 8 1.5Z" />
-          </svg>
+          <Github size={16} strokeWidth={1.5} aria-hidden="true" />
         </a>
         <time dateTime={now.toISOString()}>{formatClock(now)}</time>
       </div>
@@ -807,6 +805,7 @@ export default function About() {
 `frontend/src/windows/Projects.tsx`:
 
 ```tsx
+import { ChevronRight } from 'lucide-react';
 import { PLACEHOLDER_PROJECTS } from './placeholder';
 
 export default function Projects({ onOpen }: { onOpen: (slug: string) => void }) {
@@ -819,7 +818,10 @@ export default function Projects({ onOpen }: { onOpen: (slug: string) => void })
             onClick={() => onOpen(p.slug)}
             className="w-full border border-stroke/30 px-3 py-2 text-left transition-colors hover:border-accent focus-visible:border-accent motion-reduce:transition-none"
           >
-            <span className="font-mono text-sm">▸ {p.name}</span>
+            <span className="flex items-center gap-2 font-mono text-sm">
+              <ChevronRight size={14} strokeWidth={1.5} aria-hidden="true" />
+              {p.name}
+            </span>
           </button>
         </li>
       ))}
@@ -868,18 +870,21 @@ export default function Skills() {
 `frontend/src/windows/Cv.tsx`:
 
 ```tsx
+import { Download } from 'lucide-react';
+
 export default function Cv() {
   return (
     <div className="flex h-full flex-col gap-3">
       <ol className="flex flex-col gap-2 text-sm">
-        <li className="flex gap-3"><span className="font-mono text-stroke/60">2024–</span> Placeholder role, replaced by the API in phase 2.</li>
-        <li className="flex gap-3"><span className="font-mono text-stroke/60">2022–24</span> Placeholder study entry.</li>
+        <li className="flex gap-3"><span className="font-mono text-stroke/60">2024-</span> Placeholder role, replaced by the API in phase 2.</li>
+        <li className="flex gap-3"><span className="font-mono text-stroke/60">2022-24</span> Placeholder study entry.</li>
       </ol>
       <a
         href="/cv.pdf"
         className="mt-auto inline-block w-fit border border-stroke/40 px-3 py-2 font-mono text-xs transition-colors hover:border-accent focus-visible:border-accent motion-reduce:transition-none"
       >
-        ⤓ download PDF
+        <Download size={14} strokeWidth={1.5} aria-hidden="true" />
+        download PDF
       </a>
     </div>
   );
@@ -1061,7 +1066,7 @@ function Workspace2() {
   return (
     <section aria-label="map" className="flex flex-1 items-center justify-center p-8">
       <p className="max-w-prose border border-stroke/30 p-6 font-mono text-sm text-stroke/70">
-        workspace 2 · the map lands in phase 4
+        workspace 2 - the map lands in phase 4
       </p>
     </section>
   );
