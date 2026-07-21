@@ -1,0 +1,31 @@
+export type WindowId = 'about' | 'projects' | 'detail' | 'skills' | 'cv' | 'terminal' | 'map';
+
+export type WorkspaceId = 1 | 2;
+
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface Size {
+  w: number;
+  h: number;
+}
+
+export interface WmWindow {
+  id: WindowId;
+  title: string;
+  closable: boolean;
+}
+
+export const WINDOWS: Record<WindowId, WmWindow> = {
+  about: { id: 'about', title: 'about', closable: false },
+  projects: { id: 'projects', title: 'projects', closable: false },
+  detail: { id: 'detail', title: 'project', closable: true },
+  skills: { id: 'skills', title: 'skills', closable: false },
+  cv: { id: 'cv', title: 'cv', closable: false },
+  terminal: { id: 'terminal', title: 'terminal', closable: true },
+  map: { id: 'map', title: 'map', closable: false },
+};
