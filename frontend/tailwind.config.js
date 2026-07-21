@@ -1,3 +1,6 @@
+// single source of truth for the accent, reused by the focus glow below
+const accent = '#fab387';
+
 module.exports = {
   content: ['./src/**/*.{js,jsx,ts,tsx}', './index.html'],
   theme: {
@@ -5,11 +8,15 @@ module.exports = {
       colors: {
         bg: '#0b0b10',
         stroke: '#e8e8ea',
-        accent: '#5eead4',
+        accent,
       },
       fontFamily: {
-        mono: ['ui-monospace', 'JetBrains Mono', 'monospace'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
         sans: ['Inter', 'system-ui', 'sans-serif'],
+      },
+      boxShadow: {
+        // focus halo, matches the accent border on focused windows
+        focus: `0 0 0 1px ${accent}, 0 0 20px -6px ${accent}`,
       },
     },
   },

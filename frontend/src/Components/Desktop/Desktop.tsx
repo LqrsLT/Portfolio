@@ -86,6 +86,7 @@ function Workspace1() {
               }
             >
               <Window
+                key={id === 'detail' ? `detail-${state.detailSlug}` : id}
                 id={id}
                 title={WINDOWS[id].title}
                 focused={state.focused === id}
@@ -119,6 +120,7 @@ function Workspace1() {
                   } as React.CSSProperties}
                 >
                   <Window
+                    key={id === 'detail' ? `detail-${state.detailSlug}` : id}
                     id={id}
                     title={WINDOWS[id].title}
                     focused={state.focused === id}
@@ -144,7 +146,7 @@ function Workspace2() {
   return (
     <section
       aria-label="map"
-      className="flex flex-1 items-center justify-center p-8"
+      className="flex min-h-0 flex-1 items-center justify-center p-8"
     >
       <p className="max-w-prose border border-stroke/30 p-6 font-mono text-sm text-stroke/70">
         workspace 2 - the map lands in phase 4

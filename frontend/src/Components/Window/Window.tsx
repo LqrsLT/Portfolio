@@ -19,8 +19,8 @@ export default function Window({ id, title, focused, onFocus, onClose, children 
       tabIndex={0}
       onFocus={() => onFocus(id)}
       onMouseDown={() => onFocus(id)}
-      className={`wm-window flex h-full w-full flex-col border bg-transparent outline-none transition-colors motion-reduce:transition-none ${
-        focused ? 'border-accent' : 'border-stroke/40'
+      className={`wm-window flex h-full w-full flex-col border bg-transparent outline-none transition duration-300 motion-reduce:transition-none ${
+        focused ? 'border-accent shadow-focus' : 'border-stroke/30'
       }`}
     >
       <header className="flex items-center justify-between border-b border-inherit px-3 py-1 font-mono text-xs lowercase tracking-wide">
@@ -32,7 +32,7 @@ export default function Window({ id, title, focused, onFocus, onClose, children 
             onClick={onClose}
             className="px-1 hover:text-accent focus-visible:text-accent"
           >
-            <X size={14} strokeWidth={1.5} aria-hidden="true" />
+            <X size={16} strokeWidth={1.5} aria-hidden="true" />
           </button>
         )}
       </header>
