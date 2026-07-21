@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(npm:*)",
+      "Bash(npx:*)",
+      "Bash(node:*)",
+      "Bash(docker compose:*)",
+      "Bash(docker build:*)",
+      "Bash(docker ps:*)",
+      "Bash(docker logs:*)",
+      "Bash(cmake:*)",
+      "Bash(ninja:*)",
+      "Bash(clang-format:*)",
+      "Bash(clangd:*)",
+      "Bash(grep:*)",
+      "Bash(rg:*)",
+      "Bash(find:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(wc:*)",
+      "Bash(tail:*)",
+      "Bash(head:*)"
+    ],
+    "deny": [
+      "Bash(rm -rf:*)",
+      "Bash(sudo:*)"
+    ]
+  },
+  "extraKnownMarketplaces": {
+    "anthropics-claude-code": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/claude-code"
+      }
+    },
+    "claude-kit": {
+      "source": {
+        "source": "github",
+        "repo": "LarsLT/claude-kit"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "superpowers@claude-plugins-official": true,
+    "core@claude-kit": true,
+    "web@claude-kit": true,
+    "cpp@claude-kit": true,
+    "frontend-design@claude-kit": true,
+    "pr-review-toolkit@claude-kit": true,
+    "security-guidance@claude-kit": true,
+    "semgrep@claude-kit": true
+  }
+}

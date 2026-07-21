@@ -1,0 +1,57 @@
+# Architecture
+
+Three services, wired by `docker-compose.yml`. Deploy target is a Raspberry Pi
+running the same compose stack.
+
+```
+browser ──> frontend (nginx :3000)
+              ├── static SPA (React build, SPA fallback to index.html)
+              └── /api/* ──proxy──> backend (Crow :5000) ──> db (Postgres :5432)
+```
+
+## Frontend (`frontend/`)
+
+- React 18 + Vite 7 + react-router + Tailwind 3. JSX, no TypeScript (so far).
+- `npm run dev` serves on :3000 with `/api` proxied to `localhost:5000`
+  (`vite.config.js`), so the dev loop runs against the real backend.
+- Production: multi-stage Dockerfile — `npm run build`, then nginx serves `dist/`
+  on :3000 and proxies `/api/` to `website-backend:5000` (`nginx.conf`).
+- Tooling: prettier (+ tailwind class sorting) and ESLint 9 flat config
+  (`eslint.config.mjs`). `npm run lint`, `npm run format`.
+
+## Backend (`backend/`)
+
+- C++23, Crow (HTTP), libpqxx (Postgres), nlohmann_json. Deps via vcpkg manifest
+  (`vcpkg.json`); CMake presets in `CMakePresets.json` (ninja-multi-vcpkg,
+  build dir `builds/`; VS Code uses `build/`).
+- Routes in `src/main.cpp`: `/api/about`, `/api/projects`, `/api/resume`.
+- DB connection config from env: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`,
+  `DB_PASS` (set by compose).
+- Docker build is self-contained: the Dockerfile clones + bootstraps vcpkg, builds
+  Release, then copies the binary into a slim runtime image. Slow but zero-setup.
+- Local build alternative: `cmake --preset ninja-multi-vcpkg && cmake --build
+  --preset ninja-vcpkg-release` (needs the `backend/vcpkg` checkout, gitignored).
+
+## Database (`db/`)
+
+- Postgres 16 (alpine). Schema + seed in `db/init.sql`, applied on first container
+  start via the compose volume mount (a schema change needs `docker compose down -v`
+  to re-run, which wipes data).
+- Tables: `about`, `skills`, `projects` — the site's content lives here.
+
+## Build and run
+
+```bash
+docker compose up -d --build             # full stack
+docker compose up -d website-db website-backend && cd frontend && npm run dev   # dev loop
+docker compose exec website-db psql -U portfolio portfolio                      # db shell
+```
+
+## CI (`.github/workflows/`)
+
+- `build.yml` — frontend `npm ci && npm run build` + backend docker image build,
+  on PRs and pushes to `development`/`main`.
+- `tests.yml` — runs `npm test` if a test script exists (placeholder until the
+  remake adds a test runner).
+- `close-merged-plan.yml` — moves `.claude/dev/active/<slug>` to `closed/` when
+  the matching `feat/<slug>` PR merges.

@@ -143,5 +143,9 @@ target
 .vscode
 
 build/
+builds/
 vcpkg_installed/
 vcpkg/
+
+# Claude Code — track shared config, ignore personal stuff
+.claude/settings.local.json

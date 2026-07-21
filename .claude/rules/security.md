@@ -1,0 +1,62 @@
+# Security rules
+
+Threat model: a small public portfolio site. No user accounts, no payments, no PII
+beyond the owner's own contact info. The interesting risks are SQL injection,
+XSS via DB-sourced content, leaked credentials, and a compromised Pi.
+
+## S1. No secrets in code or git
+
+- DB credentials and any future API keys come from environment variables
+  (compose `environment:`, or an `.env` file — `.env*` is gitignored).
+- The `portfolio/portfolio` credentials in `docker-compose.yml` are local-dev
+  defaults for a DB that is not internet-reachable. Production values on the Pi
+  must be overridden via env, never committed.
+- If a real secret ever lands in chat or a commit, rotate it.
+
+## S2. Frontend bundle is public
+
+- Everything under `frontend/` ships to the browser. No secrets, ever.
+- `VITE_`-prefixed env vars are inlined into the bundle at build time — treat them
+  as public configuration, nothing sensitive.
+
+## S3. SQL
+
+- All queries through libpqxx parameterized/prepared statements
+  (`exec_params`, `exec_prepared`). Never build SQL by string concatenation or
+  interpolation, not even for "safe" values.
+- The DB user the backend uses should only have the rights it needs; schema
+  changes go through `db/init.sql`, not ad-hoc superuser sessions.
+
+## S4. XSS
+
+- React escapes by default — keep it that way. `dangerouslySetInnerHTML` is
+  forbidden unless the content is sanitized and the reviewer signed off.
+- DB content (project descriptions etc.) is stored as plain text and rendered as
+  text. If rich text is ever wanted, sanitize server-side, not in the browser.
+
+## S5. Inputs from the network
+
+Anything reaching the backend over HTTP is untrusted. Validate before use: check
+types and lengths, cap sizes, and return a clean `400` on malformed input instead
+of crashing the handler. Error responses stay neutral (see error-handling E6).
+
+## S6. Logging hygiene
+
+- Log status code + path, not request/response bodies.
+- Never log credentials or connection strings, not even at debug level.
+
+## S7. Transport and headers
+
+- The public site must be served over HTTPS (TLS terminates at the reverse proxy
+  in front of the Pi). Plain HTTP only inside the compose network.
+- When the remake touches nginx config: keep the SPA fallback, add the basic
+  security headers (`X-Content-Type-Options`, `X-Frame-Options`,
+  `Referrer-Policy`) and gate CORS to the site's own origin — the API has no
+  third-party consumers.
+
+## S8. Supply chain
+
+- No new npm or vcpkg dependencies without explicit approval. Lockfiles
+  (`package-lock.json`) are committed — review diffs to them like code.
+- Docker images build from official base images (`node`, `nginx`, `ubuntu`,
+  `postgres`) with pinned major versions.
