@@ -1025,7 +1025,7 @@ function Workspace1() {
       {/* mobile: stacked cards, desktop: absolute rects from the layout core */}
       <div className="flex flex-col gap-4 p-4 md:hidden">
         {tiles.map((id) => (
-          <div key={id} className="min-h-48">
+          <div key={id}>
             <Window
               id={id}
               title={WINDOWS[id].title}
@@ -1191,7 +1191,24 @@ In `Workspace1` (Desktop.tsx), add a ref and effect:
   }, [state.detailSlug]);
 ```
 
-Attach `ref={id === 'detail' ? detailCardRef : undefined}` on the mobile card wrapper div. The mobile branch is `display: none` on desktop, so the call is a no-op there. Add `useEffect, useRef` to the react import.
+Attach `ref={id === 'detail' ? detailCardRef : undefined}` on the mobile card wrapper div. Add `useEffect, useRef` to the react import.
+
+- [ ] **Step 1d: Render only one breakpoint branch (review finding)**
+
+Task 7's review flagged that both branches stay mounted (`md:hidden` / `hidden md:block` are CSS-only), so every window mounts twice; in phase 2 that doubles API fetches. Replace the CSS-only split with a `matchMedia` conditional render. Add to `Workspace1`:
+
+```tsx
+  const [isDesktop, setIsDesktop] = useState(() => window.matchMedia('(min-width: 768px)').matches);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+```
+
+Then render `{!isDesktop && (mobile branch)}` and `{isDesktop && (desktop branch)}` instead of the `md:hidden`/`hidden md:block` wrappers (drop those classes; keep the inner markup identical). `useState` joins the react import. The scrollIntoView effect from Step 1c now only ever sees the mobile branch mounted.
 
 - [ ] **Step 2: Add Escape handling in `Workspace1`**
 
