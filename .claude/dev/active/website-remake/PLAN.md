@@ -70,7 +70,4 @@ clang-format) landed on `main` on 2026-07-21; build happens on `development` +
 
 ## Open questions
 
-- Accent palette (focus border / glow color; logo is white strokes on dark).
-- Window/content mapping: which windows exist, what's open by default,
-  workspaces or not.
 - Which projects get featured, and do they need better imagery?
