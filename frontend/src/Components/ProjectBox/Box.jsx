@@ -80,7 +80,7 @@ export default function Boxes({ data, activeID}) {
     </>
 }
 
-function Box({data, id, setSidebar, setActiveBox, activeId, active, setActive}) {
+function Box({data, id, setSidebar, setActiveBox, active, setActive}) {
     const sidebarRef = useRef(null)
     const boxRef = useRef(null)
     const longDescRef = useRef(null)
