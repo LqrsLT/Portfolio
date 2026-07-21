@@ -27,6 +27,17 @@
       "Bash(sudo:*)"
     ]
   },
+  "enabledPlugins": {
+    "superpowers@claude-plugins-official": true,
+    "core@claude-kit": true,
+    "web@claude-kit": true,
+    "cpp@claude-kit": true,
+    "frontend-design@claude-kit": true,
+    "pr-review-toolkit@claude-kit": true,
+    "security-guidance@claude-kit": true,
+    "semgrep@claude-kit": true,
+    "python@claude-kit": true
+  },
   "extraKnownMarketplaces": {
     "anthropics-claude-code": {
       "source": {
@@ -40,15 +51,5 @@
         "repo": "LarsLT/claude-kit"
       }
     }
-  },
-  "enabledPlugins": {
-    "superpowers@claude-plugins-official": true,
-    "core@claude-kit": true,
-    "web@claude-kit": true,
-    "cpp@claude-kit": true,
-    "frontend-design@claude-kit": true,
-    "pr-review-toolkit@claude-kit": true,
-    "security-guidance@claude-kit": true,
-    "semgrep@claude-kit": true
   }
 }
