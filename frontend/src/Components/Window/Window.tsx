@@ -1,3 +1,4 @@
+import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { WindowId } from '../../wm/types';
 import './Window.css';
@@ -31,7 +32,7 @@ export default function Window({ id, title, focused, onFocus, onClose, children 
             onClick={onClose}
             className="px-1 hover:text-accent focus-visible:text-accent"
           >
-            ✕
+            <X size={14} strokeWidth={1.5} aria-hidden="true" />
           </button>
         )}
       </header>

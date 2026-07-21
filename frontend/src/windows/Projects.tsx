@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react';
 import { PLACEHOLDER_PROJECTS } from './placeholder';
 
 export default function Projects({ onOpen }: { onOpen: (slug: string) => void }) {
@@ -10,7 +11,10 @@ export default function Projects({ onOpen }: { onOpen: (slug: string) => void })
             onClick={() => onOpen(p.slug)}
             className="w-full border border-stroke/30 px-3 py-2 text-left transition-colors hover:border-accent focus-visible:border-accent motion-reduce:transition-none"
           >
-            <span className="font-mono text-sm">▸ {p.name}</span>
+            <span className="flex items-center gap-2 font-mono text-sm">
+              <ChevronRight size={14} strokeWidth={1.5} aria-hidden="true" />
+              {p.name}
+            </span>
           </button>
         </li>
       ))}
