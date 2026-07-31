@@ -428,6 +428,13 @@ describe that, and an emptied hash used to close an arbitrary project.
 The hash is a way in, not a mirror. `WmProvider` still opens a deep link on first render,
 and now the url is cleared once spent. Nothing writes it back.
 
+**The shelf (2026-07-31).** The popped window's url keeps naming the project it opened
+with while the contents grow past it, which is correct under the same rule the hash
+follows: a url is a way in, not a mirror of what a window ended up holding.
+
+A window whose shelf is emptied says so and stays open, because closing itself would
+throw away a window someone had deliberately placed.
+
 ## Open questions
 
 - **Does a closed project window put its project back in the grid?** Not implemented:
@@ -435,9 +442,12 @@ and now the url is cleared once spent. Nothing writes it back.
   list. Knowing the window closed needs presence, so this is step 2's to take if it is
   worth taking. Proposed then: restore when there is room, do nothing when the grid is
   full, because silently evicting a tile to make space is worse.
-- **What happens to the project a window already holds?** Simplest is that the thrown
-  one replaces it and the title updates. The alternative, a window that accumulates
-  projects into a stack, is a different feature and probably a better one later.
+- ~~What happens to the project a window already holds?~~ **Settled: it collects them**
+  (Lars, 2026-07-31). Replacing was the first build and it read as destructive, since
+  every throw silently destroyed the last one. A popped window is a shelf: projects
+  stack up in it, the newest on top, each with its own chrome and close button. A
+  project thrown twice moves to the front rather than appearing twice. Presence carries
+  `heldCount` so the drop target can say `esread +2`.
 - **Does the thrown project leave the window it came from?** Proposed: no. The projects
   list is a list, and throwing sends a copy. Removing it would make the main window
   lossy and force an undo.
