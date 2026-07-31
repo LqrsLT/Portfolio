@@ -43,6 +43,15 @@ function Workspace1() {
   const onOpen = (slug: string) => dispatch({ type: 'OPEN_DETAIL', slug });
   const onFocus = (id: WindowId) => dispatch({ type: 'FOCUS', id });
   const detailCardRef = useRef<HTMLDivElement | null>(null);
+  const detailSectionRef = useRef<HTMLElement | null>(null);
+  const projectsSectionRef = useRef<HTMLElement | null>(null);
+  const isFirstRender = useRef(true);
+  const sectionRef = (id: WindowId) => {
+    if (id === 'detail') {
+      return detailSectionRef;
+    }
+    return id === 'projects' ? projectsSectionRef : undefined;
+  };
   const [isDesktop, setIsDesktop] = useState(
     () => window.matchMedia('(min-width: 768px)').matches,
   );
@@ -53,6 +62,17 @@ function Workspace1() {
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, []);
+
+  // opening or closing a tile is not a click, so the browser's focus has to be
+  // moved to match the wm's idea of what is focused
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    const target = state.detailSlug ? detailSectionRef.current : projectsSectionRef.current;
+    target?.focus();
+  }, [state.detailSlug]);
 
   useEffect(() => {
     if (state.detailSlug && detailCardRef.current) {
@@ -89,6 +109,7 @@ function Workspace1() {
             >
               <Window
                 key={id === 'detail' ? `detail-${state.detailSlug}` : id}
+                ref={sectionRef(id)}
                 id={id}
                 title={WINDOWS[id].title}
                 focused={state.focused === id}
@@ -123,6 +144,7 @@ function Workspace1() {
                 >
                   <Window
                     key={id === 'detail' ? `detail-${state.detailSlug}` : id}
+                    ref={sectionRef(id)}
                     id={id}
                     title={WINDOWS[id].title}
                     focused={state.focused === id}

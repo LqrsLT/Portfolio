@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { forwardRef, type ReactNode } from 'react';
 import type { WindowId } from '../../wm/types';
 import './Window.css';
 
@@ -12,9 +12,15 @@ interface WindowProps {
   children: ReactNode;
 }
 
-export default function Window({ id, title, focused, onFocus, onClose, children }: WindowProps) {
+// The ref reaches the section so the desktop can move real focus when it opens or
+// closes a window itself.
+const Window = forwardRef<HTMLElement, WindowProps>(function Window(
+  { id, title, focused, onFocus, onClose, children },
+  ref,
+) {
   return (
     <section
+      ref={ref}
       aria-label={title}
       tabIndex={0}
       onFocus={() => onFocus(id)}
@@ -39,4 +45,6 @@ export default function Window({ id, title, focused, onFocus, onClose, children 
       <div className="min-h-0 flex-1 overflow-auto p-4">{children}</div>
     </section>
   );
-}
+});
+
+export default Window;
