@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Project } from '../api/types';
 import { buildGraph, layout } from '../wm/graph';
-import { hitTest, neighbours, nodeRadius } from './mapRender';
+import {
+  hitTest,
+  labelOrder,
+  neighbours,
+  nodeRadius,
+  placeLabel,
+} from './mapRender';
 
 function project(slug: string, title: string, languages: string[]): Project {
   return {
@@ -79,5 +85,48 @@ describe('hitTest', () => {
     expect(
       hitTest({ graph: GRAPH, positions }, { x: at.x + 2, y: at.y })?.id,
     ).toBe(a.id);
+  });
+});
+
+describe('placeLabel', () => {
+  const SIZE = { w: 400, h: 300 };
+
+  it('puts the label right of the node', () => {
+    const box = placeLabel({ x: 100, y: 150 }, 6, 40, SIZE, []);
+    expect(box?.x).toBeGreaterThan(100);
+  });
+
+  it('flips the label left when it would run off the right edge', () => {
+    const box = placeLabel({ x: 380, y: 150 }, 6, 60, SIZE, []);
+    expect(box).not.toBeNull();
+    expect(box!.x + box!.w).toBeLessThanOrEqual(SIZE.w);
+  });
+
+  it('drops a label that has nowhere to go', () => {
+    expect(placeLabel({ x: 200, y: 150 }, 6, 900, SIZE, [])).toBeNull();
+  });
+
+  it('drops a label that would land on one already placed', () => {
+    const first = placeLabel({ x: 100, y: 150 }, 6, 40, SIZE, [])!;
+    expect(placeLabel({ x: 102, y: 152 }, 6, 40, SIZE, [first])).toBeNull();
+  });
+
+  it('keeps a label that clears the ones already placed', () => {
+    const first = placeLabel({ x: 100, y: 150 }, 6, 40, SIZE, [])!;
+    expect(placeLabel({ x: 100, y: 250 }, 6, 40, SIZE, [first])).not.toBeNull();
+  });
+});
+
+describe('labelOrder', () => {
+  it('gives the lit neighbourhood the first claim on space', () => {
+    const lit = neighbours(GRAPH, 'tech:cpp');
+    const order = labelOrder(GRAPH, lit, true);
+    expect(lit.has(order[0].id)).toBe(true);
+  });
+
+  it('puts projects before technologies when nothing is selected', () => {
+    const order = labelOrder(GRAPH, new Set(), false);
+    expect(order[0].kind).toBe('project');
+    expect(order[order.length - 1].kind).toBe('tech');
   });
 });

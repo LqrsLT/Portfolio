@@ -54,6 +54,8 @@ function fakeContext() {
     fill: vi.fn(),
     fillText: vi.fn(),
     scale: vi.fn(),
+    // the real thing measures the mono font, 6px a character is close enough
+    measureText: (text: string) => ({ width: text.length * 6 }),
   };
 }
 

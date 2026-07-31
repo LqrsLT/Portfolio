@@ -96,43 +96,71 @@ export default function MapWindow({ selection, onSelect }: MapProps) {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4 md:flex-row">
-      <div ref={ref} className="relative min-h-64 flex-1">
-        <canvas
-          ref={canvasRef}
-          onClick={onCanvasClick}
-          aria-hidden="true"
-          className="absolute inset-0 h-full w-full"
-          style={{ width: size?.w, height: size?.h }}
-        />
-      </div>
+    <div className="flex h-full min-h-0 flex-col gap-3">
+      <p className="shrink-0 font-mono text-xs text-stroke/60">
+        every line is a project that used that technology. pick one to see what
+        it connects to.
+      </p>
 
-      {/* the canvas is decoration: this list is the real control and what a
-          screen reader walks */}
-      <ul className="flex max-h-full shrink-0 flex-col gap-1 overflow-auto md:w-48">
-        {graph.nodes.map((node) => {
-          const active = node.id === selectedId;
-          return (
-            <li key={node.id}>
-              <button
-                type="button"
-                aria-pressed={active}
-                onClick={() => select(node.kind, node.ref)}
-                className={`w-full border px-2 py-1 text-left font-mono text-xs transition-colors motion-reduce:transition-none ${
-                  active
-                    ? 'border-accent text-accent'
-                    : 'border-stroke/20 hover:border-accent focus-visible:border-accent'
-                }`}
-              >
-                {node.label}
-                <span className="ml-2 text-stroke/50">
-                  {node.kind === 'project' ? 'project' : 'tech'}
-                </span>
-              </button>
-            </li>
-          );
-        })}
+      <ul className="flex shrink-0 flex-wrap gap-x-5 gap-y-1 font-mono text-xs text-stroke/60">
+        <li className="flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="h-2 w-2 shrink-0 rounded-full bg-stroke"
+          />
+          project
+        </li>
+        <li className="flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="h-2 w-2 shrink-0 rounded-full border border-stroke"
+          />
+          technology
+        </li>
+        <li className="flex items-center gap-2">
+          <span aria-hidden="true" className="h-px w-4 shrink-0 bg-stroke/50" />
+          used in
+        </li>
       </ul>
+
+      <div className="flex min-h-0 flex-1 flex-col gap-4 md:flex-row">
+        <div ref={ref} className="relative min-h-64 flex-1">
+          <canvas
+            ref={canvasRef}
+            onClick={onCanvasClick}
+            aria-hidden="true"
+            className="absolute inset-0 h-full w-full"
+            style={{ width: size?.w, height: size?.h }}
+          />
+        </div>
+
+        {/* the canvas is decoration: this list is the real control and what a
+          screen reader walks */}
+        <ul className="flex max-h-full shrink-0 flex-col gap-1 overflow-auto md:w-48">
+          {graph.nodes.map((node) => {
+            const active = node.id === selectedId;
+            return (
+              <li key={node.id}>
+                <button
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => select(node.kind, node.ref)}
+                  className={`w-full border px-2 py-1 text-left font-mono text-xs transition-colors motion-reduce:transition-none ${
+                    active
+                      ? 'border-accent text-accent'
+                      : 'border-stroke/20 hover:border-accent focus-visible:border-accent'
+                  }`}
+                >
+                  {node.label}
+                  <span className="ml-2 text-stroke/50">
+                    {node.kind === 'project' ? 'project' : 'tech'}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </div>
   );
 }

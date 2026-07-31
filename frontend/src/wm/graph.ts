@@ -37,7 +37,12 @@ export function buildGraph(projects: Project[]): Graph {
 
   for (const project of projects) {
     const from = `project:${project.slug}`;
-    nodes.push({ id: from, kind: 'project', label: project.title, ref: project.slug });
+    nodes.push({
+      id: from,
+      kind: 'project',
+      label: project.title,
+      ref: project.slug,
+    });
 
     for (const language of project.languages) {
       const id = techId(language);
@@ -54,10 +59,13 @@ export function buildGraph(projects: Project[]): Graph {
 }
 
 const ITERATIONS = 300;
-const REPULSION = 24000;
+const REPULSION = 6000;
 const SPRING = 0.05;
 const SPRING_LENGTH = 90;
 const DAMPING = 0.82;
+// a weak pull to the middle, so the box is where the graph wants to be rather
+// than a wall it gets clamped against
+const CENTRING = 0.01;
 const PADDING = 48;
 const GOLDEN_ANGLE = 2.399963;
 
@@ -89,7 +97,9 @@ export function layout(graph: Graph, size: Size): Map<string, Point> {
 
   const pairs = graph.edges
     .map((e) => [index.get(e.from), index.get(e.to)])
-    .filter((p): p is [number, number] => p[0] !== undefined && p[1] !== undefined);
+    .filter(
+      (p): p is [number, number] => p[0] !== undefined && p[1] !== undefined,
+    );
 
   const maxX = Math.max(PADDING, size.w - PADDING);
   const maxY = Math.max(PADDING, size.h - PADDING);
@@ -120,6 +130,11 @@ export function layout(graph: Graph, size: Size): Map<string, Point> {
       fy[a] += (dy / distance) * pull;
       fx[b] -= (dx / distance) * pull;
       fy[b] -= (dy / distance) * pull;
+    }
+
+    for (let i = 0; i < count; i += 1) {
+      fx[i] += (centreX - xs[i]) * CENTRING;
+      fy[i] += (centreY - ys[i]) * CENTRING;
     }
 
     for (let i = 0; i < count; i += 1) {
