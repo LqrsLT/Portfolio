@@ -1,21 +1,26 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { Size } from '../wm/types';
 
+// A callback ref, not an effect: the element can mount later than the hook, the
+// way the map's box only appears once its fetch is done.
 export function useContainerSize<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
   const [size, setSize] = useState<Size | null>(null);
+  const observer = useRef<ResizeObserver | null>(null);
+  // callers that measure against the box, rather than just react to its size
+  const element = useRef<T | null>(null);
 
-  useEffect(() => {
-    const el = ref.current;
+  const ref = useCallback((el: T | null) => {
+    observer.current?.disconnect();
+    observer.current = null;
+    element.current = el;
     if (!el) {
       return;
     }
-    const observer = new ResizeObserver(([entry]) => {
+    observer.current = new ResizeObserver(([entry]) => {
       setSize({ w: entry.contentRect.width, h: entry.contentRect.height });
     });
-    observer.observe(el);
-    return () => observer.disconnect();
+    observer.current.observe(el);
   }, []);
 
-  return { ref, size };
+  return { ref, element, size };
 }

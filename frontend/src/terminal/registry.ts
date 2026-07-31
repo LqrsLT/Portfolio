@@ -1,4 +1,14 @@
+import type { Host, Project } from '../api/types';
 import { yearRange } from '../windows/years';
+import { isAbort } from './abort';
+import { hostFacts } from './host';
+import {
+  byLanguage,
+  languageFlag,
+  matchCv,
+  matchProjects,
+  matchSkills,
+} from './search';
 import {
   blank,
   cmd,
@@ -29,14 +39,17 @@ const help: Command = {
   name: 'help',
   summary: 'this list',
   run: () => {
-    const listed = ORDER.map((name) => COMMANDS[name]).filter((c) => !c.hidden);
+    const listed = ORDER.map((name) => COMMANDS[name]);
     const width = Math.max(...listed.map((c) => c.name.length));
     return {
       lines: [
         line(text('click a command or type it, then press enter')),
         blank(),
         ...listed.map((c) =>
-          line(cmd(c.name), text(`${' '.repeat(width - c.name.length + 2)}${c.summary}`)),
+          line(
+            cmd(c.name),
+            text(`${' '.repeat(width - c.name.length + 2)}${c.summary}`),
+          ),
         ),
       ],
     };
@@ -52,17 +65,58 @@ const about: Command = {
   },
 };
 
+// One row per project, titles clickable, columns lined up on the widest title.
+function projectRows(found: Project[]): Line[] {
+  const width = Math.max(...found.map((p) => p.title.length));
+  return found.map((p) =>
+    line(
+      text('  '),
+      cmd(`open ${p.slug}`, p.title),
+      text(
+        `${' '.repeat(width - p.title.length + 2)}${p.languages.join(', ')}`,
+      ),
+    ),
+  );
+}
+
 const projects: Command = {
   name: 'projects',
-  summary: 'what Lars has built',
-  run: async ({ api, signal }) => {
+  summary: 'what Lars has built, --lang filters',
+  run: async ({ api, args, signal }) => {
     const data = await api.fetchProjects(signal);
     if (data.length === 0) {
       return { lines: [line(text('No projects to show yet.'))] };
     }
+
+    const language = languageFlag(args);
+    if (language !== null) {
+      const found = byLanguage(data, language);
+      if (found.length === 0) {
+        return {
+          lines: [
+            line(
+              text(`Nothing written in "${language}". Try `),
+              cmd('skills'),
+              text(' for the full list.'),
+            ),
+          ],
+        };
+      }
+      return {
+        lines: [
+          line(text(`projects in ${language}`)),
+          blank(),
+          ...projectRows(found),
+        ],
+      };
+    }
+
     return {
       lines: [
-        line(text('click a project to open it')),
+        line(
+          text('click a project to open it, or filter with '),
+          cmd('projects --lang c++'),
+        ),
         blank(),
         ...data.map((p) =>
           line(
@@ -76,20 +130,97 @@ const projects: Command = {
   },
 };
 
+const find: Command = {
+  name: 'find',
+  summary: 'search the projects, skills and cv',
+  run: async ({ api, args, signal }) => {
+    const term = args.join(' ').trim();
+    if (!term) {
+      return {
+        lines: [
+          line(
+            text('Give it something to look for, like '),
+            cmd('find esp32'),
+            text('.'),
+          ),
+        ],
+      };
+    }
+
+    const [allProjects, allSkills, cvData] = await Promise.all([
+      api.fetchProjects(signal),
+      api.fetchSkills(signal),
+      api.fetchCv(signal),
+    ]);
+
+    const foundProjects = matchProjects(allProjects, term);
+    const foundSkills = matchSkills(allSkills, term);
+    const foundCv = matchCv(cvData, term);
+
+    const lines: Line[] = [];
+    if (foundProjects.length > 0) {
+      lines.push(line(text('projects')), ...projectRows(foundProjects));
+    }
+    if (foundSkills.length > 0) {
+      if (lines.length > 0) {
+        lines.push(blank());
+      }
+      lines.push(
+        line(text('skills')),
+        ...listSkills(foundSkills.map((s) => s.name)).map((l) =>
+          line(text('  '), ...l.segments),
+        ),
+      );
+    }
+    if (foundCv.length > 0) {
+      if (lines.length > 0) {
+        lines.push(blank());
+      }
+      lines.push(
+        line(text('cv')),
+        ...foundCv.map((hit) => line(text(`  ${hit}`))),
+      );
+    }
+
+    if (lines.length === 0) {
+      return {
+        lines: [
+          line(text(`Nothing here matches "${term}".`)),
+          line(
+            text('Try '),
+            cmd('skills'),
+            text(' or '),
+            cmd('projects'),
+            text('.'),
+          ),
+        ],
+      };
+    }
+    return { lines };
+  },
+};
+
 const open: Command = {
   name: 'open',
   summary: 'open one project',
-  hidden: true,
   run: async ({ api, actions, args, signal }) => {
     const slug = args[0];
     if (!slug) {
-      return { lines: [line(text('Which one? Try '), cmd('projects'), text('.'))] };
+      return {
+        lines: [line(text('Which one? Try '), cmd('projects'), text('.'))],
+      };
     }
     const data = await api.fetchProjects(signal);
     const project = data.find((p) => p.slug === slug);
     if (!project) {
       return {
-        lines: [line(text(`No project called "${slug}". Try `), cmd('projects'), text('.'))],
+        lines: [
+          line(
+            text(`No project called "${slug}". Try `),
+            cmd('projects'),
+            text('.'),
+          ),
+        ],
       };
     }
     actions.openProject(slug);
@@ -116,11 +247,19 @@ const cv: Command = {
         line(text(data.profile)),
         blank(),
         ...data.experience.map((job) =>
-          line(text(`  ${job.startYear}-${job.endYear}  ${job.title}, ${job.company}`)),
+          line(
+            text(
+              `  ${job.startYear}-${job.endYear}  ${job.title}, ${job.company}`,
+            ),
+          ),
         ),
         blank(),
         ...data.education.map((school) =>
-          line(text(`  ${school.startYear}-${school.endYear}  ${school.degree}, ${school.school}`)),
+          line(
+            text(
+              `  ${school.startYear}-${school.endYear}  ${school.degree}, ${school.school}`,
+            ),
+          ),
         ),
         blank(),
         line(link('download the pdf', CV_PDF)),
@@ -152,6 +291,27 @@ const map: Command = {
   },
 };
 
+const host: Command = {
+  name: 'host',
+  summary: 'the machine serving this page',
+  run: async ({ api, signal }) => {
+    const data = await api.fetchHost(signal);
+    const facts = hostFacts(data);
+    const width = Math.max(...facts.map(([label]) => label.length));
+    return {
+      lines: [
+        line(text('this page is served by:')),
+        blank(),
+        ...facts.map(([label, value]) =>
+          line(
+            text(`  ${label}${' '.repeat(width - label.length + 2)}${value}`),
+          ),
+        ),
+      ],
+    };
+  },
+};
+
 const clear: Command = {
   name: 'clear',
   summary: 'empty the screen',
@@ -161,14 +321,18 @@ const clear: Command = {
 const ls: Command = {
   name: 'ls',
   summary: 'list projects',
-  hidden: true,
   run: (ctx: CommandContext) => projects.run(ctx),
+};
+
+const grep: Command = {
+  name: 'grep',
+  summary: 'search everything',
+  run: (ctx: CommandContext) => find.run(ctx),
 };
 
 const cat: Command = {
   name: 'cat',
   summary: 'print about or cv',
-  hidden: true,
   run: (ctx: CommandContext) => {
     const what = ctx.args[0];
     if (what === 'cv') {
@@ -181,11 +345,22 @@ const cat: Command = {
   },
 };
 
+const FACT_LABEL_WIDTH = 9;
+
 const neofetch: Command = {
   name: 'neofetch',
   summary: 'the site, in the usual format',
-  hidden: true,
-  run: () => {
+  run: async ({ api, signal }) => {
+    let machine: Host | null = null;
+    try {
+      machine = await api.fetchHost(signal);
+    } catch (cause) {
+      // the live numbers are a bonus, the rest of the card still prints without them
+      if (isAbort(cause)) {
+        throw cause;
+      }
+    }
+
     const facts = [
       'lars@portfolio',
       '--------------',
@@ -193,7 +368,11 @@ const neofetch: Command = {
       'ui       react, typescript, tailwind',
       'api      c++23, crow, libpqxx',
       'db       postgres 16',
-      'host     raspberry pi, docker',
+      ...(machine
+        ? hostFacts(machine).map(
+            ([label, value]) => `${label.padEnd(FACT_LABEL_WIDTH)}${value}`,
+          )
+        : ['host     raspberry pi, docker']),
     ];
     const rows = Math.max(LOGO.length, facts.length);
     const pad = Math.max(...LOGO.map((l) => l.length)) + 4;
@@ -209,30 +388,45 @@ export const COMMANDS: Record<string, Command> = {
   help,
   about,
   projects,
+  find,
   skills,
   cv,
   contact,
   map,
+  host,
   clear,
   open,
   ls,
+  grep,
   cat,
   neofetch,
 };
 
-// help prints in this order, not the object's
+// help prints in this order, not the object's: the content commands first, then
+// the unix forms and the joke
 const ORDER: readonly string[] = [
   'help',
   'about',
   'projects',
+  'find',
   'skills',
   'cv',
   'contact',
   'map',
+  'host',
   'clear',
+  'open',
+  'ls',
+  'grep',
+  'cat',
+  'neofetch',
 ];
 
 export const WELCOME: Line[] = [
   line(text('lars tokkie - portfolio terminal')),
-  line(text('type '), cmd('help'), text(' or click it. every command here is clickable.')),
+  line(
+    text('type '),
+    cmd('help'),
+    text(' or click it. every command here is clickable.'),
+  ),
 ];

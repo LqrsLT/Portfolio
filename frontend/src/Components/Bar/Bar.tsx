@@ -9,14 +9,19 @@ import { formatClock } from './clock';
 interface BarProps {
   workspace: WorkspaceId;
   onWorkspace: (ws: WorkspaceId) => void;
-  terminalOpen: boolean;
+  terminalFocused: boolean;
   onTerminal: () => void;
 }
 
 const WORKSPACES: readonly WorkspaceId[] = [1, 2];
 const GITHUB_URL = 'https://github.com/LarsLT';
 
-export default function Bar({ workspace, onWorkspace, terminalOpen, onTerminal }: BarProps) {
+export default function Bar({
+  workspace,
+  onWorkspace,
+  terminalFocused,
+  onTerminal,
+}: BarProps) {
   const [now, setNow] = useState(() => new Date());
   // the address lives in the database, the bar just shows what is there
   const { data } = useApi(fetchAbout);
@@ -40,7 +45,9 @@ export default function Bar({ workspace, onWorkspace, terminalOpen, onTerminal }
               aria-pressed={workspace === ws}
               onClick={() => onWorkspace(ws)}
               className={`border px-2 py-0.5 transition-colors focus-visible:border-accent motion-reduce:transition-none ${
-                workspace === ws ? 'border-accent text-accent' : 'border-stroke/30'
+                workspace === ws
+                  ? 'border-accent text-accent'
+                  : 'border-stroke/30'
               }`}
             >
               {ws}
@@ -50,13 +57,13 @@ export default function Bar({ workspace, onWorkspace, terminalOpen, onTerminal }
         <span className="text-stroke/70">~ lars</span>
       </div>
       <div className="flex items-center gap-4">
+        {/* the terminal is always there, so this puts the caret in it */}
         <button
           type="button"
-          aria-pressed={terminalOpen}
-          aria-label="terminal"
+          aria-label="focus the terminal"
           onClick={onTerminal}
           className={`transition-colors hover:text-accent focus-visible:text-accent motion-reduce:transition-none ${
-            terminalOpen ? 'text-accent' : ''
+            terminalFocused ? 'text-accent' : ''
           }`}
         >
           <SquareTerminal size={16} strokeWidth={1.5} aria-hidden="true" />
@@ -70,7 +77,11 @@ export default function Bar({ workspace, onWorkspace, terminalOpen, onTerminal }
             <Mail size={16} strokeWidth={1.5} aria-hidden="true" />
           </a>
         )}
-        <a href={GITHUB_URL} aria-label="github" className="hover:text-accent focus-visible:text-accent">
+        <a
+          href={GITHUB_URL}
+          aria-label="github"
+          className="hover:text-accent focus-visible:text-accent"
+        >
           <GithubMark />
         </a>
         <time dateTime={now.toISOString()}>{formatClock(now)}</time>

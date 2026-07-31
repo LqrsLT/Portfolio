@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { About, Cv, Project, Skill } from '../api/types';
+import type { About, Cv, Host, Project, Skill } from '../api/types';
 import { parse, resolve, runInput, type RunDeps } from './run';
 import type { CommandResult, Segment } from './types';
 
@@ -69,6 +69,14 @@ const CV: Cv = {
   references: [],
 };
 
+const HOST: Host = {
+  model: 'Raspberry Pi 5 Model B Rev 1.0',
+  kernel: '6.6.31',
+  uptimeSeconds: 90000,
+  load: [0.14, 0.09, 0.08],
+  cpuCelsius: 47.25,
+};
+
 function deps(overrides: Partial<RunDeps['api']> = {}): RunDeps {
   return {
     api: {
@@ -76,6 +84,7 @@ function deps(overrides: Partial<RunDeps['api']> = {}): RunDeps {
       fetchSkills: vi.fn(async () => SKILLS),
       fetchProjects: vi.fn(async () => PROJECTS),
       fetchCv: vi.fn(async () => CV),
+      fetchHost: vi.fn(async () => HOST),
       ...overrides,
     },
     actions: { openProject: vi.fn(), setWorkspace: vi.fn() },
@@ -147,7 +156,7 @@ describe('runInput', () => {
     });
   });
 
-  it('lists the primary commands in help and hides the easter eggs', async () => {
+  it('lists every command in help, unix forms included', async () => {
     const offered = segments(await runInput('help', deps()))
       .filter((s) => s.kind === 'command')
       .map((s) => s.text);
@@ -155,11 +164,18 @@ describe('runInput', () => {
       'help',
       'about',
       'projects',
+      'find',
       'skills',
       'cv',
       'contact',
       'map',
+      'host',
       'clear',
+      'open',
+      'ls',
+      'grep',
+      'cat',
+      'neofetch',
     ]);
   });
 
@@ -191,6 +207,61 @@ describe('runInput', () => {
     const out = flatten(await runInput('open nope', d));
     expect(d.actions.openProject).not.toHaveBeenCalled();
     expect(out).toContain('No project called "nope"');
+  });
+
+  it('filters projects by language', async () => {
+    const out = flatten(await runInput('projects --lang python', deps()));
+    expect(out).toContain('StringArt');
+    expect(out).not.toContain('ESRead');
+  });
+
+  it('takes cpp as a name for c++', async () => {
+    const out = flatten(await runInput('projects --lang cpp', deps()));
+    expect(out).toContain('ESRead');
+    expect(out).not.toContain('StringArt');
+  });
+
+  it('says so when no project uses a language', async () => {
+    const out = flatten(await runInput('projects --lang cobol', deps()));
+    expect(out).toContain('Nothing written in "cobol"');
+  });
+
+  it('finds a term across projects, skills and the cv', async () => {
+    const result = await runInput('find c++', deps());
+    const out = flatten(result);
+    expect(out).toContain('projects');
+    expect(out).toContain('skills');
+    expect(out).toContain('cv');
+    // a found project is still one click from being open
+    expect(segments(result)).toContainEqual({
+      kind: 'command',
+      text: 'ESRead',
+      run: 'open esread',
+    });
+  });
+
+  it('leaves out the sections that match nothing', async () => {
+    const out = flatten(await runInput('find hogeschool', deps()));
+    expect(out).toContain('cv');
+    expect(out).not.toContain('projects');
+    expect(out).not.toContain('skills');
+  });
+
+  it('reports a term that matches nothing', async () => {
+    const out = flatten(await runInput('find zzzz', deps()));
+    expect(out).toContain('Nothing here matches "zzzz"');
+  });
+
+  it('asks for a term when find gets none', async () => {
+    expect(flatten(await runInput('find', deps()))).toContain(
+      'Give it something to look for',
+    );
+  });
+
+  it('aliases grep to find', async () => {
+    expect(flatten(await runInput('grep python', deps()))).toContain(
+      'StringArt',
+    );
   });
 
   it('prints every skill', async () => {
@@ -225,6 +296,28 @@ describe('runInput', () => {
     expect(d.actions.setWorkspace).toHaveBeenCalledWith(2);
   });
 
+  it('prints the machine the site runs on', async () => {
+    const out = flatten(await runInput('host', deps()));
+    expect(out).toContain('Raspberry Pi 5 Model B Rev 1.0');
+    expect(out).toContain('1 day, 1:00');
+    expect(out).toContain('0.14 0.09 0.08');
+    expect(out).toContain('47.3 C');
+  });
+
+  it('reports a failure to read the machine', async () => {
+    const out = flatten(
+      await runInput(
+        'host',
+        deps({
+          fetchHost: vi.fn(async () => {
+            throw new Error('Could not load this right now.');
+          }),
+        }),
+      ),
+    );
+    expect(out).toContain('Could not load this right now.');
+  });
+
   it('clears the screen', async () => {
     const result = await runInput('clear', deps());
     expect(result?.clear).toBe(true);
@@ -245,10 +338,27 @@ describe('runInput', () => {
     );
   });
 
-  it('prints the stack in neofetch', async () => {
-    expect(flatten(await runInput('neofetch', deps()))).toContain(
-      'postgres 16',
+  it('prints the stack and the live numbers in neofetch', async () => {
+    const out = flatten(await runInput('neofetch', deps()));
+    expect(out).toContain('postgres 16');
+    expect(out).toContain('1 day, 1:00');
+    expect(out).toContain('47.3 C');
+  });
+
+  // an old backend with no /api/host must not take the card down with it
+  it('falls back to the static line when neofetch cannot reach the machine', async () => {
+    const out = flatten(
+      await runInput(
+        'neofetch',
+        deps({
+          fetchHost: vi.fn(async () => {
+            throw new Error('Could not load this right now.');
+          }),
+        }),
+      ),
     );
+    expect(out).toContain('postgres 16');
+    expect(out).toContain('raspberry pi, docker');
   });
 
   it('turns a failed fetch into a readable line', async () => {

@@ -1,10 +1,15 @@
-import { X } from 'lucide-react';
+import {
+  LayoutGrid,
+  PictureInPicture2,
+  SquareArrowOutUpRight,
+  X,
+} from 'lucide-react';
 import { forwardRef, type ReactNode } from 'react';
 import type { WindowId } from '../../wm/types';
 import './Window.css';
 
-// A floating window hands its header over as the drag handle. Tiled ones do not
-// move, so they leave this out.
+// A floating window hands its header over as the drag handle, and its corner as the
+// resize grip. Tiled ones do neither, they move by their seams.
 export interface DragHandle {
   onPointerDown: (e: React.PointerEvent<HTMLElement>) => void;
   onPointerMove: (e: React.PointerEvent<HTMLElement>) => void;
@@ -18,15 +23,36 @@ interface WindowProps {
   onFocus: (id: WindowId) => void;
   onClose?: () => void;
   dragHandle?: DragHandle;
+  // out of the grid, into a window that drags and resizes on its own
+  onFloat?: () => void;
+  // back into the grid, at the slot it was dropped nearest to
+  onTile?: () => void;
+  // out of the browser tab entirely, into a second real window
+  onPopOut?: () => void;
+  resizeGrip?: DragHandle;
   children: ReactNode;
 }
 
 // The ref reaches the section so the desktop can move real focus when it opens or
 // closes a window itself.
 const Window = forwardRef<HTMLElement, WindowProps>(function Window(
-  { id, title, focused, onFocus, onClose, dragHandle, children },
+  {
+    id,
+    title,
+    focused,
+    onFocus,
+    onClose,
+    dragHandle,
+    onFloat,
+    onTile,
+    onPopOut,
+    resizeGrip,
+    children,
+  },
   ref,
 ) {
+  // the background is solid, not transparent, so a floating window hides what it
+  // covers instead of letting the tile underneath bleed through
   return (
     <section
       ref={ref}
@@ -34,29 +60,78 @@ const Window = forwardRef<HTMLElement, WindowProps>(function Window(
       tabIndex={0}
       onFocus={() => onFocus(id)}
       onMouseDown={() => onFocus(id)}
-      className={`wm-window flex h-full w-full flex-col border bg-transparent outline-none transition duration-300 motion-reduce:transition-none ${
+      className={`wm-window relative flex h-full w-full flex-col border bg-bg outline-none transition duration-300 motion-reduce:transition-none ${
         focused ? 'border-accent shadow-focus' : 'border-stroke/30'
       }`}
     >
       <header
         {...dragHandle}
         className={`flex items-center justify-between border-b border-inherit px-3 py-1 font-mono text-xs lowercase tracking-wide ${
-          dragHandle ? 'cursor-grab touch-none select-none active:cursor-grabbing' : ''
+          dragHandle
+            ? 'cursor-grab touch-none select-none active:cursor-grabbing'
+            : ''
         }`}
       >
         <span>{title}</span>
-        {onClose && (
-          <button
-            type="button"
-            aria-label={`close ${title}`}
-            onClick={onClose}
-            className="px-1 hover:text-accent focus-visible:text-accent"
-          >
-            <X size={16} strokeWidth={1.5} aria-hidden="true" />
-          </button>
-        )}
+        <span className="flex items-center">
+          {onFloat && (
+            <button
+              type="button"
+              aria-label={`pop ${title} out of the grid`}
+              onClick={onFloat}
+              className="px-1 hover:text-accent focus-visible:text-accent"
+            >
+              <PictureInPicture2
+                size={16}
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+            </button>
+          )}
+          {onTile && (
+            <button
+              type="button"
+              aria-label={`put ${title} back in the grid`}
+              onClick={onTile}
+              className="px-1 hover:text-accent focus-visible:text-accent"
+            >
+              <LayoutGrid size={16} strokeWidth={1.5} aria-hidden="true" />
+            </button>
+          )}
+          {onPopOut && (
+            <button
+              type="button"
+              aria-label={`open ${title} in a second window`}
+              onClick={onPopOut}
+              className="px-1 hover:text-accent focus-visible:text-accent"
+            >
+              <SquareArrowOutUpRight
+                size={16}
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+            </button>
+          )}
+          {onClose && (
+            <button
+              type="button"
+              aria-label={`close ${title}`}
+              onClick={onClose}
+              className="px-1 hover:text-accent focus-visible:text-accent"
+            >
+              <X size={16} strokeWidth={1.5} aria-hidden="true" />
+            </button>
+          )}
+        </span>
       </header>
       <div className="min-h-0 flex-1 overflow-auto p-4">{children}</div>
+      {resizeGrip && (
+        <div
+          {...resizeGrip}
+          aria-hidden="true"
+          className="absolute bottom-0 right-0 h-4 w-4 cursor-nwse-resize touch-none border-b-2 border-r-2 border-stroke/40 hover:border-accent"
+        />
+      )}
     </section>
   );
 });

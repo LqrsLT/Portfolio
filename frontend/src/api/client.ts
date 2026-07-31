@@ -1,4 +1,4 @@
-import type { About, Cv, Project, Skill } from './types';
+import type { About, Cv, Host, Project, Skill } from './types';
 
 // One message for every failure. The visitor cannot act on a status code, and the
 // backend already keeps the detail in its own log.
@@ -59,4 +59,8 @@ export function fetchProjects(signal?: AbortSignal): Promise<Project[]> {
 
 export function fetchCv(signal?: AbortSignal): Promise<Cv> {
   return request<Cv>('/api/cv', signal);
+}
+
+export function fetchHost(signal?: AbortSignal): Promise<Host> {
+  return request<Host>('/api/host', signal);
 }

@@ -56,6 +56,16 @@ export interface CvReference {
   title: string;
 }
 
+// model and cpuCelsius are null on a machine that does not publish them, which is
+// every dev laptop and no raspberry pi
+export interface Host {
+  model: string | null;
+  kernel: string;
+  uptimeSeconds: number;
+  load: [number, number, number];
+  cpuCelsius: number | null;
+}
+
 export interface Cv {
   contact: CvContact;
   profile: string;
