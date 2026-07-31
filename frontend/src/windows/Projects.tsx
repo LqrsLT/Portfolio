@@ -16,12 +16,15 @@ interface ProjectsProps {
   onPopOut?: (slug: string) => void;
   // pointer handlers that turn a row into something throwable
   dragHandlers?: (slug: string, title: string) => RowHandlers;
+  // shown above the list, where someone reading the projects will meet it
+  hint?: React.ReactNode;
 }
 
 export default function Projects({
   onOpen,
   onPopOut,
   dragHandlers,
+  hint,
 }: ProjectsProps) {
   const { data, error, loading, retry } = useApi(fetchProjects);
 
@@ -33,7 +36,9 @@ export default function Projects({
   }
 
   return (
-    <ul className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2">
+      {hint}
+      <ul className="flex flex-col gap-2">
       {data?.map((project) => (
         <li
           key={project.slug}
@@ -67,8 +72,9 @@ export default function Projects({
               />
             </button>
           )}
-        </li>
-      ))}
-    </ul>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

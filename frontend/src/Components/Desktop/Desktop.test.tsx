@@ -11,31 +11,26 @@ import Desktop from './Desktop';
 
 afterEach(cleanup);
 
+function fixture(slug: string, title: string) {
+  return {
+    slug,
+    title,
+    startYear: 2026,
+    endYear: null,
+    shortDescription: 's',
+    longDescription: 'l',
+    imagePath: '',
+    altImage: '',
+    languages: ['C++'],
+    links: [],
+  };
+}
+
 const PROJECTS = [
-  {
-    slug: 'escam',
-    title: 'ESCam',
-    startYear: 2026,
-    endYear: null,
-    shortDescription: 's',
-    longDescription: 'l',
-    imagePath: '',
-    altImage: '',
-    languages: ['C++'],
-    links: [],
-  },
-  {
-    slug: 'esread',
-    title: 'ESRead',
-    startYear: 2026,
-    endYear: null,
-    shortDescription: 's',
-    longDescription: 'l',
-    imagePath: '',
-    altImage: '',
-    languages: ['C++'],
-    links: [],
-  },
+  fixture('esread', 'ESRead'),
+  fixture('escam', 'ESCam'),
+  fixture('flux', 'Flux'),
+  fixture('worldmap', 'WorldMap'),
 ];
 
 // Everything the real channel does, minus the task queue.
@@ -134,6 +129,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   window.history.replaceState(null, '', '/');
+  window.localStorage.clear();
   // @ts-expect-error jsdom never had it, so putting it back means taking it away
   delete document.elementFromPoint;
 });
@@ -192,6 +188,44 @@ function flick(row: HTMLElement) {
 }
 
 describe('a popped project window', () => {
+  function throwAt(slug: string) {
+    const channel = new FakeChannel('wm-toss');
+    const announced = FakeChannel.sent.find(
+      (m) =>
+        m.name === 'wm-world' && (m.data as { type: string }).type === 'here',
+    );
+    channel.postMessage({
+      type: 'toss',
+      from: 'main',
+      to: (announced?.data as { id: string }).id,
+      slug,
+      edge: 'left',
+      at: 0.5,
+      speed: 1,
+      flightMs: 0,
+    });
+  }
+
+  it('holds no more than the grid would, dropping the oldest', async () => {
+    window.history.replaceState(null, '', '/?pop=detail:esread');
+    render(<Desktop />);
+    await screen.findByText('ESRead');
+
+    // one at a time: the shelf catches one throw, then is ready for the next
+    for (const [slug, title] of [
+      ['escam', 'ESCam'],
+      ['flux', 'Flux'],
+      ['worldmap', 'WorldMap'],
+    ]) {
+      throwAt(slug);
+      await waitFor(() => expect(screen.getByText(title)).toBeDefined());
+    }
+    // four were asked for, the first one out is gone
+    expect(screen.queryByText('ESRead')).toBeNull();
+    expect(screen.getByText('ESCam')).toBeDefined();
+    expect(screen.getByText('Flux')).toBeDefined();
+  });
+
   it('collects the projects thrown at it instead of swapping them', async () => {
     window.history.replaceState(null, '', '/?pop=detail:esread');
     render(<Desktop />);
@@ -221,6 +255,36 @@ describe('a popped project window', () => {
     await waitFor(() => expect(screen.getByText('ESCam')).toBeDefined());
     // the one it opened with is still there
     expect(screen.getByText('ESRead')).toBeDefined();
+  });
+});
+
+describe('hints', () => {
+  it('stays quiet until there is a second window to throw to', async () => {
+    render(<Desktop />);
+    await screen.findAllByRole('button', { name: /ESRead/ });
+
+    expect(screen.queryByRole('note')).toBeNull();
+  });
+
+  it('offers the tip once a second window is open, and drops it when dismissed', async () => {
+    render(<Desktop />);
+    joinPeer();
+    await screen.findAllByRole('button', { name: /ESRead/ });
+
+    const note = await screen.findByRole('note');
+    expect(note.textContent).toMatch(/drag a project onto another window/);
+
+    fireEvent.click(screen.getByRole('button', { name: /dismiss this tip/ }));
+    expect(screen.queryByRole('note')).toBeNull();
+  });
+
+  it('does not offer a tip that has already been seen', async () => {
+    window.localStorage.setItem('wm.hints.v1', '["throw"]');
+    render(<Desktop />);
+    joinPeer();
+    await screen.findAllByRole('button', { name: /ESRead/ });
+
+    expect(screen.queryByRole('note')).toBeNull();
   });
 });
 
