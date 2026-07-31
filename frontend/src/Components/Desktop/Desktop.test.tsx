@@ -1,0 +1,315 @@
+// @vitest-environment jsdom
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import Desktop from './Desktop';
+
+afterEach(cleanup);
+
+const PROJECTS = [
+  {
+    slug: 'esread',
+    title: 'ESRead',
+    startYear: 2026,
+    endYear: null,
+    shortDescription: 's',
+    longDescription: 'l',
+    imagePath: '',
+    altImage: '',
+    languages: ['C++'],
+    links: [],
+  },
+];
+
+// Everything the real channel does, minus the task queue.
+class FakeChannel {
+  static buses = new Map<string, Set<FakeChannel>>();
+  static sent: { name: string; data: unknown }[] = [];
+  onmessage: ((event: { data: unknown }) => void) | null = null;
+  private bus: Set<FakeChannel>;
+
+  constructor(readonly name: string) {
+    this.bus = FakeChannel.buses.get(name) ?? new Set();
+    FakeChannel.buses.set(name, this.bus);
+    this.bus.add(this);
+  }
+
+  postMessage(data: unknown) {
+    FakeChannel.sent.push({ name: this.name, data });
+    for (const peer of this.bus) {
+      if (peer !== this) {
+        peer.onmessage?.({ data });
+      }
+    }
+  }
+
+  close() {
+    this.bus.delete(this);
+  }
+}
+
+function api(path: string) {
+  if (path.includes('projects')) {
+    return PROJECTS;
+  }
+  if (path.includes('about')) {
+    return { text: 'hello' };
+  }
+  if (path.includes('skills')) {
+    return [];
+  }
+  return { summary: '', experience: [], education: [], contact: null };
+}
+
+beforeEach(() => {
+  FakeChannel.buses.clear();
+  FakeChannel.sent = [];
+  vi.stubGlobal('BroadcastChannel', FakeChannel);
+
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('min-width'),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private readonly cb: ResizeObserverCallback) {}
+      observe() {
+        this.cb(
+          [
+            {
+              contentRect: { width: 1400, height: 900 },
+            } as ResizeObserverEntry,
+          ],
+          this as unknown as ResizeObserver,
+        );
+      }
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      return new Response(JSON.stringify(api(String(url))), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }),
+  );
+
+  Element.prototype.setPointerCapture = vi.fn();
+  Element.prototype.hasPointerCapture = vi.fn(() => false);
+  Element.prototype.releasePointerCapture = vi.fn();
+  vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => {
+    fn(0);
+    return 1;
+  });
+  vi.stubGlobal('cancelAnimationFrame', vi.fn());
+  clock = 0;
+  vi.spyOn(performance, 'now').mockImplementation(() => clock);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  window.location.hash = '';
+  // @ts-expect-error jsdom never had it, so putting it back means taking it away
+  delete document.elementFromPoint;
+});
+
+// A second window, announcing itself the way a popped one would.
+function joinPeer(id = 'pop-test', holds = 'detail:flux') {
+  const channel = new FakeChannel('wm-world');
+  channel.postMessage({
+    type: 'here',
+    id,
+    kind: 'pop',
+    rect: { x: 900, y: 0, w: 800, h: 600 },
+    holds,
+  });
+  return channel;
+}
+
+function tosses() {
+  return FakeChannel.sent.filter((m) => m.name === 'wm-toss');
+}
+
+// Drop the card on a named window instead of aiming at one.
+function dropOnTarget(row: HTMLElement) {
+  fireEvent.pointerDown(row, {
+    clientX: 100,
+    clientY: 100,
+    button: 0,
+    pointerId: 1,
+  });
+  clock += 40;
+  fireEvent.pointerMove(row, { clientX: 300, clientY: 300, pointerId: 1 });
+
+  const target = document.querySelector('[data-toss-target]');
+  if (!target) {
+    throw new Error('no drop target was offered');
+  }
+  // jsdom lays nothing out and has no elementFromPoint, so it is told what is there
+  document.elementFromPoint = vi.fn(() => target) as typeof document.elementFromPoint;
+
+  clock += 200;
+  fireEvent.pointerUp(row, { clientX: 900, clientY: 300, pointerId: 1 });
+}
+
+// A flick has to take time, and jsdom's clock does not move on its own.
+let clock = 0;
+function flick(row: HTMLElement) {
+  fireEvent.pointerDown(row, {
+    clientX: 100,
+    clientY: 100,
+    button: 0,
+    pointerId: 1,
+  });
+  clock += 40;
+  fireEvent.pointerMove(row, { clientX: 400, clientY: 100, pointerId: 1 });
+  fireEvent.pointerUp(row, { clientX: 400, clientY: 100, pointerId: 1 });
+}
+
+describe('the url', () => {
+  it('opens a deep linked project and then lets the url go', async () => {
+    window.location.hash = '#esread';
+    render(<Desktop />);
+
+    await waitFor(() =>
+      expect(screen.getAllByText('ESRead').length).toBeGreaterThan(1),
+    );
+    expect(window.location.hash).toBe('');
+  });
+
+  it('does not write the open project back into the url', async () => {
+    render(<Desktop />);
+    const row = (await screen.findAllByRole('button', { name: /ESRead/ }))[0];
+
+    fireEvent.click(row);
+
+    await waitFor(() => expect(screen.getAllByText('ESRead').length).toBeGreaterThan(1));
+    expect(window.location.hash).toBe('');
+  });
+});
+
+describe('throwing a project out of the desktop', () => {
+  it('shows the card while a project row is dragged', async () => {
+    render(<Desktop />);
+    joinPeer();
+    const row = (await screen.findAllByRole('button', { name: /ESRead/ }))[0];
+
+    fireEvent.pointerDown(row, {
+      clientX: 100,
+      clientY: 100,
+      button: 0,
+      pointerId: 1,
+    });
+    fireEvent.pointerMove(row, { clientX: 200, clientY: 100, pointerId: 1 });
+
+    await waitFor(() =>
+      expect(
+        document.querySelector('[aria-hidden="true"].fixed')?.textContent,
+      ).toBe('ESRead'),
+    );
+  });
+
+  it('throws the project when the browser knows where its windows are', async () => {
+    // a machine that reports real screen coordinates, so the throw can be aimed
+    vi.stubGlobal('screenX', 40);
+    vi.stubGlobal('screenY', 40);
+    render(<Desktop />);
+    joinPeer();
+    const row = (await screen.findAllByRole('button', { name: /ESRead/ }))[0];
+
+    flick(row);
+
+    expect(tosses()).toHaveLength(1);
+    const toss = tosses()[0].data as { slug: string; edge: string };
+    expect(toss.slug).toBe('esread');
+    expect(toss.edge).toBe('left');
+  });
+
+  // The case a native Wayland browser lands in: two windows that talk, but a
+  // screen position that is a lie, so there is no direction to aim in.
+  it('cannot aim when the browser reports a fake screen position', async () => {
+    vi.stubGlobal('screenX', 0);
+    vi.stubGlobal('screenY', 0);
+    render(<Desktop />);
+    const peer = joinPeer();
+    const row = (await screen.findAllByRole('button', { name: /ESRead/ }))[0];
+
+    // let the tier heuristic collect its samples, all of them stuck at zero
+    for (let i = 0; i < 6; i += 1) {
+      await new Promise((r) => setTimeout(r, 260));
+      peer.postMessage({
+        type: 'here',
+        id: 'pop-test',
+        kind: 'pop',
+        rect: { x: 900, y: 0, w: 800, h: 600 },
+        holds: 'detail:flux',
+      });
+    }
+
+    flick(row);
+
+    expect(tosses()).toEqual([]);
+  }, 10000);
+
+  it('offers the other windows to drop on, and throws to the one chosen', async () => {
+    vi.stubGlobal('screenX', 0);
+    vi.stubGlobal('screenY', 0);
+    render(<Desktop />);
+    joinPeer('pop-test', 'detail:flux');
+    const row = (await screen.findAllByRole('button', { name: /ESRead/ }))[0];
+
+    dropOnTarget(row);
+
+    expect(tosses()).toHaveLength(1);
+    expect((tosses()[0].data as { slug: string }).slug).toBe('esread');
+  });
+
+  it('names the windows it can throw to while dragging', async () => {
+    render(<Desktop />);
+    joinPeer('pop-test', 'detail:flux');
+    const row = (await screen.findAllByRole('button', { name: /ESRead/ }))[0];
+
+    fireEvent.pointerDown(row, {
+      clientX: 100,
+      clientY: 100,
+      button: 0,
+      pointerId: 1,
+    });
+    fireEvent.pointerMove(row, { clientX: 300, clientY: 100, pointerId: 1 });
+
+    await waitFor(() =>
+      expect(document.querySelector('[data-toss-target]')?.textContent).toBe(
+        'flux',
+      ),
+    );
+  });
+
+  it('does nothing at all when no other window is open', async () => {
+    render(<Desktop />);
+    const row = (await screen.findAllByRole('button', { name: /ESRead/ }))[0];
+
+    fireEvent.pointerDown(row, {
+      clientX: 100,
+      clientY: 100,
+      button: 0,
+      pointerId: 1,
+    });
+    fireEvent.pointerMove(row, { clientX: 300, clientY: 100, pointerId: 1 });
+    fireEvent.pointerUp(row, { clientX: 300, clientY: 100, pointerId: 1 });
+
+    expect(tosses()).toEqual([]);
+  });
+});
