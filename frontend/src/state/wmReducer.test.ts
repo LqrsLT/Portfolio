@@ -44,6 +44,21 @@ describe('wmReducer', () => {
     expect(s).toBe(initialWmState);
   });
 
+  it('focuses a window that is visible', () => {
+    const s = wmReducer(initialWmState, { type: 'FOCUS', id: 'cv' });
+    expect(s.focused).toBe('cv');
+    expect(s.detailSlug).toBeNull();
+  });
+
+  it('focuses the detail tile once it is open', () => {
+    const open = wmReducer(initialWmState, { type: 'OPEN_DETAIL', slug: 'esread' });
+    const s = wmReducer(wmReducer(open, { type: 'FOCUS', id: 'about' }), {
+      type: 'FOCUS',
+      id: 'detail',
+    });
+    expect(s.focused).toBe('detail');
+  });
+
   it('switches workspace', () => {
     const s = wmReducer(initialWmState, { type: 'SET_WORKSPACE', ws: 2 });
     expect(s.workspace).toBe(2);

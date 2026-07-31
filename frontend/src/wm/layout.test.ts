@@ -32,6 +32,17 @@ describe('computeLayout', () => {
     expect(rects.get('cv')).toEqual({ x: 8, y: 408, w: 984, h: 384 });
   });
 
+  // guards the templates: a tile set with a slot missing would leave a hole here
+  it('gives every tile of a known set its own rect', () => {
+    for (const tiles of [BASE_TILES, [...BASE_TILES, 'detail'] as const]) {
+      const rects = computeLayout(tiles, CONTAINER);
+      expect(rects.size).toBe(tiles.length);
+      for (const id of tiles) {
+        expect(rects.get(id)).toBeDefined();
+      }
+    }
+  });
+
   it('keeps a uniform gap between neighbouring rects', () => {
     const rects = computeLayout(BASE_TILES, CONTAINER);
     const about = rects.get('about')!;
