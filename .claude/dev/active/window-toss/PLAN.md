@@ -258,7 +258,7 @@ already has a way of talking.
       accepts `detail:<slug>`, and every project row and detail tile gets the same
       pop-out button the terminal and map have. Stands alone and is worth shipping by
       itself. Commit: `feat: let a project open in its own window`
-- [ ] **2. Windows say what they hold.** `holds` on the presence heartbeat, and a peer
+- [x] **2. Windows say what they hold.** Done 2026-07-31, `352e098`. `holds` on the presence heartbeat, and a peer
       list in the ws2 panel that names the open project windows. Tested with a fake
       channel. Commit: `feat: let a window advertise the project it holds`
 - [ ] **3. Aiming.** `arrange.ts`: pick the catcher from a throw direction when the
@@ -345,6 +345,16 @@ made the gap real, so the signature is honest now and the callers handle it.
 Slugs reaching `windowMeta` are shape-checked (`isSlug`), because `?pop=detail:<slug>`
 means a slug can now arrive from the url bar rather than only from the database. React
 escapes it anyway, so this is about not building windows out of junk, not about XSS.
+
+**Step 2 (2026-07-31).** `holds` rides the heartbeat that already runs, so a window
+that swaps projects tells everyone within 250ms without a second channel. A peer's claim
+about itself is validated through `windowMeta` on the way in, the same gate the url
+uses, so a stale message cannot put an unknown window into the ui.
+
+`holds` is deliberately not a dependency of the presence effect. Making it one would
+tear the channel down and rejoin on every swap, which would read to the other windows as
+a window leaving and a different one arriving. A second small effect announces the
+change instead.
 
 ## Open questions
 
