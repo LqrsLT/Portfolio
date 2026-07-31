@@ -152,20 +152,13 @@ function Workspace1({ world }: { world: World }) {
   );
 
   const sendThrow = useCallback(
-    ({ targetId, ...request }: ThrowRequest) =>
-      {
-        const thrown = world.throwProject({
-          ...request,
-          target: targetId
-            ? (world.peers.find((p) => p.id === targetId) ?? null)
-            : undefined,
-          instant: reducedMotion,
-        });
-        if (thrown) {
-          markHintSeen('throw');
-        }
-        return thrown;
-      },
+    (request: ThrowRequest) => {
+      const thrown = world.throwProject({ ...request, instant: reducedMotion });
+      if (thrown) {
+        markHintSeen('throw');
+      }
+      return thrown;
+    },
     [world, reducedMotion],
   );
   const gesture = useThrowGesture(
@@ -702,6 +695,22 @@ function PopMode({ id }: { id: WindowId }) {
     setFocused((current) => (current === slug ? null : current));
   };
 
+  // Throwing out of a shelf moves the project rather than copying it: a shelf is
+  // somewhere a project was put, so sending it on should leave the shelf empty of
+  // it. The projects list in the main window stays a list, and copies.
+  const sendThrow = useCallback(
+    (request: ThrowRequest) => {
+      const thrown = world.throwProject({ ...request, instant: reducedMotion });
+      if (thrown) {
+        markHintSeen('throw');
+        drop(request.slug);
+      }
+      return thrown;
+    },
+    [world, reducedMotion],
+  );
+  const gesture = useThrowGesture(sendThrow, world.peers.length > 0);
+
   return (
     <main className="flex h-dvh flex-col gap-4 p-4">
       {catchable ? (
@@ -716,6 +725,7 @@ function PopMode({ id }: { id: WindowId }) {
                 focused={slug === focused}
                 onFocus={() => setFocused(slug)}
                 onClose={() => drop(slug)}
+                dragHandle={gesture.handlersFor(slug, slug)}
               >
                 <ProjectDetail slug={slug} />
               </Window>
@@ -748,6 +758,15 @@ function PopMode({ id }: { id: WindowId }) {
             <Terminal actions={actions} focusInput />
           )}
         </Window>
+      )}
+      {gesture.dragging && <DropTargets peers={world.peers} />}
+      {gesture.flying && (
+        <FlyingCard
+          title={gesture.flying.title}
+          at={gesture.flying.at}
+          durationMs={gesture.flying.durationMs}
+          leaving={gesture.flying.leaving}
+        />
       )}
       {world.caught && <CaughtCard toss={world.caught} />}
       <SpatialLines

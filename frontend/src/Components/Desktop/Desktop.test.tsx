@@ -226,6 +226,40 @@ describe('a popped project window', () => {
     expect(screen.getByText('Flux')).toBeDefined();
   });
 
+  it('throws a project back out, grabbed by its title bar', async () => {
+    window.history.replaceState(null, '', '/?pop=detail:esread');
+    render(<Desktop />);
+    joinPeer('main-test', []);
+    await screen.findByText('ESRead');
+
+    // the title bar is the handle, the way a real window manager works
+    const header = document.querySelector('header');
+    expect(header).not.toBeNull();
+
+    fireEvent.pointerDown(header!, {
+      clientX: 100,
+      clientY: 100,
+      button: 0,
+      pointerId: 1,
+    });
+    clock += 40;
+    fireEvent.pointerMove(header!, { clientX: 300, clientY: 300, pointerId: 1 });
+
+    const target = document.querySelector('[data-toss-target]');
+    expect(target).not.toBeNull();
+    document.elementFromPoint = vi.fn(
+      () => target,
+    ) as typeof document.elementFromPoint;
+
+    clock += 200;
+    fireEvent.pointerUp(header!, { clientX: 900, clientY: 300, pointerId: 1 });
+
+    expect(tosses()).toHaveLength(1);
+    expect((tosses()[0].data as { slug: string }).slug).toBe('esread');
+    // it left this shelf on the way out
+    await waitFor(() => expect(screen.queryByText('ESRead')).toBeNull());
+  });
+
   it('collects the projects thrown at it instead of swapping them', async () => {
     window.history.replaceState(null, '', '/?pop=detail:esread');
     render(<Desktop />);

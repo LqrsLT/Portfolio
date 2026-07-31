@@ -47,8 +47,8 @@ export interface ThrowInput {
   // where the pointer let go, in this window's own coordinates
   at: Point;
   velocity: Point;
-  // chosen by hand when the coordinates are too fake to aim with
-  target?: Peer | null;
+  // named by hand when the coordinates are too fake to aim with
+  targetId?: string;
   instant?: boolean;
 }
 
@@ -159,10 +159,13 @@ export function useWorld(kind: PeerKind, held: WindowId[] = NOTHING_HELD): World
   });
 
   const throwProject = useCallback(
-    ({ slug, at, velocity, target, instant }: ThrowInput) => {
+    ({ slug, at, velocity, targetId, instant }: ThrowInput) => {
       const real = tier === 'T0';
       const from = ownRect();
-      const catcher = target ?? (real ? aim({ from, peers, velocity }) : null);
+      const named = targetId
+        ? (peers.find((peer) => peer.id === targetId) ?? null)
+        : null;
+      const catcher = named ?? (real ? aim({ from, peers, velocity }) : null);
       if (!catcher || !toss.current) {
         return false;
       }
