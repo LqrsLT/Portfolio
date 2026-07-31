@@ -9,7 +9,6 @@ export interface TierInput {
   // every rect this window has seen, its own included, oldest first
   samples: Rect[];
   multiWindow: boolean;
-  manualOverride?: boolean;
 }
 
 export const SAMPLES_NEEDED = 4;
@@ -23,17 +22,9 @@ export function coordsLookBogus(samples: Rect[]): boolean {
   return samples.every((rect) => rect.x === 0 && rect.y === 0);
 }
 
-export function detectTier({
-  peerCount,
-  samples,
-  multiWindow,
-  manualOverride,
-}: TierInput): Tier {
+export function detectTier({ peerCount, samples, multiWindow }: TierInput): Tier {
   if (!multiWindow || peerCount === 0) {
     return 'T2';
-  }
-  if (manualOverride) {
-    return 'T1';
   }
   return coordsLookBogus(samples) ? 'T1' : 'T0';
 }
