@@ -135,14 +135,14 @@ afterEach(() => {
 });
 
 // A second window, announcing itself the way a popped one would.
-function joinPeer(id = 'pop-test', holds = 'detail:flux') {
+function joinPeer(id = 'pop-test', held: string[] = ['detail:flux']) {
   const channel = new FakeChannel('wm-world');
   channel.postMessage({
     type: 'here',
     id,
     kind: 'pop',
     rect: { x: 900, y: 0, w: 800, h: 600 },
-    holds,
+    held,
   });
   return channel;
 }
@@ -255,6 +255,41 @@ describe('a popped project window', () => {
     await waitFor(() => expect(screen.getByText('ESCam')).toBeDefined());
     // the one it opened with is still there
     expect(screen.getByText('ESRead')).toBeDefined();
+  });
+});
+
+describe('not offering a window that is already open', () => {
+  it('drops the pop out button for a project another window holds', async () => {
+    render(<Desktop />);
+    await screen.findAllByRole('button', { name: /ESRead/ });
+
+    expect(
+      screen.getByRole('button', { name: /open ESRead in its own window/ }),
+    ).toBeDefined();
+
+    joinPeer('pop-test', ['detail:esread']);
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: /open ESRead in its own window/ }),
+      ).toBeNull(),
+    );
+  });
+
+  it('leaves the other projects alone', async () => {
+    render(<Desktop />);
+    await screen.findAllByRole('button', { name: /ESRead/ });
+    joinPeer('pop-test', ['detail:esread']);
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: /open ESRead in its own window/ }),
+      ).toBeNull(),
+    );
+    // a project window being open says nothing about the others
+    expect(
+      screen.getByRole('button', { name: /open ESCam in its own window/ }),
+    ).toBeDefined();
   });
 });
 
@@ -377,7 +412,7 @@ describe('throwing a project out of the desktop', () => {
     vi.stubGlobal('screenX', 0);
     vi.stubGlobal('screenY', 0);
     render(<Desktop />);
-    joinPeer('pop-test', 'detail:flux');
+    joinPeer('pop-test', ['detail:flux']);
     const row = (await screen.findAllByRole('button', { name: /ESRead/ }))[0];
 
     dropOnTarget(row);
@@ -388,7 +423,7 @@ describe('throwing a project out of the desktop', () => {
 
   it('names the windows it can throw to while dragging', async () => {
     render(<Desktop />);
-    joinPeer('pop-test', 'detail:flux');
+    joinPeer('pop-test', ['detail:flux']);
     const row = (await screen.findAllByRole('button', { name: /ESRead/ }))[0];
 
     fireEvent.pointerDown(row, {

@@ -44,6 +44,7 @@ import {
 import { dropAt, MAX_PROJECTS, seams as seamsOf } from '../../wm/grid';
 import { readHashSlug, writeHashSlug } from '../../wm/hash';
 import { popOut, readPopMode } from '../../wm/world/popout';
+import { heldElsewhere } from '../../wm/world/presence';
 import { spatialLinesAllowed } from '../../wm/world/tiers';
 import { centreFraction, tileLayout } from '../../wm/layout';
 import type { DragHandle } from '../Window/Window';
@@ -77,6 +78,7 @@ function windowContent(
   onOpen: (slug: string) => void,
   onPopOutProject?: (slug: string) => void,
   dragHandlers?: ProjectsDragHandlers,
+  poppedProjects?: ReadonlySet<string>,
 ) {
   const slug = detailSlugOf(id);
   if (slug) {
@@ -93,6 +95,7 @@ function windowContent(
           onPopOut={onPopOutProject}
           dragHandlers={dragHandlers}
           hint={<Hint id="throw" when={!!dragHandlers} />}
+          popped={poppedProjects}
         />
       );
     case 'skills':
@@ -142,6 +145,11 @@ function Workspace1({ world }: { world: World }) {
 
   const [popBlocked, setPopBlocked] = useState(false);
   const [seamDragging, setSeamDragging] = useState(false);
+  // matched per window, so a project in its own window never hides the map's offer
+  const alreadyOpen = heldElsewhere(world.peers);
+  const poppedProjects = new Set(
+    [...alreadyOpen].flatMap((id) => detailSlugOf(id) ?? []),
+  );
 
   const sendThrow = useCallback(
     ({ targetId, ...request }: ThrowRequest) =>
@@ -352,6 +360,7 @@ function Workspace1({ world }: { world: World }) {
       },
       isDesktop ? (slug) => onPopOutWindow(detailId(slug)) : undefined,
       isDesktop && world.peers.length > 0 ? gesture.handlersFor : undefined,
+      poppedProjects,
     );
 
   // A project in its own browser window is not in the grid, so it gives its slot
@@ -377,7 +386,9 @@ function Workspace1({ world }: { world: World }) {
         ? () => dispatch({ type: 'CLOSE_DETAIL', slug: slug ?? undefined })
         : undefined,
       onPopOut:
-        meta?.poppable && isDesktop ? () => onPopOutWindow(id) : undefined,
+        meta?.poppable && isDesktop && !alreadyOpen.has(id)
+          ? () => onPopOutWindow(id)
+          : undefined,
     };
   };
 
@@ -495,6 +506,7 @@ function Workspace2({ world }: { world: World }) {
   const [popBlocked, setPopBlocked] = useState(false);
 
   const onPopOutMap = () => setPopBlocked(!popOut('map').ok);
+  const mapIsOut = heldElsewhere(world.peers).has('map');
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 lg:flex-row">
@@ -504,7 +516,9 @@ function Workspace2({ world }: { world: World }) {
           title="map"
           focused
           onFocus={(id) => dispatch({ type: 'FOCUS', id })}
-          onPopOut={isDesktop && world.supported ? onPopOutMap : undefined}
+          onPopOut={
+            isDesktop && world.supported && !mapIsOut ? onPopOutMap : undefined
+          }
         >
           <MapWindow selection={world.selection} onSelect={world.select} />
         </Window>
@@ -526,18 +540,24 @@ function Workspace2({ world }: { world: World }) {
             <div className="mb-3">
               <Hint id="map-across" when={world.peers.length > 0} />
             </div>
-            <button
-              type="button"
-              onClick={onPopOutMap}
-              className="inline-flex w-full items-center justify-center gap-2 border border-stroke/40 px-3 py-2 transition-colors hover:border-accent focus-visible:border-accent motion-reduce:transition-none"
-            >
-              <SquareArrowOutUpRight
-                size={16}
-                strokeWidth={1.5}
-                aria-hidden="true"
-              />
-              open in a second window
-            </button>
+            {mapIsOut ? (
+              <p className="border border-stroke/30 px-3 py-2 text-stroke/50">
+                the map is open in its own window already.
+              </p>
+            ) : (
+              <button
+                type="button"
+                onClick={onPopOutMap}
+                className="inline-flex w-full items-center justify-center gap-2 border border-stroke/40 px-3 py-2 transition-colors hover:border-accent focus-visible:border-accent motion-reduce:transition-none"
+              >
+                <SquareArrowOutUpRight
+                  size={16}
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
+                open in a second window
+              </button>
+            )}
             {popBlocked && (
               <p role="status" className="mt-2 text-stroke/70">
                 the browser blocked it. allow popups for this site, then try
@@ -554,26 +574,14 @@ function Workspace2({ world }: { world: World }) {
                 <ul className="mt-1">
                   {world.peers.map((peer) => (
                     <li key={peer.id}>
-                      &gt; {peer.holds ? heldName(peer.holds) : 'the desktop'}
+                      &gt;{' '}
+                      {peer.held.length
+                        ? peer.held.map(heldName).join(', ')
+                        : 'the desktop'}
                     </li>
                   ))}
                 </ul>
               </div>
-            )}
-            {world.tier !== 'T2' && (
-              <label className="mt-3 flex items-start gap-2 text-stroke/70">
-                <input
-                  type="checkbox"
-                  checked={world.bogusCoords}
-                  onChange={(e) => world.setBogusCoords(e.target.checked)}
-                  className="mt-0.5 accent-accent"
-                />
-                <span>
-                  my window positions are wrong. some Wayland browsers report a
-                  fake screen position, which breaks the lines between windows
-                  but not the sync.
-                </span>
-              </label>
             )}
           </>
         )}
@@ -656,8 +664,11 @@ function PopMode({ id }: { id: WindowId }) {
   const opened = detailSlugOf(id);
   const [held, setHeld] = useState<string[]>(opened ? [opened] : []);
   const [focused, setFocused] = useState<string | null>(opened);
-  const identity = held.length ? detailId(held[0]) : id;
-  const world = useWorld('pop', identity, held.length);
+  const advertised = useMemo(
+    () => (opened ? held.map(detailId) : [id]),
+    [held, id, opened],
+  );
+  const world = useWorld('pop', advertised);
   const reducedMotion = usePrefersReducedMotion();
 
   const catchable = opened !== null;

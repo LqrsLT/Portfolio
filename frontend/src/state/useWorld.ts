@@ -58,8 +58,6 @@ export interface World {
   tier: Tier;
   selection: Selection | null;
   select: (selection: Selection | null) => void;
-  bogusCoords: boolean;
-  setBogusCoords: (value: boolean) => void;
   // true when a window took it, false when the throw found nobody
   throwProject: (input: ThrowInput) => boolean;
   caught: Toss | null;
@@ -81,11 +79,9 @@ function gapBetween(from: Rect, to: Rect, edge: ReturnType<typeof exitEdge>) {
   }
 }
 
-export function useWorld(
-  kind: PeerKind,
-  holds: WindowId | null = null,
-  heldCount = holds ? 1 : 0,
-): World {
+const NOTHING_HELD: WindowId[] = [];
+
+export function useWorld(kind: PeerKind, held: WindowId[] = NOTHING_HELD): World {
   const id = useMemo(
     () => `${kind}-${Math.random().toString(36).slice(2, 10)}`,
     [kind],
@@ -93,7 +89,6 @@ export function useWorld(
   const [peers, setPeers] = useState<Peer[]>([]);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [samples, setSamples] = useState<Rect[]>([]);
-  const [bogusCoords, setBogusCoords] = useState(false);
 
   // the channel is built inside the effect that owns it: a sync stopped by one
   // unmount can never be handed back out on the next mount
@@ -104,13 +99,7 @@ export function useWorld(
   const [caught, setCaught] = useState<Toss | null>(null);
 
   useEffect(() => {
-    const channel = createPresence({
-      id,
-      kind,
-      rect: ownRect(),
-      holds,
-      heldCount,
-    });
+    const channel = createPresence({ id, kind, rect: ownRect(), held });
     presence.current = channel;
     const off = channel.subscribe(setPeers);
 
@@ -127,13 +116,13 @@ export function useWorld(
       channel.stop();
       presence.current = null;
     };
-    // holds is not a dependency: the effect below announces a change to it, so
-    // that a swapped project does not tear the channel down and rejoin
+    // held is not a dependency: the effect below announces a change to it, so
+    // that a caught project does not tear the channel down and rejoin
   }, [id, kind]);
 
   useEffect(() => {
-    presence.current?.setHolds(holds, heldCount);
-  }, [holds, heldCount]);
+    presence.current?.setHeld(held);
+  }, [held]);
 
   useEffect(() => {
     const channel = createSync({ id });
@@ -167,7 +156,6 @@ export function useWorld(
     peerCount: peers.length,
     samples,
     multiWindow: typeof BroadcastChannel !== 'undefined',
-    manualOverride: bogusCoords,
   });
 
   const throwProject = useCallback(
@@ -207,8 +195,6 @@ export function useWorld(
     tier,
     selection,
     select,
-    bogusCoords,
-    setBogusCoords,
     throwProject,
     caught,
     clearCaught,

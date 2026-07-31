@@ -4,13 +4,13 @@ import { TARGET_ATTR } from '../../state/useThrowGesture';
 
 
 
-function name(peer: Peer): string {
-  const { holds, heldCount } = peer;
-  if (!holds) {
+function name({ held }: Peer): string {
+  const [first, ...rest] = held;
+  if (!first) {
     return 'the desktop';
   }
-  const label = detailSlugOf(holds) ?? windowMeta(holds)?.title ?? holds;
-  return heldCount > 1 ? `${label} +${heldCount - 1}` : label;
+  const label = detailSlugOf(first) ?? windowMeta(first)?.title ?? first;
+  return rest.length ? `${label} +${rest.length}` : label;
 }
 
 // The other windows, as places to drop a project on. This is what makes a throw

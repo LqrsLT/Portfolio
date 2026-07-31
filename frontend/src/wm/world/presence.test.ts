@@ -136,18 +136,21 @@ describe('createPresence', () => {
 });
 
 describe('what a window holds', () => {
-  it('tells the others which project it is showing', () => {
-    const main = open('a');
-    open('b', 'pop').setHolds('detail:esread');
+  const heldBy = (presence: ReturnType<typeof open>, id: string) =>
+    presence.peers().find((p) => p.id === id)?.held;
 
-    expect(main.peers().find((p) => p.id === 'b')?.holds).toBe('detail:esread');
+  it('tells the others which projects it is showing', () => {
+    const main = open('a');
+    open('b', 'pop').setHeld(['detail:esread', 'detail:escam']);
+
+    expect(heldBy(main, 'b')).toEqual(['detail:esread', 'detail:escam']);
   });
 
   it('holds nothing until it says otherwise', () => {
     const main = open('a');
     open('b', 'pop');
 
-    expect(main.peers().find((p) => p.id === 'b')?.holds).toBeNull();
+    expect(heldBy(main, 'b')).toEqual([]);
   });
 
   it('announces what it holds as soon as it joins', () => {
@@ -161,54 +164,36 @@ describe('what a window holds', () => {
       id: 'b',
       kind: 'pop',
       rect: RECT,
-      holds: 'detail:flux',
+      held: ['detail:flux'],
       channelName: 'test',
     });
 
-    expect(main.peers().find((p) => p.id === 'b')?.holds).toBe('detail:flux');
+    expect(main.peers().find((p) => p.id === 'b')?.held).toEqual([
+      'detail:flux',
+    ]);
   });
 
-  it('follows a window that swaps what it holds', () => {
+  it('follows a window as its shelf changes', () => {
     const main = open('a');
     const pop = open('b', 'pop');
 
-    pop.setHolds('detail:esread');
-    pop.setHolds('detail:escam');
+    pop.setHeld(['detail:esread']);
+    pop.setHeld(['detail:esread', 'detail:escam']);
 
-    expect(main.peers().find((p) => p.id === 'b')?.holds).toBe('detail:escam');
+    expect(heldBy(main, 'b')).toEqual(['detail:esread', 'detail:escam']);
   });
 
-  it('ignores a window id that means nothing here', () => {
+  it('ignores window ids that mean nothing here', () => {
     const main = open('a');
-    open('b', 'pop').setHolds('detail:../etc/passwd' as never);
+    open('b', 'pop').setHeld([
+      'detail:../etc/passwd',
+      'detail:escam',
+    ] as never);
 
-    expect(main.peers().find((p) => p.id === 'b')?.holds).toBeNull();
-  });
-});
-
-describe('a window holding several projects', () => {
-  it('says how many it has', () => {
-    const main = open('a');
-    open('b', 'pop').setHolds('detail:esread', 3);
-
-    expect(main.peers().find((p) => p.id === 'b')?.heldCount).toBe(3);
+    expect(heldBy(main, 'b')).toEqual(['detail:escam']);
   });
 
-  it('counts one when a window does not say', () => {
-    const main = open('a');
-    open('b', 'pop').setHolds('detail:esread');
-
-    expect(main.peers().find((p) => p.id === 'b')?.heldCount).toBe(1);
-  });
-
-  it('counts nothing for a window holding nothing', () => {
-    const main = open('a');
-    open('b', 'pop').setHolds(null);
-
-    expect(main.peers().find((p) => p.id === 'b')?.heldCount).toBe(0);
-  });
-
-  it('refuses a count that is not a count', () => {
+  it('refuses a list that is not a list, or is absurdly long', () => {
     const main = open('a');
     const noise = new FakeChannel('test');
     noise.postMessage({
@@ -216,10 +201,19 @@ describe('a window holding several projects', () => {
       id: 'c',
       kind: 'pop',
       rect: RECT,
-      holds: 'detail:esread',
-      heldCount: 'lots',
+      held: 'detail:escam',
     });
+    expect(main.peers().find((p) => p.id === 'c')?.held).toEqual([]);
 
-    expect(main.peers().find((p) => p.id === 'c')?.heldCount).toBe(0);
+    noise.postMessage({
+      type: 'here',
+      id: 'd',
+      kind: 'pop',
+      rect: RECT,
+      held: Array(50).fill('detail:escam'),
+    });
+    expect(
+      main.peers().find((p) => p.id === 'd')?.held.length,
+    ).toBeLessThanOrEqual(8);
   });
 });

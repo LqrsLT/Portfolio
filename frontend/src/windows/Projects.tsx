@@ -18,6 +18,8 @@ interface ProjectsProps {
   dragHandlers?: (slug: string, title: string) => RowHandlers;
   // shown above the list, where someone reading the projects will meet it
   hint?: React.ReactNode;
+  // projects that already have a window of their own, so it is not offered twice
+  popped?: ReadonlySet<string>;
 }
 
 export default function Projects({
@@ -25,6 +27,7 @@ export default function Projects({
   onPopOut,
   dragHandlers,
   hint,
+  popped,
 }: ProjectsProps) {
   const { data, error, loading, retry } = useApi(fetchProjects);
 
@@ -58,7 +61,7 @@ export default function Projects({
               </span>
             </span>
           </button>
-          {onPopOut && (
+          {onPopOut && !popped?.has(project.slug) && (
             <button
               type="button"
               aria-label={`open ${project.title} in its own window`}
