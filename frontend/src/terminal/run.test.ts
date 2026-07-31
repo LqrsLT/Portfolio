@@ -155,6 +155,7 @@ describe('runInput', () => {
       'help',
       'about',
       'projects',
+      'find',
       'skills',
       'cv',
       'contact',
@@ -191,6 +192,61 @@ describe('runInput', () => {
     const out = flatten(await runInput('open nope', d));
     expect(d.actions.openProject).not.toHaveBeenCalled();
     expect(out).toContain('No project called "nope"');
+  });
+
+  it('filters projects by language', async () => {
+    const out = flatten(await runInput('projects --lang python', deps()));
+    expect(out).toContain('StringArt');
+    expect(out).not.toContain('ESRead');
+  });
+
+  it('takes cpp as a name for c++', async () => {
+    const out = flatten(await runInput('projects --lang cpp', deps()));
+    expect(out).toContain('ESRead');
+    expect(out).not.toContain('StringArt');
+  });
+
+  it('says so when no project uses a language', async () => {
+    const out = flatten(await runInput('projects --lang cobol', deps()));
+    expect(out).toContain('Nothing written in "cobol"');
+  });
+
+  it('finds a term across projects, skills and the cv', async () => {
+    const result = await runInput('find c++', deps());
+    const out = flatten(result);
+    expect(out).toContain('projects');
+    expect(out).toContain('skills');
+    expect(out).toContain('cv');
+    // a found project is still one click from being open
+    expect(segments(result)).toContainEqual({
+      kind: 'command',
+      text: 'ESRead',
+      run: 'open esread',
+    });
+  });
+
+  it('leaves out the sections that match nothing', async () => {
+    const out = flatten(await runInput('find hogeschool', deps()));
+    expect(out).toContain('cv');
+    expect(out).not.toContain('projects');
+    expect(out).not.toContain('skills');
+  });
+
+  it('reports a term that matches nothing', async () => {
+    const out = flatten(await runInput('find zzzz', deps()));
+    expect(out).toContain('Nothing here matches "zzzz"');
+  });
+
+  it('asks for a term when find gets none', async () => {
+    expect(flatten(await runInput('find', deps()))).toContain(
+      'Give it something to look for',
+    );
+  });
+
+  it('aliases grep to find', async () => {
+    expect(flatten(await runInput('grep python', deps()))).toContain(
+      'StringArt',
+    );
   });
 
   it('prints every skill', async () => {

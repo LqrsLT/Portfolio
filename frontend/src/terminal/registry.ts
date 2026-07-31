@@ -1,4 +1,12 @@
+import type { Project } from '../api/types';
 import { yearRange } from '../windows/years';
+import {
+  byLanguage,
+  languageFlag,
+  matchCv,
+  matchProjects,
+  matchSkills,
+} from './search';
 import {
   blank,
   cmd,
@@ -52,17 +60,49 @@ const about: Command = {
   },
 };
 
+// One row per project, titles clickable, columns lined up on the widest title.
+function projectRows(found: Project[]): Line[] {
+  const width = Math.max(...found.map((p) => p.title.length));
+  return found.map((p) =>
+    line(
+      text('  '),
+      cmd(`open ${p.slug}`, p.title),
+      text(`${' '.repeat(width - p.title.length + 2)}${p.languages.join(', ')}`),
+    ),
+  );
+}
+
 const projects: Command = {
   name: 'projects',
-  summary: 'what Lars has built',
-  run: async ({ api, signal }) => {
+  summary: 'what Lars has built, --lang filters',
+  run: async ({ api, args, signal }) => {
     const data = await api.fetchProjects(signal);
     if (data.length === 0) {
       return { lines: [line(text('No projects to show yet.'))] };
     }
+
+    const language = languageFlag(args);
+    if (language !== null) {
+      const found = byLanguage(data, language);
+      if (found.length === 0) {
+        return {
+          lines: [
+            line(
+              text(`Nothing written in "${language}". Try `),
+              cmd('skills'),
+              text(' for the full list.'),
+            ),
+          ],
+        };
+      }
+      return {
+        lines: [line(text(`projects in ${language}`)), blank(), ...projectRows(found)],
+      };
+    }
+
     return {
       lines: [
-        line(text('click a project to open it')),
+        line(text('click a project to open it, or filter with '), cmd('projects --lang c++')),
         blank(),
         ...data.map((p) =>
           line(
@@ -73,6 +113,60 @@ const projects: Command = {
         ),
       ],
     };
+  },
+};
+
+const find: Command = {
+  name: 'find',
+  summary: 'search the projects, skills and cv',
+  run: async ({ api, args, signal }) => {
+    const term = args.join(' ').trim();
+    if (!term) {
+      return {
+        lines: [
+          line(text('Give it something to look for, like '), cmd('find esp32'), text('.')),
+        ],
+      };
+    }
+
+    const [allProjects, allSkills, cvData] = await Promise.all([
+      api.fetchProjects(signal),
+      api.fetchSkills(signal),
+      api.fetchCv(signal),
+    ]);
+
+    const foundProjects = matchProjects(allProjects, term);
+    const foundSkills = matchSkills(allSkills, term);
+    const foundCv = matchCv(cvData, term);
+
+    const lines: Line[] = [];
+    if (foundProjects.length > 0) {
+      lines.push(line(text('projects')), ...projectRows(foundProjects));
+    }
+    if (foundSkills.length > 0) {
+      if (lines.length > 0) {
+        lines.push(blank());
+      }
+      lines.push(line(text('skills')), ...listSkills(foundSkills.map((s) => s.name)).map(
+        (l) => line(text('  '), ...l.segments),
+      ));
+    }
+    if (foundCv.length > 0) {
+      if (lines.length > 0) {
+        lines.push(blank());
+      }
+      lines.push(line(text('cv')), ...foundCv.map((hit) => line(text(`  ${hit}`))));
+    }
+
+    if (lines.length === 0) {
+      return {
+        lines: [
+          line(text(`Nothing here matches "${term}".`)),
+          line(text('Try '), cmd('skills'), text(' or '), cmd('projects'), text('.')),
+        ],
+      };
+    }
+    return { lines };
   },
 };
 
@@ -165,6 +259,13 @@ const ls: Command = {
   run: (ctx: CommandContext) => projects.run(ctx),
 };
 
+const grep: Command = {
+  name: 'grep',
+  summary: 'search everything',
+  hidden: true,
+  run: (ctx: CommandContext) => find.run(ctx),
+};
+
 const cat: Command = {
   name: 'cat',
   summary: 'print about or cv',
@@ -209,6 +310,7 @@ export const COMMANDS: Record<string, Command> = {
   help,
   about,
   projects,
+  find,
   skills,
   cv,
   contact,
@@ -216,6 +318,7 @@ export const COMMANDS: Record<string, Command> = {
   clear,
   open,
   ls,
+  grep,
   cat,
   neofetch,
 };
@@ -225,6 +328,7 @@ const ORDER: readonly string[] = [
   'help',
   'about',
   'projects',
+  'find',
   'skills',
   'cv',
   'contact',
