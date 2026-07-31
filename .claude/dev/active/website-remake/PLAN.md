@@ -115,6 +115,11 @@ part of the desk rather than an optional panel.
 - The bar's terminal icon focuses the terminal instead of toggling it, and lights
   up while the terminal holds focus.
 - Mobile keeps the collapsible at the bottom of the stack, but it starts open.
+- It also skips the `wm-window-in` reveal (`steady` on `Window`): a window that was
+  never opened should not draw itself in behind the tiles on every page load.
+- `Window` is `bg-bg` instead of `bg-transparent`. Tiles look the same against the
+  page, but the floating terminal now hides what it covers rather than letting the
+  tile underneath bleed through.
 
 ## Release carry-ins (from phase 4)
 
