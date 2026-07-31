@@ -10,6 +10,7 @@
 namespace QUERIES
 {
     std::expected<nlohmann::json, DB_ERRORS> about();
+    std::expected<nlohmann::json, DB_ERRORS> skills();
     std::expected<nlohmann::json, DB_ERRORS> projects();
-    std::expected<nlohmann::json, DB_ERRORS> resume();
+    std::expected<nlohmann::json, DB_ERRORS> cv();
 }  // namespace QUERIES

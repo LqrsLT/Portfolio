@@ -50,9 +50,11 @@ int main()
 
     CROW_ROUTE(app, "/api/about")([]() { return to_response(QUERIES::about()); });
 
+    CROW_ROUTE(app, "/api/skills")([]() { return to_response(QUERIES::skills()); });
+
     CROW_ROUTE(app, "/api/projects")([]() { return to_response(QUERIES::projects()); });
 
-    CROW_ROUTE(app, "/api/resume")([]() { return to_response(QUERIES::resume()); });
+    CROW_ROUTE(app, "/api/cv")([]() { return to_response(QUERIES::cv()); });
 
     app.port(PORT).multithreaded().run();
 }

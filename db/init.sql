@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS skills (
 -- Projects shown on home (boxes) and project page
 CREATE TABLE IF NOT EXISTS projects (
     id                  SERIAL PRIMARY KEY,
+    slug                VARCHAR(100) NOT NULL UNIQUE,
     start_year          INT,
     end_year            INT,
     title               VARCHAR(255) NOT NULL,
@@ -118,28 +119,28 @@ INSERT INTO skills (name, sort_order) VALUES
 ('NoSQL', 10), ('Bash/Shell', 11);
 
 -- Projects
-INSERT INTO projects (id, start_year, end_year, title, explain_text, short_description, long_description, image_path, alt_image, sort_order) VALUES
-(0, 2025, 2026, 'Digitect',
+INSERT INTO projects (id, slug, start_year, end_year, title, explain_text, short_description, long_description, image_path, alt_image, sort_order) VALUES
+(0, 'digitect', 2025, 2026, 'Digitect',
  'Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta aspernatur voluptatem ipsa debitis vitae consequatur exercitationem quam. Iure veniam dolorum distinctio consectetur.',
  'Working at digitect Working at digitect Working at digitect  Working at digitect  Working at digitect',
  'Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta nulla cum ullam, voluptatibus cumque et nobis, quia quis rem accusantium quidem neque ex rerum quam ipsa illum provident fugiat quo?',
  '', 'test', 0),
-(1, 2025, 2026, 'Project Alpha',
+(1, 'project-alpha', 2025, 2026, 'Project Alpha',
  'Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta aspernatur voluptatem ipsa debitis vitae consequatur exercitationem quam. Iure veniam dolorum distinctio consectetur.',
  'Working at digitect',
  'Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta nulla cum ullam, voluptatibus cumque et nobis, quia quis rem accusantium quidem neque ex rerum quam ipsa illum provident fugiat quo?',
  '', 'test', 1),
-(2, 2025, 2026, 'Project Beta',
+(2, 'project-beta', 2025, 2026, 'Project Beta',
  'Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta aspernatur voluptatem ipsa debitis vitae consequatur exercitationem quam. Iure veniam dolorum distinctio consectetur.',
  'Working at digitect',
  'Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta nulla cum ullam, voluptatibus cumque et nobis, quia quis rem accusantium quidem neque ex rerum quam ipsa illum provident fugiat quo?',
  '', 'test', 2),
-(3, 2025, 2026, 'Project Gamma',
+(3, 'project-gamma', 2025, 2026, 'Project Gamma',
  'Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta aspernatur voluptatem ipsa debitis vitae consequatur exercitationem quam. Iure veniam dolorum distinctio consectetur.',
  'Working at digitect',
  'Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta nulla cum ullam, voluptatibus cumque et nobis, quia quis rem accusantium quidem neque ex rerum quam ipsa illum provident fugiat quo?',
  '', 'test', 3),
-(4, 2025, 2026, 'Project Delta',
+(4, 'project-delta', 2025, 2026, 'Project Delta',
  'Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta aspernatur voluptatem ipsa debitis vitae consequatur exercitationem quam. Iure veniam dolorum distinctio consectetur.',
  'Working at digitect',
  'Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta nulla cum ullam, voluptatibus cumque et nobis, quia quis rem accusantium quidem neque ex rerum quam ipsa illum provident fugiat quo?',
