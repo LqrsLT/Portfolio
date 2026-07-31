@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { SquareArrowOutUpRight, X } from 'lucide-react';
 import { forwardRef, type ReactNode } from 'react';
 import type { WindowId } from '../../wm/types';
 import './Window.css';
@@ -18,13 +18,14 @@ interface WindowProps {
   onFocus: (id: WindowId) => void;
   onClose?: () => void;
   dragHandle?: DragHandle;
+  onPopOut?: () => void;
   children: ReactNode;
 }
 
 // The ref reaches the section so the desktop can move real focus when it opens or
 // closes a window itself.
 const Window = forwardRef<HTMLElement, WindowProps>(function Window(
-  { id, title, focused, onFocus, onClose, dragHandle, children },
+  { id, title, focused, onFocus, onClose, dragHandle, onPopOut, children },
   ref,
 ) {
   return (
@@ -41,20 +42,38 @@ const Window = forwardRef<HTMLElement, WindowProps>(function Window(
       <header
         {...dragHandle}
         className={`flex items-center justify-between border-b border-inherit px-3 py-1 font-mono text-xs lowercase tracking-wide ${
-          dragHandle ? 'cursor-grab touch-none select-none active:cursor-grabbing' : ''
+          dragHandle
+            ? 'cursor-grab touch-none select-none active:cursor-grabbing'
+            : ''
         }`}
       >
         <span>{title}</span>
-        {onClose && (
-          <button
-            type="button"
-            aria-label={`close ${title}`}
-            onClick={onClose}
-            className="px-1 hover:text-accent focus-visible:text-accent"
-          >
-            <X size={16} strokeWidth={1.5} aria-hidden="true" />
-          </button>
-        )}
+        <span className="flex items-center">
+          {onPopOut && (
+            <button
+              type="button"
+              aria-label={`open ${title} in a second window`}
+              onClick={onPopOut}
+              className="px-1 hover:text-accent focus-visible:text-accent"
+            >
+              <SquareArrowOutUpRight
+                size={16}
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+            </button>
+          )}
+          {onClose && (
+            <button
+              type="button"
+              aria-label={`close ${title}`}
+              onClick={onClose}
+              className="px-1 hover:text-accent focus-visible:text-accent"
+            >
+              <X size={16} strokeWidth={1.5} aria-hidden="true" />
+            </button>
+          )}
+        </span>
       </header>
       <div className="min-h-0 flex-1 overflow-auto p-4">{children}</div>
     </section>

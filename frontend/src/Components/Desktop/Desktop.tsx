@@ -14,6 +14,7 @@ import { visibleTiles } from '../../state/wmReducer';
 import type { CommandActions } from '../../terminal/types';
 import { clampToContainer, dragTo, type DragOrigin } from '../../wm/drag';
 import { readHashSlug, writeHashSlug } from '../../wm/hash';
+import { popOut, readPopMode } from '../../wm/world/popout';
 import {
   computeLayout,
   terminalDefaultPos,
@@ -72,6 +73,8 @@ function Workspace1() {
   );
 
   const closeTerminal = () => dispatch({ type: 'CLOSE_TERMINAL' });
+  const [popBlocked, setPopBlocked] = useState(false);
+  const onPopOutTerminal = () => setPopBlocked(!popOut('terminal').ok);
   const termSize = size ? terminalSize(size) : null;
   // a window dragged to the far edge has to come back when the desktop shrinks
   const termPos =
@@ -261,6 +264,7 @@ function Workspace1() {
                 onFocus={onFocus}
                 onClose={closeTerminal}
                 dragHandle={dragHandle}
+                onPopOut={onPopOutTerminal}
               >
                 {/* the wm focusing the terminal means the caret belongs there */}
                 <Terminal
@@ -269,6 +273,15 @@ function Workspace1() {
                   focusInput={state.focused === 'terminal'}
                 />
               </Window>
+              {popBlocked && (
+                <p
+                  role="status"
+                  className="mt-1 font-mono text-xs text-stroke/70"
+                >
+                  the browser blocked the second window. allow popups for this
+                  site, then try again.
+                </p>
+              )}
             </div>
           )}
         </div>
@@ -324,7 +337,29 @@ function DesktopInner() {
   );
 }
 
+// A popped-out window is a whole page: no bar, no grid, and it fetches its own
+// data, so closing the window it came from cannot empty it.
+function PopMode({ id }: { id: WindowId }) {
+  const actions: CommandActions = useMemo(
+    () => ({ openProject: () => {}, setWorkspace: () => {} }),
+    [],
+  );
+
+  return (
+    <main className="h-dvh p-4">
+      <Window id={id} title={WINDOWS[id].title} focused onFocus={() => {}}>
+        {id === 'terminal' ? <Terminal actions={actions} focusInput /> : null}
+      </Window>
+    </main>
+  );
+}
+
 export default function Desktop() {
+  const popped = readPopMode();
+  if (popped) {
+    return <PopMode id={popped} />;
+  }
+
   return (
     <WmProvider>
       <DesktopInner />
