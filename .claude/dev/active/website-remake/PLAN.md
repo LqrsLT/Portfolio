@@ -99,7 +99,8 @@ clang-format) landed on `main` on 2026-07-21; build happens on `development` +
 - `map` now switches to a real workspace 2.
 - The terminal is not in the phase 1 layout templates, so the tiles do not make
   room for it. That is the intended Hyprland floating behaviour, but it means the
-  terminal can cover the cv tile until it is dragged out of the way. Still true.
+  terminal can cover a tile until it is dragged out of the way. Fixed 2026-07-31,
+  see below.
 
 ## The terminal is permanent - 2026-07-31
 
@@ -120,6 +121,13 @@ part of the desk rather than an optional panel.
 - `Window` is `bg-bg` instead of `bg-transparent`. Tiles look the same against the
   page, but the floating terminal now hides what it covers rather than letting the
   tile underneath bleed through.
+- The layout templates reserve its room. Both templates gained a `terminal` slot at
+  the bottom of the left column (0.7 to 1.0 of the height), and about and skills
+  shrank to pay for it, which is what the `DESIGN.md` sketch drew in the first
+  place. `terminalSlot()` replaces `terminalSize()` and `terminalDefaultPos()`; the
+  lower-left fallback with the 520x280 cap only runs for tile sets with no
+  template. Still floating, still draggable, but it no longer starts on top of
+  skills. A test asserts the slot overlaps no tile rect.
 
 ## Release carry-ins (from phase 4)
 

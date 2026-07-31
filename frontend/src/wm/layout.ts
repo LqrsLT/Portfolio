@@ -1,5 +1,5 @@
 import { clampToContainer } from './drag';
-import type { Point, Rect, Size, WindowId } from './types';
+import type { Rect, Size, WindowId } from './types';
 
 export const GRID_GAP = 16;
 
@@ -20,12 +20,15 @@ interface Template {
   slots: Partial<Record<WindowId, Frac>>;
 }
 
+// The terminal floats, but it still gets a slot: the tiles give up the bottom of
+// the left column so it lands on empty desk instead of covering skills.
 const TEMPLATES: readonly Template[] = [
   {
     tiles: BASE_TILES,
     slots: {
-      about: { x: 0, y: 0, w: 0.5, h: 0.6 },
-      skills: { x: 0, y: 0.6, w: 0.5, h: 0.4 },
+      about: { x: 0, y: 0, w: 0.5, h: 0.42 },
+      skills: { x: 0, y: 0.42, w: 0.5, h: 0.28 },
+      terminal: { x: 0, y: 0.7, w: 0.5, h: 0.3 },
       projects: { x: 0.5, y: 0, w: 0.5, h: 0.55 },
       cv: { x: 0.5, y: 0.55, w: 0.5, h: 0.45 },
     },
@@ -33,8 +36,9 @@ const TEMPLATES: readonly Template[] = [
   {
     tiles: ['about', 'projects', 'skills', 'cv', 'detail'],
     slots: {
-      about: { x: 0, y: 0, w: 0.28, h: 0.55 },
-      skills: { x: 0, y: 0.55, w: 0.28, h: 0.45 },
+      about: { x: 0, y: 0, w: 0.28, h: 0.4 },
+      skills: { x: 0, y: 0.4, w: 0.28, h: 0.3 },
+      terminal: { x: 0, y: 0.7, w: 0.28, h: 0.3 },
       projects: { x: 0.28, y: 0, w: 0.34, h: 1 },
       detail: { x: 0.62, y: 0, w: 0.38, h: 0.6 },
       cv: { x: 0.62, y: 0.6, w: 0.38, h: 0.4 },
@@ -56,23 +60,31 @@ function toRect(frac: Frac, container: Size): Rect {
   };
 }
 
-// The floating layer is not tiled, so it only needs a size that fits and a place
-// to sit before the visitor drags it somewhere else.
-export function terminalSize(container: Size): Size {
+function fallbackSize(container: Size): Size {
   return {
     w: Math.min(TERMINAL_MAX_W, container.w - GRID_GAP * 2),
     h: Math.min(TERMINAL_MAX_H, container.h - GRID_GAP * 2),
   };
 }
 
-export function terminalDefaultPos(container: Size): Point {
-  const size = terminalSize(container);
-  // lower left, like the design sketch
-  return clampToContainer(
+// Where the terminal sits and how big it is until the visitor drags it. A known
+// tile set reserves the room, anything else falls back to the lower left corner.
+export function terminalSlot(
+  tiled: readonly WindowId[],
+  container: Size,
+): Rect {
+  const frac = TEMPLATES.find((t) => sameSet(t.tiles, tiled))?.slots.terminal;
+  if (frac) {
+    return toRect(frac, container);
+  }
+
+  const size = fallbackSize(container);
+  const pos = clampToContainer(
     { x: GRID_GAP, y: container.h - size.h - GRID_GAP },
     size,
     container,
   );
+  return { ...pos, ...size };
 }
 
 export function computeLayout(tiled: readonly WindowId[], container: Size): Map<WindowId, Rect> {

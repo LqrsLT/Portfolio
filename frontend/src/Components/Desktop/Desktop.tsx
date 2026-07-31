@@ -22,11 +22,7 @@ import { clampToContainer, dragTo, type DragOrigin } from '../../wm/drag';
 import { readHashSlug, writeHashSlug } from '../../wm/hash';
 import { popOut, readPopMode } from '../../wm/world/popout';
 import { spatialLinesAllowed } from '../../wm/world/tiers';
-import {
-  computeLayout,
-  terminalDefaultPos,
-  terminalSize,
-} from '../../wm/layout';
+import { computeLayout, terminalSlot } from '../../wm/layout';
 import { WINDOWS, type WindowId } from '../../wm/types';
 
 function windowContent(
@@ -79,13 +75,14 @@ function Workspace1() {
 
   const [popBlocked, setPopBlocked] = useState(false);
   const onPopOutTerminal = () => setPopBlocked(!popOut('terminal').ok);
-  const termSize = size ? terminalSize(size) : null;
+  const slot = size ? terminalSlot(tiles, size) : null;
+  const termSize = slot ? { w: slot.w, h: slot.h } : null;
   // a window dragged to the far edge has to come back when the desktop shrinks
   const termPos =
-    size && termSize
+    size && slot && termSize
       ? state.terminalPos
         ? clampToContainer(state.terminalPos, termSize, size)
-        : terminalDefaultPos(size)
+        : { x: slot.x, y: slot.y }
       : null;
   const dragOrigin = useRef<DragOrigin | null>(null);
 
