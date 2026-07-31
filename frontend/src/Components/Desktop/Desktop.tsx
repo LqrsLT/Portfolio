@@ -22,6 +22,8 @@ import {
 import FlyingCard from '../Window/FlyingCard';
 import CaughtCard from '../Window/CaughtCard';
 import DropTargets from './DropTargets';
+import Hint from '../Hint/Hint';
+import { markHintSeen } from '../../state/hints';
 import { WmProvider } from '../../state/WmProvider';
 import { useWm } from '../../state/wmContext';
 import {
@@ -39,7 +41,7 @@ import {
   type DragOrigin,
   type ResizeOrigin,
 } from '../../wm/drag';
-import { dropAt, seams as seamsOf } from '../../wm/grid';
+import { dropAt, MAX_PROJECTS, seams as seamsOf } from '../../wm/grid';
 import { readHashSlug, writeHashSlug } from '../../wm/hash';
 import { popOut, readPopMode } from '../../wm/world/popout';
 import { spatialLinesAllowed } from '../../wm/world/tiers';
@@ -90,6 +92,7 @@ function windowContent(
           onOpen={onOpen}
           onPopOut={onPopOutProject}
           dragHandlers={dragHandlers}
+          hint={<Hint id="throw" when={!!dragHandlers} />}
         />
       );
     case 'skills':
@@ -142,13 +145,19 @@ function Workspace1({ world }: { world: World }) {
 
   const sendThrow = useCallback(
     ({ targetId, ...request }: ThrowRequest) =>
-      world.throwProject({
-        ...request,
-        target: targetId
-          ? (world.peers.find((p) => p.id === targetId) ?? null)
-          : undefined,
-        instant: reducedMotion,
-      }),
+      {
+        const thrown = world.throwProject({
+          ...request,
+          target: targetId
+            ? (world.peers.find((p) => p.id === targetId) ?? null)
+            : undefined,
+          instant: reducedMotion,
+        });
+        if (thrown) {
+          markHintSeen('throw');
+        }
+        return thrown;
+      },
     [world, reducedMotion],
   );
   const gesture = useThrowGesture(
@@ -342,7 +351,7 @@ function Workspace1({ world }: { world: World }) {
         }
       },
       isDesktop ? (slug) => onPopOutWindow(detailId(slug)) : undefined,
-      gesture.handlersFor,
+      isDesktop && world.peers.length > 0 ? gesture.handlersFor : undefined,
     );
 
   // A project in its own browser window is not in the grid, so it gives its slot
@@ -514,6 +523,9 @@ function Workspace2({ world }: { world: World }) {
               open the map in a second browser window and drag them side by
               side. both stay in sync: pick a node in one and the other follows.
             </p>
+            <div className="mb-3">
+              <Hint id="map-across" when={world.peers.length > 0} />
+            </div>
             <button
               type="button"
               onClick={onPopOutMap}
@@ -577,9 +589,11 @@ function DesktopInner() {
 
   // picking a project anywhere, including in the popped-out map, opens its tile
   useEffect(() => {
-    if (world.selection?.kind === 'project') {
-      dispatch({ type: 'OPEN_DETAIL', slug: world.selection.id });
+    if (world.selection?.kind !== 'project') {
+      return;
     }
+    dispatch({ type: 'OPEN_DETAIL', slug: world.selection.id });
+    markHintSeen('map-across');
   }, [world.selection, dispatch]);
 
   // a project thrown at this window lands as a tile in the grid
@@ -641,6 +655,7 @@ function PopMode({ id }: { id: WindowId }) {
   // so two windows side by side can build up different piles of work.
   const opened = detailSlugOf(id);
   const [held, setHeld] = useState<string[]>(opened ? [opened] : []);
+  const [focused, setFocused] = useState<string | null>(opened);
   const identity = held.length ? detailId(held[0]) : id;
   const world = useWorld('pop', identity, held.length);
   const reducedMotion = usePrefersReducedMotion();
@@ -652,11 +667,15 @@ function PopMode({ id }: { id: WindowId }) {
       return;
     }
     const land = setTimeout(() => {
-      // a project already on the shelf moves to the front rather than doubling up
-      setHeld((previous) => [
-        toss.slug,
-        ...previous.filter((slug) => slug !== toss.slug),
-      ]);
+      // Shelf order never changes for a project already on it: moving its dom node
+      // would start the border animation over. A full shelf drops its oldest, the
+      // same way the grid makes room.
+      setHeld((previous) =>
+        previous.includes(toss.slug)
+          ? previous
+          : [...previous, toss.slug].slice(-MAX_PROJECTS),
+      );
+      setFocused(toss.slug);
       world.clearCaught();
     }, toss.flightMs);
     return () => clearTimeout(land);
@@ -667,20 +686,24 @@ function PopMode({ id }: { id: WindowId }) {
     [],
   );
 
-  const drop = (slug: string) =>
+  const drop = (slug: string) => {
     setHeld((previous) => previous.filter((s) => s !== slug));
+    setFocused((current) => (current === slug ? null : current));
+  };
 
   return (
-    <main className="flex h-dvh flex-col gap-4 overflow-auto p-4">
+    <main className="flex h-dvh flex-col gap-4 p-4">
       {catchable ? (
         <>
+          <Hint id="shelf" when={world.supported} />
+          {/* the shelf shares the height of the screen, it never scrolls */}
           {held.map((slug) => (
-            <div key={slug} className="min-h-64 shrink-0">
+            <div key={slug} className="min-h-0 flex-1">
               <Window
                 id={detailId(slug)}
                 title={slug}
-                focused={slug === held[0]}
-                onFocus={() => setHeld((p) => [slug, ...p.filter((s) => s !== slug)])}
+                focused={slug === focused}
+                onFocus={() => setFocused(slug)}
                 onClose={() => drop(slug)}
               >
                 <ProjectDetail slug={slug} />
@@ -701,7 +724,15 @@ function PopMode({ id }: { id: WindowId }) {
           onFocus={() => {}}
         >
           {id === 'map' ? (
-            <MapWindow selection={world.selection} onSelect={world.select} />
+            <div className="flex h-full min-h-0 flex-col gap-3">
+              <Hint id="map-across" when={world.peers.length > 0} />
+              <div className="min-h-0 flex-1">
+                <MapWindow
+                  selection={world.selection}
+                  onSelect={world.select}
+                />
+              </div>
+            </div>
           ) : (
             <Terminal actions={actions} focusInput />
           )}
