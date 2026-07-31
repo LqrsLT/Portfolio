@@ -11,12 +11,13 @@
 ## Global Constraints
 
 - Working dir for all npm commands: `frontend/`. All paths below are repo-relative.
-- No runtime dependencies added, ever. Approved dev deps only: `typescript`, `typescript-eslint`, `@types/react`, `@types/react-dom`, `vitest`.
+- Runtime dependencies: only `lucide-react` (icons, user-approved 2026-07-21). Approved dev deps: `typescript`, `typescript-eslint`, `@types/react`, `@types/react-dom`, `vitest`. Nothing else.
 - Frontend rules F1–F8 apply (`.claude/rules/frontend.md`): Tailwind-first, component CSS only for keyframes with justification, semantic elements, AA contrast, `prefers-reduced-motion` gating, mobile-first.
 - Error rules E7–E9 apply (no fetches this phase, but effects clean up).
 - Comments per R11: short, plain, no rule codes, no em dashes.
 - Git per `.claude/rules/git.md`: branch `feat/wm-shell` off `development`; one-line conventional commits, no scope parens, no emoji, no attribution; NEVER push.
 - Dark-first: near-black bg, white monoline chrome, single accent (decided Task 10).
+- ASCII only in source and UI string literals: no unicode symbol characters, no en/em dashes (write `2022-24`, not an en dash). Icons come from `lucide-react` (size 16, `strokeWidth={1.5}`); hand-drawn inline SVG only where lucide has no fitting icon (current lucide ships no brand icons, so the GitHub mark in Bar.tsx is the one hand-drawn exception). Never unicode glyphs as icons.
 - Legacy pages stay on disk this phase, unrendered; they are deleted in phase 2.
 - Every task ends with `npm run lint`, `npm run typecheck`, `npm run test -- --run`, `npm run build` green unless the step says otherwise.
 
@@ -542,6 +543,7 @@ export default function Window(props: WindowProps): JSX element;
 - [ ] **Step 1: Implement `frontend/src/Components/Window/Window.tsx`**
 
 ```tsx
+import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { WindowId } from '../../wm/types';
 import './Window.css';
@@ -575,7 +577,7 @@ export default function Window({ id, title, focused, onFocus, onClose, children 
             onClick={onClose}
             className="px-1 hover:text-accent focus-visible:text-accent"
           >
-            ✕
+            <X size={14} strokeWidth={1.5} aria-hidden="true" />
           </button>
         )}
       </header>
@@ -676,6 +678,7 @@ export function formatClock(date: Date): string {
 Icons are small inline SVGs, monoline like the chrome. The mail link uses the public contact address, the GitHub link the public profile.
 
 ```tsx
+import { Mail } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { WorkspaceId } from '../../wm/types';
 import { formatClock } from './clock';
@@ -720,12 +723,10 @@ export default function Bar({ workspace, onWorkspace }: BarProps) {
       </div>
       <div className="flex items-center gap-4">
         <a href="mailto:lato@digitect.io" aria-label="email" className="hover:text-accent focus-visible:text-accent">
-          <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
-            <rect x="1.5" y="3.5" width="13" height="9" />
-            <path d="M1.5 4.5 8 9.5l6.5-5" />
-          </svg>
+          <Mail size={16} strokeWidth={1.5} aria-hidden="true" />
         </a>
         <a href="https://github.com/LarsLT" aria-label="github" className="hover:text-accent focus-visible:text-accent">
+          {/* lucide dropped brand icons, the github mark stays hand drawn */}
           <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
             <path d="M8 1.5a6.5 6.5 0 0 0-2 12.7c.3 0 .4-.1.4-.3v-1.2c-1.8.4-2.2-.8-2.2-.8-.3-.8-.7-1-.7-1-.6-.4 0-.4 0-.4.7 0 1 .7 1 .7.6 1 1.6.7 2 .5 0-.4.2-.7.4-.9-1.4-.2-2.9-.7-2.9-3.2 0-.7.2-1.3.6-1.7 0-.2-.3-.9.1-1.8 0 0 .5-.2 1.8.7a6 6 0 0 1 3.2 0c1.2-.9 1.8-.7 1.8-.7.4.9.1 1.6.1 1.8.4.4.6 1 .6 1.7 0 2.5-1.5 3-2.9 3.2.2.2.4.6.4 1.2v1.9c0 .2.1.3.4.3A6.5 6.5 0 0 0 8 1.5Z" />
           </svg>
@@ -807,6 +808,7 @@ export default function About() {
 `frontend/src/windows/Projects.tsx`:
 
 ```tsx
+import { ChevronRight } from 'lucide-react';
 import { PLACEHOLDER_PROJECTS } from './placeholder';
 
 export default function Projects({ onOpen }: { onOpen: (slug: string) => void }) {
@@ -819,7 +821,10 @@ export default function Projects({ onOpen }: { onOpen: (slug: string) => void })
             onClick={() => onOpen(p.slug)}
             className="w-full border border-stroke/30 px-3 py-2 text-left transition-colors hover:border-accent focus-visible:border-accent motion-reduce:transition-none"
           >
-            <span className="font-mono text-sm">▸ {p.name}</span>
+            <span className="flex items-center gap-2 font-mono text-sm">
+              <ChevronRight size={14} strokeWidth={1.5} aria-hidden="true" />
+              {p.name}
+            </span>
           </button>
         </li>
       ))}
@@ -868,18 +873,21 @@ export default function Skills() {
 `frontend/src/windows/Cv.tsx`:
 
 ```tsx
+import { Download } from 'lucide-react';
+
 export default function Cv() {
   return (
     <div className="flex h-full flex-col gap-3">
       <ol className="flex flex-col gap-2 text-sm">
-        <li className="flex gap-3"><span className="font-mono text-stroke/60">2024–</span> Placeholder role, replaced by the API in phase 2.</li>
-        <li className="flex gap-3"><span className="font-mono text-stroke/60">2022–24</span> Placeholder study entry.</li>
+        <li className="flex gap-3"><span className="font-mono text-stroke/60">2024-</span> Placeholder role, replaced by the API in phase 2.</li>
+        <li className="flex gap-3"><span className="font-mono text-stroke/60">2022-24</span> Placeholder study entry.</li>
       </ol>
       <a
         href="/cv.pdf"
         className="mt-auto inline-block w-fit border border-stroke/40 px-3 py-2 font-mono text-xs transition-colors hover:border-accent focus-visible:border-accent motion-reduce:transition-none"
       >
-        ⤓ download PDF
+        <Download size={14} strokeWidth={1.5} aria-hidden="true" />
+        download PDF
       </a>
     </div>
   );
@@ -1017,7 +1025,7 @@ function Workspace1() {
       {/* mobile: stacked cards, desktop: absolute rects from the layout core */}
       <div className="flex flex-col gap-4 p-4 md:hidden">
         {tiles.map((id) => (
-          <div key={id} className="min-h-48">
+          <div key={id}>
             <Window
               id={id}
               title={WINDOWS[id].title}
@@ -1061,7 +1069,7 @@ function Workspace2() {
   return (
     <section aria-label="map" className="flex flex-1 items-center justify-center p-8">
       <p className="max-w-prose border border-stroke/30 p-6 font-mono text-sm text-stroke/70">
-        workspace 2 · the map lands in phase 4
+        workspace 2 - the map lands in phase 4
       </p>
     </section>
   );
@@ -1125,19 +1133,29 @@ git commit -m "feat: mount desktop shell with tiled grid and mobile stacking"
 
 ---
 
-### Task 8: Keyboard flow + hash focus polish
+### Task 8: Keyboard flow + mobile detail adjacency
 
 **Files:**
-- Modify: `frontend/src/Components/Desktop/Desktop.tsx` (Workspace1)
+- Modify: `frontend/src/Components/Desktop/Desktop.tsx` (Workspace1), `frontend/src/state/wmReducer.ts` (visibleTiles)
 - Test: extend `frontend/src/state/wmReducer.test.ts`
 
 **Interfaces:**
 - Consumes: Task 3 reducer, Task 7 Desktop.
-- Produces: `Escape` closes the detail tile from anywhere inside it; DOM order = about, projects, skills, cv, detail so Tab order is logical.
+- Produces: `Escape` closes the detail tile from anywhere inside it; `visibleTiles` returns detail directly after projects (mobile stack adjacency, user-reported); opened detail scrolls into view on mobile.
 
-- [ ] **Step 1: Extend reducer test with the escape-path invariant**
+- [ ] **Step 1: Update the visible-tiles test for mobile adjacency (RED first)**
 
-Add to `frontend/src/state/wmReducer.test.ts`:
+User-reported on a phone: the detail card opened at the bottom of the stack, far from the projects list that opened it. Detail must sit directly after projects. In `frontend/src/state/wmReducer.test.ts`, change the derives-visible-tiles expectation to:
+
+```ts
+  it('derives visible tiles with detail directly after projects', () => {
+    expect(visibleTiles(initialWmState)).toEqual(['about', 'projects', 'skills', 'cv']);
+    const s = wmReducer(initialWmState, { type: 'OPEN_DETAIL', slug: 'esread' });
+    expect(visibleTiles(s)).toEqual(['about', 'projects', 'detail', 'skills', 'cv']);
+  });
+```
+
+Also add the escape-path invariant:
 
 ```ts
   it('close is a no-op when no detail is open', () => {
@@ -1146,7 +1164,51 @@ Add to `frontend/src/state/wmReducer.test.ts`:
   });
 ```
 
-Run: `npm run test -- --run` — this documents current behavior and must PASS already (close always lands focus on projects). If it fails, the reducer drifted from Task 3; fix the reducer, not the test.
+Run: `npm run test -- --run` — the adjacency test FAILS (current order has detail last); the escape test passes already.
+
+- [ ] **Step 1b: Make it green in `frontend/src/state/wmReducer.ts`**
+
+```ts
+export function visibleTiles(state: WmState): readonly WindowId[] {
+  return state.detailSlug ? ['about', 'projects', 'detail', 'skills', 'cv'] : BASE_TILES;
+}
+```
+
+Desktop templates match by set, order-insensitive, so the grid is unaffected; only the mobile DOM/stack order changes. Run: `npm run test -- --run` — all PASS.
+
+- [ ] **Step 1c: Scroll the opened detail into view on mobile**
+
+In `Workspace1` (Desktop.tsx), add a ref and effect:
+
+```tsx
+  const detailCardRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (state.detailSlug && detailCardRef.current) {
+      const instant = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      detailCardRef.current.scrollIntoView({ behavior: instant ? 'auto' : 'smooth', block: 'nearest' });
+    }
+  }, [state.detailSlug]);
+```
+
+Attach `ref={id === 'detail' ? detailCardRef : undefined}` on the mobile card wrapper div. Add `useEffect, useRef` to the react import.
+
+- [ ] **Step 1d: Render only one breakpoint branch (review finding)**
+
+Task 7's review flagged that both branches stay mounted (`md:hidden` / `hidden md:block` are CSS-only), so every window mounts twice; in phase 2 that doubles API fetches. Replace the CSS-only split with a `matchMedia` conditional render. Add to `Workspace1`:
+
+```tsx
+  const [isDesktop, setIsDesktop] = useState(() => window.matchMedia('(min-width: 768px)').matches);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+```
+
+Then render `{!isDesktop && (mobile branch)}` and `{isDesktop && (desktop branch)}` instead of the `md:hidden`/`hidden md:block` wrappers (drop those classes; keep the inner markup identical). `useState` joins the react import. The scrollIntoView effect from Step 1c now only ever sees the mobile branch mounted.
 
 - [ ] **Step 2: Add Escape handling in `Workspace1`**
 
@@ -1164,14 +1226,14 @@ and spread `onKeyDown={onKeyDown}` on the outer `div` (both branches keep workin
 
 - [ ] **Step 3: Manual check**
 
-`npm run dev`: open a project, press Escape inside the detail window, it closes and projects regains the accent border. Tab walks bar → about → projects → skills → cv in order.
+`npm run dev`: open a project, press Escape inside the detail window, it closes and projects regains the accent border. Tab walks bar → about → projects → skills → cv in order. In a narrow viewport (devtools mobile emulation), tapping a project scrolls the detail card, sitting directly under projects, into view.
 
 - [ ] **Step 4: Full verification + commit**
 
 ```bash
 npm run lint && npm run typecheck && npm run test -- --run && npm run build
 git add frontend/src
-git commit -m "feat: add escape to close detail and logical tab order"
+git commit -m "feat: add escape close and mobile detail adjacency"
 ```
 
 ---

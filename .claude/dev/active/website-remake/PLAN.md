@@ -19,7 +19,7 @@ clang-format) landed on `main` on 2026-07-21; build happens on `development` +
 
 - [x] Decide visual direction — window-manager concept, riced dark + monoline
 - [x] Decide page structure and content model — see `DESIGN.md`
-- [ ] Phase 1 `feat/wm-shell` — WM core, chrome, bar, mobile stacking, visual pass
+- [x] Phase 1 `feat/wm-shell` — WM core, chrome, bar, mobile stacking, visual pass
 - [ ] Phase 2 `feat/content-windows` — api client, real windows, cv endpoint,
       legacy pages deleted
 - [ ] Phase 3 `feat/terminal` — command core + commands
@@ -63,10 +63,27 @@ clang-format) landed on `main` on 2026-07-21; build happens on `development` +
   included. Plain-word commands are primary (`about`, `projects`, `cv`),
   everything clickable, unix forms (`ls`, `cat`) demoted to easter-egg
   aliases. No content is ever terminal-only.
+- 2026-07-21: ASCII-only source and UI strings (editor confusable warnings on
+  en dashes; no unicode glyphs as icons). Icons from `lucide-react`, approved
+  as the single runtime dependency; hand-drawn SVG only where lucide has no
+  fitting icon.
+
+## Phase 2 carry-ins (from the phase 1 final review)
+
+- Focus-model gap: `state.focused` is not synced to DOM focus on programmatic
+  open/close (OPEN_DETAIL / CLOSE_DETAIL). Move DOM focus to the matching
+  window section when content windows are rebuilt.
+- Guard the `TEMPLATES` tiles/slots agreement (invariant test) next time
+  templates change; `slots[id]!` currently trusts it.
+- Fold `vitest.config.ts` and root configs into typechecking when `allowJs`
+  flips off.
+- Reducer FOCUS-success path and clock midnight cases: add the small tests.
+- `npx update-browserslist-db` housekeeping.
+- Do not copy icon snippets from the phase 1 plan: its Task 6 code used
+  `size={14}`, contradicting the size-16 constraint (fixed on the branch).
 
 ## Open questions
 
-- Accent palette (focus border / glow color; logo is white strokes on dark).
-- Window/content mapping: which windows exist, what's open by default,
-  workspaces or not.
 - Which projects get featured, and do they need better imagery?
+- Confirm the public contact address in Bar.tsx (`lato@digitect.io`) is the
+  one Lars wants shown.

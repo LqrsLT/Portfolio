@@ -12,6 +12,7 @@ RUN apt-get update && apt-get install -y \
     unzip \
     tar \
     pkg-config \
+    python3 \
     libpq-dev \
     linux-libc-dev \
     bison \

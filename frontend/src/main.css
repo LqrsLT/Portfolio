@@ -2,24 +2,36 @@
 @tailwind components;
 @tailwind utilities;
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+/* self-hosted latin subsets, no font CDN */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/jetbrains-mono-v24-latin-regular.woff2') format('woff2');
 }
-
-a {
-  text-decoration: none;
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/jetbrains-mono-v24-latin-700.woff2') format('woff2');
 }
-
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/inter-v20-latin-regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./fonts/inter-v20-latin-600.woff2') format('woff2');
+}
 
 body {
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  background-color: #191714;
-  background-image: radial-gradient(circle at 90vw -10vh, #3d1391 5%, #191714 74%);
-  background-attachment: fixed; /* This keeps the gradient still while you scroll */
-  color: white;
-  min-height: 100vh;
-  margin: 0;
+  @apply bg-bg font-sans text-stroke antialiased;
 }
-

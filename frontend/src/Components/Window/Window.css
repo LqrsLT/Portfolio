@@ -1,0 +1,17 @@
+@media (prefers-reduced-motion: no-preference) {
+  .wm-window {
+    animation: wm-window-in 500ms ease-out both;
+    animation-delay: var(--wm-stagger, 0ms);
+  }
+
+  @keyframes wm-window-in {
+    from {
+      clip-path: inset(0 100% 100% 0);
+      opacity: 0;
+    }
+    to {
+      clip-path: inset(0);
+      opacity: 1;
+    }
+  }
+}

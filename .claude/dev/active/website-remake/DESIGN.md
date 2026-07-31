@@ -25,8 +25,11 @@ desktop-only enhancement.
 - Bar: slim, waybar-like. Monospace.
 - Type: monospace for chrome (bar, titles, terminal), clean sans for content.
   Self-hosted subsets, no font CDN.
-- Accent hue: decided in phase 1 during the visual pass (frontend-design
-  skill), checked for AA contrast against the background before adoption.
+- UI strings are plain ASCII: no unicode symbol glyphs, no en/em dashes in
+  source literals. Icons come from lucide-react (approved runtime dependency);
+  hand-drawn inline SVG only where lucide has no fitting icon.
+- Accent: `#22d3ee` (bright cyan, ~10.9:1 contrast on `#0b0b10`, chosen
+  2026-07-21), WCAG AA/AAA.
 - `prefers-reduced-motion`: no draw-in, no reflow animation, no animated
   spatial lines. Everything appears instantly.
 
@@ -108,6 +111,8 @@ grid settles. Under reduced motion: instant.
 ### Mobile (below md)
 
 Grid becomes stacked full-width cards in order about, projects, skills, cv.
+A project detail card opens directly under projects and scrolls into view
+(instant under reduced motion) so the tap and its result stay adjacent.
 Terminal collapsed by default, tap to expand. Map and pop-out hidden; a quiet
 note in the bar area says the two-window map wants a PC. Windows keep their
 chrome look but nothing drags.
@@ -222,8 +227,8 @@ Test the Wayland tiers early on Lars's own Hyprland setup.
 
 ### Performance
 
-- Zero runtime dependencies added; react-router removed. Fonts self-hosted
-  subsets. Logo inline SVG.
+- Runtime dependencies: lucide-react only (tree-shaken per icon);
+  react-router removed. Fonts self-hosted subsets. Logo inline SVG.
 - Canvas work rAF-gated, paused when `document.hidden`.
 - Target Lighthouse 90+ on all categories, served from the Pi.
 
@@ -254,5 +259,4 @@ build when the backend is touched).
 
 ## Open questions
 
-- Accent hue — owned by phase 1 visual pass.
 - Featured projects and their imagery — owned by phase 2, needs Lars.

@@ -1,0 +1,178 @@
+import { useEffect, useRef, useState } from 'react';
+import Bar from '../Bar/Bar';
+import Window from '../Window/Window';
+import About from '../../windows/About';
+import Cv from '../../windows/Cv';
+import ProjectDetail from '../../windows/ProjectDetail';
+import Projects from '../../windows/Projects';
+import Skills from '../../windows/Skills';
+import { useContainerSize } from '../../state/useContainerSize';
+import { WmProvider } from '../../state/WmProvider';
+import { useWm } from '../../state/wmContext';
+import { visibleTiles } from '../../state/wmReducer';
+import { computeLayout } from '../../wm/layout';
+import { WINDOWS, type WindowId } from '../../wm/types';
+
+function windowContent(
+  id: WindowId,
+  detailSlug: string | null,
+  onOpen: (slug: string) => void,
+) {
+  switch (id) {
+    case 'about':
+      return <About />;
+    case 'projects':
+      return <Projects onOpen={onOpen} />;
+    case 'detail':
+      return detailSlug ? <ProjectDetail slug={detailSlug} /> : null;
+    case 'skills':
+      return <Skills />;
+    case 'cv':
+      return <Cv />;
+    default:
+      return null;
+  }
+}
+
+function Workspace1() {
+  const { state, dispatch } = useWm();
+  const { ref, size } = useContainerSize<HTMLDivElement>();
+  const tiles = visibleTiles(state);
+  const rects = size ? computeLayout(tiles, size) : null;
+  const onOpen = (slug: string) => dispatch({ type: 'OPEN_DETAIL', slug });
+  const onFocus = (id: WindowId) => dispatch({ type: 'FOCUS', id });
+  const detailCardRef = useRef<HTMLDivElement | null>(null);
+  const [isDesktop, setIsDesktop] = useState(
+    () => window.matchMedia('(min-width: 768px)').matches,
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    if (state.detailSlug && detailCardRef.current) {
+      const instant = window.matchMedia(
+        '(prefers-reduced-motion: reduce)',
+      ).matches;
+      detailCardRef.current.scrollIntoView({
+        behavior: instant ? 'auto' : 'smooth',
+        block: 'nearest',
+      });
+    }
+  }, [state.detailSlug]);
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape' && state.detailSlug) {
+      dispatch({ type: 'CLOSE_DETAIL' });
+    }
+  };
+
+  return (
+    <div ref={ref} className="relative min-h-0 flex-1" onKeyDown={onKeyDown}>
+      {/* mobile: stacked cards, desktop: absolute rects from the layout core */}
+      {!isDesktop && (
+        <div className="flex flex-col gap-4 p-4">
+          {tiles.map((id) => (
+            <div
+              key={id}
+              ref={id === 'detail' ? detailCardRef : undefined}
+              style={
+                {
+                  '--wm-stagger': `${tiles.indexOf(id) * 120}ms`,
+                } as React.CSSProperties
+              }
+            >
+              <Window
+                key={id === 'detail' ? `detail-${state.detailSlug}` : id}
+                id={id}
+                title={WINDOWS[id].title}
+                focused={state.focused === id}
+                onFocus={onFocus}
+                onClose={
+                  WINDOWS[id].closable
+                    ? () => dispatch({ type: 'CLOSE_DETAIL' })
+                    : undefined
+                }
+              >
+                {windowContent(id, state.detailSlug, onOpen)}
+              </Window>
+            </div>
+          ))}
+        </div>
+      )}
+      {isDesktop && (
+        <div>
+          {rects &&
+            tiles.map((id) => {
+              const r = rects.get(id)!;
+              return (
+                <div
+                  key={id}
+                  className="absolute transition-all duration-300 ease-out motion-reduce:transition-none"
+                  style={{
+                    transform: `translate(${r.x}px, ${r.y}px)`,
+                    width: r.w,
+                    height: r.h,
+                    '--wm-stagger': `${tiles.indexOf(id) * 120}ms`,
+                  } as React.CSSProperties}
+                >
+                  <Window
+                    key={id === 'detail' ? `detail-${state.detailSlug}` : id}
+                    id={id}
+                    title={WINDOWS[id].title}
+                    focused={state.focused === id}
+                    onFocus={onFocus}
+                    onClose={
+                      WINDOWS[id].closable
+                        ? () => dispatch({ type: 'CLOSE_DETAIL' })
+                        : undefined
+                    }
+                  >
+                    {windowContent(id, state.detailSlug, onOpen)}
+                  </Window>
+                </div>
+              );
+            })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Workspace2() {
+  return (
+    <section
+      aria-label="map"
+      className="flex min-h-0 flex-1 items-center justify-center p-8"
+    >
+      <p className="max-w-prose border border-stroke/30 p-6 font-mono text-sm text-stroke/70">
+        workspace 2 - the map lands in phase 4
+      </p>
+    </section>
+  );
+}
+
+function DesktopInner() {
+  const { state, dispatch } = useWm();
+  return (
+    <main className="flex h-dvh flex-col">
+      <Bar
+        workspace={state.workspace}
+        onWorkspace={(ws) => dispatch({ type: 'SET_WORKSPACE', ws })}
+      />
+      {state.workspace === 1 ? <Workspace1 /> : <Workspace2 />}
+    </main>
+  );
+}
+
+export default function Desktop() {
+  return (
+    <WmProvider>
+      <DesktopInner />
+    </WmProvider>
+  );
+}
