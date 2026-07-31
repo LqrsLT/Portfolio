@@ -23,7 +23,9 @@ clang-format) landed on `main` on 2026-07-21; build happens on `development` +
 - [x] Phase 2 `feat/content-windows` — api client, real windows, cv endpoint,
       legacy pages deleted, real content seeded. Done 2026-07-31; only the cv PDF
       asset is still missing, see `PHASE-2-content-windows.md`
-- [ ] Phase 3 `feat/terminal` — command core + commands
+- [x] Phase 3 `feat/terminal` — command core, all commands, floating draggable
+      terminal, mobile collapse, bar toggle. Done 2026-07-31, see
+      `PHASE-3-terminal.md`
 - [ ] Phase 4 `feat/world-map` — presence/sync/popout, map graph, tiers,
       `project_skills` schema
 - [ ] Release PR `development` → `main`, deploy to the Pi
@@ -84,6 +86,18 @@ clang-format) landed on `main` on 2026-07-21; build happens on `development` +
 - `npx update-browserslist-db` housekeeping.
 - Do not copy icon snippets from the phase 1 plan: its Task 6 code used
   `size={14}`, contradicting the size-16 constraint (fixed on the branch).
+
+## Phase 4 carry-ins (from phase 3)
+
+- The terminal has no pop-out button yet. `DESIGN.md` gives it one; phase 4 owns
+  `popout.ts`, so the button lands with the plumbing.
+- `map` switches to workspace 2, which is still the phase 4 placeholder.
+- The terminal is not in the phase 1 layout templates, so the tiles do not make
+  room for it. That is the intended Hyprland floating behaviour, but it means the
+  terminal can cover the cv tile until it is dragged or closed.
+- Still open from phase 2: `frontend/public/cv.pdf` does not exist (the `cv`
+  command and the cv window both link to it), `npm audit`'s 5 dev-time high
+  advisories, and the unpinned vcpkg clone in `backend/Dockerfile`.
 
 ## Open questions
 

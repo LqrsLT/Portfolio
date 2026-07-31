@@ -152,6 +152,40 @@ Commit: `style: finish the terminal visual pass`
   phase 4 list.
 - Never push. Ask Lars to push, then open the PR into `development`.
 
+## Outcome (2026-07-31)
+
+Tasks 1 to 6 are done and committed on `feat/terminal`. Verification at the end of
+the phase: eslint clean, `tsc --noEmit` clean, 85 tests passing, `npm run build`
+green, and all four endpoints answering 200 through the vite proxy. No backend
+change, so no CMake build was needed.
+
+Decisions made during the work, beyond the planning ones above:
+
+- **`open <slug>` is a real command, hidden from help.** Clickable output segments
+  carry a command string rather than a callback, so the click path and the typed
+  path are the same code. Listing projects therefore needed something for the names
+  to run, and typing `open esread` now works too.
+- **Focus follows the wm, not the mount.** The plan had the terminal grab the caret
+  when it was reopened, tracked with a ref. The `react-hooks/refs` lint rule forbids
+  reading a ref during render, and the reducer already says what is focused, so the
+  shell takes a `focusInput` prop fed from `state.focused === 'terminal'`.
+- **The mobile terminal is a native `<details>`.** Collapsed by default, expands on
+  tap, keyboard and screen readers get it for free. Rebuilding that on top of the
+  `Window` chrome would have been more code for less behaviour.
+- **The stored terminal position is clamped on every render**, not only while
+  dragging. Without it, shrinking the viewport after a drag left the terminal
+  parked outside the desktop.
+- **The clickable-segment focus ring is a ring, not a colour.** Everything clickable
+  in the terminal is already accent-coloured, so a colour change could not double as
+  the focus indicator.
+- **Contrast fixes:** the echoed command line went from `stroke/50` to `stroke/70`
+  and the input placeholder from `stroke/30` to `stroke/50`. The originals sat at or
+  below the AA line for 12px text.
+
+Not verified in a browser: there were no browser tools in this session, so the
+draw-in timing, the drag feel and the mobile collapse are checked by code and tests
+only. Lars should eyeball them.
+
 ## Carried in from phase 2
 
 - `frontend/public/cv.pdf` still does not exist. The `cv` command will link to it
