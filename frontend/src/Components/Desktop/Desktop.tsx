@@ -39,6 +39,7 @@ import { spatialLinesAllowed } from '../../wm/world/tiers';
 import { centreFraction, tileLayout } from '../../wm/layout';
 import type { DragHandle } from '../Window/Window';
 import {
+  detailId,
   detailSlugOf,
   windowMeta,
   type Rect,
@@ -63,6 +64,7 @@ function windowContent(
   actions: CommandActions,
   focusInput: boolean,
   onOpen: (slug: string) => void,
+  onPopOutProject?: (slug: string) => void,
 ) {
   const slug = detailSlugOf(id);
   if (slug) {
@@ -73,7 +75,7 @@ function windowContent(
     case 'about':
       return <About />;
     case 'projects':
-      return <Projects onOpen={onOpen} />;
+      return <Projects onOpen={onOpen} onPopOut={onPopOutProject} />;
     case 'skills':
       return <Skills />;
     case 'cv':
@@ -297,20 +299,38 @@ function Workspace1() {
   };
 
   const contentFor = (id: WindowId) =>
-    windowContent(id, actions, state.focused === id, onOpen);
+    windowContent(
+      id,
+      actions,
+      state.focused === id,
+      onOpen,
+      isDesktop ? (slug) => onPopOutWindow(detailId(slug)) : undefined,
+    );
+
+  // A project in its own browser window is not in the grid, so it gives its slot
+  // back. Only once the window really opened, or a blocked popup would lose it.
+  const onPopOutWindow = (id: WindowId) => {
+    const opened = popOut(id).ok;
+    setPopBlocked(!opened);
+    const slug = detailSlugOf(id);
+    if (opened && slug) {
+      dispatch({ type: 'CLOSE_DETAIL', slug });
+    }
+  };
 
   const chromeFor = (id: WindowId) => {
     const meta = windowMeta(id);
     const slug = detailSlugOf(id);
     return {
       id,
-      title: meta.title,
+      title: meta?.title ?? id,
       focused: state.focused === id,
       onFocus,
-      onClose: meta.closable
+      onClose: meta?.closable
         ? () => dispatch({ type: 'CLOSE_DETAIL', slug: slug ?? undefined })
         : undefined,
-      onPopOut: meta.poppable ? () => setPopBlocked(!popOut(id).ok) : undefined,
+      onPopOut:
+        meta?.poppable && isDesktop ? () => onPopOutWindow(id) : undefined,
     };
   };
 
@@ -541,10 +561,19 @@ function PopMode({ id }: { id: WindowId }) {
     [],
   );
 
+  const slug = detailSlugOf(id);
+
   return (
     <main className="h-dvh p-4">
-      <Window id={id} title={windowMeta(id).title} focused onFocus={() => {}}>
-        {id === 'map' ? (
+      <Window
+        id={id}
+        title={windowMeta(id)?.title ?? id}
+        focused
+        onFocus={() => {}}
+      >
+        {slug ? (
+          <ProjectDetail slug={slug} />
+        ) : id === 'map' ? (
           <MapWindow selection={world.selection} onSelect={world.select} />
         ) : (
           <Terminal actions={actions} focusInput />

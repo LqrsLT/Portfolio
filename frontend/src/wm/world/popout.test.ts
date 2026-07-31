@@ -57,3 +57,26 @@ describe('readPopMode', () => {
     expect(readPopMode('?other=map')).toBeNull();
   });
 });
+
+describe('a project in its own window', () => {
+  it('pops a project out by its slug', () => {
+    const target = fakeWindow({} as Window);
+    expect(popOut('detail:esread', target)).toEqual({ ok: true });
+    expect(target.open).toHaveBeenCalledWith(
+      '/?pop=detail%3Aesread',
+      'wm-pop-detail:esread',
+      expect.stringContaining('popup=yes'),
+    );
+  });
+
+  it('reads a project back out of the url', () => {
+    expect(readPopMode('?pop=detail:esread')).toBe('detail:esread');
+    expect(readPopMode('?pop=detail%3Aesread')).toBe('detail:esread');
+  });
+
+  it('refuses a slug that is not shaped like one', () => {
+    expect(readPopMode('?pop=detail:../etc/passwd')).toBeNull();
+    expect(readPopMode('?pop=detail:')).toBeNull();
+    expect(readPopMode('?pop=detail:<script>')).toBeNull();
+  });
+});

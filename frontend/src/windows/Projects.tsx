@@ -1,10 +1,16 @@
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, SquareArrowOutUpRight } from 'lucide-react';
 import { WindowError, WindowSkeleton } from '../Components/Window/WindowState';
 import { fetchProjects } from '../api/client';
 import { useApi } from '../state/useApi';
 import { yearRange } from './years';
 
-export default function Projects({ onOpen }: { onOpen: (slug: string) => void }) {
+interface ProjectsProps {
+  onOpen: (slug: string) => void;
+  // left out where a second window makes no sense, which hides the button
+  onPopOut?: (slug: string) => void;
+}
+
+export default function Projects({ onOpen, onPopOut }: ProjectsProps) {
   const { data, error, loading, retry } = useApi(fetchProjects);
 
   if (loading) {
@@ -17,11 +23,14 @@ export default function Projects({ onOpen }: { onOpen: (slug: string) => void })
   return (
     <ul className="flex flex-col gap-2">
       {data?.map((project) => (
-        <li key={project.slug}>
+        <li
+          key={project.slug}
+          className="flex items-stretch border border-stroke/30 transition-colors focus-within:border-accent hover:border-accent motion-reduce:transition-none"
+        >
           <button
             type="button"
             onClick={() => onOpen(project.slug)}
-            className="w-full border border-stroke/30 px-3 py-2 text-left transition-colors hover:border-accent focus-visible:border-accent motion-reduce:transition-none"
+            className="min-w-0 flex-1 px-3 py-2 text-left"
           >
             <span className="flex items-center gap-2 font-mono text-sm">
               <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" />
@@ -31,6 +40,20 @@ export default function Projects({ onOpen }: { onOpen: (slug: string) => void })
               </span>
             </span>
           </button>
+          {onPopOut && (
+            <button
+              type="button"
+              aria-label={`open ${project.title} in its own window`}
+              onClick={() => onPopOut(project.slug)}
+              className="border-l border-stroke/20 px-3 text-stroke/50 transition-colors hover:text-accent focus-visible:text-accent motion-reduce:transition-none"
+            >
+              <SquareArrowOutUpRight
+                size={16}
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+            </button>
+          )}
         </li>
       ))}
     </ul>
