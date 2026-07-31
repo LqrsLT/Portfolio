@@ -115,13 +115,4 @@ describe('Terminal', () => {
       expect(screen.queryByRole('button', { name: 'help' })).toBeNull(),
     );
   });
-
-  it('closes on escape', () => {
-    const onClose = vi.fn();
-    render(<Terminal actions={actions()} onClose={onClose} />);
-    fireEvent.keyDown(screen.getByLabelText('terminal input'), {
-      key: 'Escape',
-    });
-    expect(onClose).toHaveBeenCalled();
-  });
 });

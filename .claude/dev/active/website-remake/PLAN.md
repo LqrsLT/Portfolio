@@ -99,7 +99,22 @@ clang-format) landed on `main` on 2026-07-21; build happens on `development` +
 - `map` now switches to a real workspace 2.
 - The terminal is not in the phase 1 layout templates, so the tiles do not make
   room for it. That is the intended Hyprland floating behaviour, but it means the
-  terminal can cover the cv tile until it is dragged or closed. Still true.
+  terminal can cover the cv tile until it is dragged out of the way. Still true.
+
+## The terminal is permanent - 2026-07-31
+
+Lars's call: the terminal opens with the page and cannot be closed, so it reads as
+part of the desk rather than an optional panel.
+
+- `terminalOpen` and the `OPEN_TERMINAL` / `CLOSE_TERMINAL` actions are gone from
+  the wm reducer. `terminalPos` stays, dragging is unchanged.
+- `WINDOWS.terminal.closable` is false, so the window chrome renders no close
+  button. Pop-out is untouched.
+- Escape inside the terminal no longer closes it, and no longer stops propagating,
+  so it now reaches the desktop and closes the project detail tile.
+- The bar's terminal icon focuses the terminal instead of toggling it, and lights
+  up while the terminal holds focus.
+- Mobile keeps the collapsible at the bottom of the stack, but it starts open.
 
 ## Release carry-ins (from phase 4)
 

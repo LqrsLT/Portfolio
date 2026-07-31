@@ -77,7 +77,6 @@ function Workspace1() {
     [dispatch],
   );
 
-  const closeTerminal = () => dispatch({ type: 'CLOSE_TERMINAL' });
   const [popBlocked, setPopBlocked] = useState(false);
   const onPopOutTerminal = () => setPopBlocked(!popOut('terminal').ok);
   const termSize = size ? terminalSize(size) : null;
@@ -187,23 +186,24 @@ function Workspace1() {
               </Window>
             </div>
           ))}
-          {state.terminalOpen && (
-            <details
-              className="wm-window border border-stroke/30"
-              style={
-                {
-                  '--wm-stagger': `${tiles.length * 120}ms`,
-                } as React.CSSProperties
-              }
-            >
-              <summary className="cursor-pointer border-b border-inherit px-3 py-1 font-mono text-xs lowercase tracking-wide marker:text-accent">
-                terminal
-              </summary>
-              <div className="h-64 p-4">
-                <Terminal actions={actions} />
-              </div>
-            </details>
-          )}
+          {/* narrow screens get it folded away rather than floating, but it
+              still starts open and stays in the stack */}
+          <details
+            open
+            className="wm-window border border-stroke/30"
+            style={
+              {
+                '--wm-stagger': `${tiles.length * 120}ms`,
+              } as React.CSSProperties
+            }
+          >
+            <summary className="cursor-pointer border-b border-inherit px-3 py-1 font-mono text-xs lowercase tracking-wide marker:text-accent">
+              terminal
+            </summary>
+            <div className="h-64 p-4">
+              <Terminal actions={actions} />
+            </div>
+          </details>
         </div>
       )}
       {isDesktop && (
@@ -242,7 +242,7 @@ function Workspace1() {
                 </div>
               );
             })}
-          {state.terminalOpen && termPos && termSize && (
+          {termPos && termSize && (
             // no transition here: a dragged window has to track the pointer
             <div
               className="absolute"
@@ -260,14 +260,12 @@ function Workspace1() {
                 title="terminal"
                 focused={state.focused === 'terminal'}
                 onFocus={onFocus}
-                onClose={closeTerminal}
                 dragHandle={dragHandle}
                 onPopOut={onPopOutTerminal}
               >
                 {/* the wm focusing the terminal means the caret belongs there */}
                 <Terminal
                   actions={actions}
-                  onClose={closeTerminal}
                   focusInput={state.focused === 'terminal'}
                 />
               </Window>
@@ -398,12 +396,8 @@ function DesktopInner() {
       <Bar
         workspace={state.workspace}
         onWorkspace={(ws) => dispatch({ type: 'SET_WORKSPACE', ws })}
-        terminalOpen={state.terminalOpen}
-        onTerminal={() =>
-          dispatch({
-            type: state.terminalOpen ? 'CLOSE_TERMINAL' : 'OPEN_TERMINAL',
-          })
-        }
+        terminalFocused={state.focused === 'terminal'}
+        onTerminal={() => dispatch({ type: 'FOCUS', id: 'terminal' })}
       />
       {state.workspace === 1 ? <Workspace1 /> : <Workspace2 world={world} />}
       <SpatialLines

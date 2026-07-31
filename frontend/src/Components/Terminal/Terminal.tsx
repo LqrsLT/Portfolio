@@ -19,7 +19,6 @@ interface Block {
 
 interface TerminalProps {
   actions: CommandActions;
-  onClose?: () => void;
   // set while the wm considers the terminal the focused window
   focusInput?: boolean;
 }
@@ -49,17 +48,17 @@ function SegmentView({
   }
 
   return (
-    <button type="button" onClick={() => onRun(segment.run)} className={clickable}>
+    <button
+      type="button"
+      onClick={() => onRun(segment.run)}
+      className={clickable}
+    >
       {segment.text}
     </button>
   );
 }
 
-export default function Terminal({
-  actions,
-  onClose,
-  focusInput,
-}: TerminalProps) {
+export default function Terminal({ actions, focusInput }: TerminalProps) {
   const [blocks, setBlocks] = useState<Block[]>([{ lines: WELCOME }]);
   const [input, setInput] = useState('');
   const [past, setPast] = useState<string[]>([]);
@@ -122,13 +121,6 @@ export default function Terminal({
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       void run(input);
-      return;
-    }
-
-    if (e.key === 'Escape' && onClose) {
-      // the desktop closes the project detail on escape, so keep this one here
-      e.stopPropagation();
-      onClose();
       return;
     }
 

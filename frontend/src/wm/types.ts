@@ -39,10 +39,11 @@ export const WINDOWS: Record<WindowId, WmWindow> = {
   detail: { id: 'detail', title: 'project', closable: true, poppable: false },
   skills: { id: 'skills', title: 'skills', closable: false, poppable: false },
   cv: { id: 'cv', title: 'cv', closable: false, poppable: false },
+  // the terminal is part of the desk, it opens with the page and stays
   terminal: {
     id: 'terminal',
     title: 'terminal',
-    closable: true,
+    closable: false,
     poppable: true,
   },
   map: { id: 'map', title: 'map', closable: false, poppable: true },

@@ -7,7 +7,6 @@ describe('wmReducer', () => {
       detailSlug: null,
       focused: 'about',
       workspace: 1,
-      terminalOpen: true,
       terminalPos: null,
     });
   });
@@ -53,7 +52,10 @@ describe('wmReducer', () => {
   });
 
   it('focuses the detail tile once it is open', () => {
-    const open = wmReducer(initialWmState, { type: 'OPEN_DETAIL', slug: 'esread' });
+    const open = wmReducer(initialWmState, {
+      type: 'OPEN_DETAIL',
+      slug: 'esread',
+    });
     const s = wmReducer(wmReducer(open, { type: 'FOCUS', id: 'about' }), {
       type: 'FOCUS',
       id: 'detail',
@@ -91,38 +93,25 @@ describe('wmReducer', () => {
     expect(s).toEqual({ ...initialWmState, focused: 'projects' });
   });
 
-  it('focuses the terminal while it is open', () => {
+  it('focuses the terminal, which is always there to focus', () => {
     const s = wmReducer(initialWmState, { type: 'FOCUS', id: 'terminal' });
     expect(s.focused).toBe('terminal');
   });
 
-  it('ignores focus on a closed terminal', () => {
-    const closed = wmReducer(initialWmState, { type: 'CLOSE_TERMINAL' });
-    expect(wmReducer(closed, { type: 'FOCUS', id: 'terminal' })).toBe(closed);
-  });
-
-  it('closing the terminal hands focus back to a tile', () => {
-    const focused = wmReducer(initialWmState, { type: 'FOCUS', id: 'terminal' });
-    const s = wmReducer(focused, { type: 'CLOSE_TERMINAL' });
-    expect(s.terminalOpen).toBe(false);
-    expect(s.focused).toBe('about');
-  });
-
-  it('closing the terminal leaves another focused window alone', () => {
-    const onCv = wmReducer(initialWmState, { type: 'FOCUS', id: 'cv' });
-    const s = wmReducer(onCv, { type: 'CLOSE_TERMINAL' });
-    expect(s.focused).toBe('cv');
-  });
-
-  it('reopening the terminal focuses it', () => {
-    const closed = wmReducer(initialWmState, { type: 'CLOSE_TERMINAL' });
-    const s = wmReducer(closed, { type: 'OPEN_TERMINAL' });
-    expect(s.terminalOpen).toBe(true);
+  it('keeps the terminal focusable with a detail tile open', () => {
+    const open = wmReducer(initialWmState, {
+      type: 'OPEN_DETAIL',
+      slug: 'esread',
+    });
+    const s = wmReducer(open, { type: 'FOCUS', id: 'terminal' });
     expect(s.focused).toBe('terminal');
   });
 
   it('remembers where the terminal was dragged', () => {
-    const s = wmReducer(initialWmState, { type: 'MOVE_TERMINAL', pos: { x: 40, y: 120 } });
+    const s = wmReducer(initialWmState, {
+      type: 'MOVE_TERMINAL',
+      pos: { x: 40, y: 120 },
+    });
     expect(s.terminalPos).toEqual({ x: 40, y: 120 });
   });
 });
