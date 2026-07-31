@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { fetchAbout, fetchCv, fetchProjects, fetchSkills } from '../../api/client';
+import {
+  fetchAbout,
+  fetchCv,
+  fetchProjects,
+  fetchSkills,
+} from '../../api/client';
 import { WELCOME } from '../../terminal/registry';
 import { runInput } from '../../terminal/run';
 import type { CommandActions, Line, Segment } from '../../terminal/types';
@@ -15,10 +20,17 @@ interface Block {
 interface TerminalProps {
   actions: CommandActions;
   onClose?: () => void;
-  focusOnMount?: boolean;
+  // set while the wm considers the terminal the focused window
+  focusInput?: boolean;
 }
 
-function SegmentView({ segment, onRun }: { segment: Segment; onRun: (input: string) => void }) {
+function SegmentView({
+  segment,
+  onRun,
+}: {
+  segment: Segment;
+  onRun: (input: string) => void;
+}) {
   if (segment.kind === 'text') {
     return <span>{segment.text}</span>;
   }
@@ -45,7 +57,11 @@ function SegmentView({ segment, onRun }: { segment: Segment; onRun: (input: stri
   );
 }
 
-export default function Terminal({ actions, onClose, focusOnMount }: TerminalProps) {
+export default function Terminal({
+  actions,
+  onClose,
+  focusInput,
+}: TerminalProps) {
   const [blocks, setBlocks] = useState<Block[]>([{ lines: WELCOME }]);
   const [input, setInput] = useState('');
   const [past, setPast] = useState<string[]>([]);
@@ -56,10 +72,10 @@ export default function Terminal({ actions, onClose, focusOnMount }: TerminalPro
   const controllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    if (focusOnMount) {
+    if (focusInput) {
       inputRef.current?.focus();
     }
-  }, [focusOnMount]);
+  }, [focusInput]);
 
   // a command that runs while the terminal is going away must not land anywhere
   useEffect(() => () => controllerRef.current?.abort(), []);
@@ -86,7 +102,11 @@ export default function Terminal({ actions, onClose, focusOnMount }: TerminalPro
     setBusy(true);
 
     try {
-      const result = await runInput(raw, { api: API, actions, signal: controller.signal });
+      const result = await runInput(raw, {
+        api: API,
+        actions,
+        signal: controller.signal,
+      });
       if (result?.clear) {
         setBlocks([]);
         return;
@@ -116,7 +136,8 @@ export default function Terminal({ actions, onClose, focusOnMount }: TerminalPro
 
     if (e.key === 'ArrowUp' && past.length > 0) {
       e.preventDefault();
-      const next = pastIndex === null ? past.length - 1 : Math.max(0, pastIndex - 1);
+      const next =
+        pastIndex === null ? past.length - 1 : Math.max(0, pastIndex - 1);
       setPastIndex(next);
       setInput(past[next]);
       return;
@@ -140,7 +161,11 @@ export default function Terminal({ actions, onClose, focusOnMount }: TerminalPro
       className="flex h-full flex-col gap-2 font-mono text-xs leading-4"
       onClick={() => inputRef.current?.focus()}
     >
-      <div ref={scrollRef} aria-live="polite" className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto">
+      <div
+        ref={scrollRef}
+        aria-live="polite"
+        className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto"
+      >
         {blocks.map((block, bi) => (
           <div key={bi} className="flex flex-col">
             {block.input !== undefined && (
@@ -150,9 +175,16 @@ export default function Terminal({ actions, onClose, focusOnMount }: TerminalPro
               </p>
             )}
             {block.lines.map((l, li) => (
-              <p key={li} className="min-h-4 whitespace-pre-wrap text-stroke/80">
+              <p
+                key={li}
+                className="min-h-4 whitespace-pre-wrap text-stroke/80"
+              >
                 {l.segments.map((segment, si) => (
-                  <SegmentView key={si} segment={segment} onRun={(next) => void run(next)} />
+                  <SegmentView
+                    key={si}
+                    segment={segment}
+                    onRun={(next) => void run(next)}
+                  />
                 ))}
               </p>
             ))}

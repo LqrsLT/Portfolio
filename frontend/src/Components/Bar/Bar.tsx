@@ -1,18 +1,25 @@
-import { Mail } from 'lucide-react';
+import { Mail, SquareTerminal } from 'lucide-react';
 import GithubMark from '../Icons/GithubMark';
 import { useEffect, useState } from 'react';
+import { fetchAbout } from '../../api/client';
+import { useApi } from '../../state/useApi';
 import type { WorkspaceId } from '../../wm/types';
 import { formatClock } from './clock';
 
 interface BarProps {
   workspace: WorkspaceId;
   onWorkspace: (ws: WorkspaceId) => void;
+  terminalOpen: boolean;
+  onTerminal: () => void;
 }
 
 const WORKSPACES: readonly WorkspaceId[] = [1, 2];
+const GITHUB_URL = 'https://github.com/LarsLT';
 
-export default function Bar({ workspace, onWorkspace }: BarProps) {
+export default function Bar({ workspace, onWorkspace, terminalOpen, onTerminal }: BarProps) {
   const [now, setNow] = useState(() => new Date());
+  // the address lives in the database, the bar just shows what is there
+  const { data } = useApi(fetchAbout);
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000);
@@ -32,7 +39,7 @@ export default function Bar({ workspace, onWorkspace }: BarProps) {
               type="button"
               aria-pressed={workspace === ws}
               onClick={() => onWorkspace(ws)}
-              className={`px-2 py-0.5 border transition-colors motion-reduce:transition-none focus-visible:border-accent ${
+              className={`border px-2 py-0.5 transition-colors focus-visible:border-accent motion-reduce:transition-none ${
                 workspace === ws ? 'border-accent text-accent' : 'border-stroke/30'
               }`}
             >
@@ -43,10 +50,27 @@ export default function Bar({ workspace, onWorkspace }: BarProps) {
         <span className="text-stroke/70">~ lars</span>
       </div>
       <div className="flex items-center gap-4">
-        <a href="mailto:LarsTokkie@gmail.com" aria-label="email" className="hover:text-accent focus-visible:text-accent">
-          <Mail size={16} strokeWidth={1.5} aria-hidden="true" />
-        </a>
-        <a href="https://github.com/LarsLT" aria-label="github" className="hover:text-accent focus-visible:text-accent">
+        <button
+          type="button"
+          aria-pressed={terminalOpen}
+          aria-label="terminal"
+          onClick={onTerminal}
+          className={`transition-colors hover:text-accent focus-visible:text-accent motion-reduce:transition-none ${
+            terminalOpen ? 'text-accent' : ''
+          }`}
+        >
+          <SquareTerminal size={16} strokeWidth={1.5} aria-hidden="true" />
+        </button>
+        {data && (
+          <a
+            href={`mailto:${data.email}`}
+            aria-label="email"
+            className="hover:text-accent focus-visible:text-accent"
+          >
+            <Mail size={16} strokeWidth={1.5} aria-hidden="true" />
+          </a>
+        )}
+        <a href={GITHUB_URL} aria-label="github" className="hover:text-accent focus-visible:text-accent">
           <GithubMark />
         </a>
         <time dateTime={now.toISOString()}>{formatClock(now)}</time>

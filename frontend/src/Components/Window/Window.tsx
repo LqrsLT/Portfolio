@@ -3,19 +3,28 @@ import { forwardRef, type ReactNode } from 'react';
 import type { WindowId } from '../../wm/types';
 import './Window.css';
 
+// A floating window hands its header over as the drag handle. Tiled ones do not
+// move, so they leave this out.
+export interface DragHandle {
+  onPointerDown: (e: React.PointerEvent<HTMLElement>) => void;
+  onPointerMove: (e: React.PointerEvent<HTMLElement>) => void;
+  onPointerUp: (e: React.PointerEvent<HTMLElement>) => void;
+}
+
 interface WindowProps {
   id: WindowId;
   title: string;
   focused: boolean;
   onFocus: (id: WindowId) => void;
   onClose?: () => void;
+  dragHandle?: DragHandle;
   children: ReactNode;
 }
 
 // The ref reaches the section so the desktop can move real focus when it opens or
 // closes a window itself.
 const Window = forwardRef<HTMLElement, WindowProps>(function Window(
-  { id, title, focused, onFocus, onClose, children },
+  { id, title, focused, onFocus, onClose, dragHandle, children },
   ref,
 ) {
   return (
@@ -29,7 +38,12 @@ const Window = forwardRef<HTMLElement, WindowProps>(function Window(
         focused ? 'border-accent shadow-focus' : 'border-stroke/30'
       }`}
     >
-      <header className="flex items-center justify-between border-b border-inherit px-3 py-1 font-mono text-xs lowercase tracking-wide">
+      <header
+        {...dragHandle}
+        className={`flex items-center justify-between border-b border-inherit px-3 py-1 font-mono text-xs lowercase tracking-wide ${
+          dragHandle ? 'cursor-grab touch-none select-none active:cursor-grabbing' : ''
+        }`}
+      >
         <span>{title}</span>
         {onClose && (
           <button

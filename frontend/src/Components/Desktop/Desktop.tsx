@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Bar from '../Bar/Bar';
+import Terminal from '../Terminal/Terminal';
 import Window from '../Window/Window';
 import About from '../../windows/About';
 import Cv from '../../windows/Cv';
@@ -10,8 +11,14 @@ import { useContainerSize } from '../../state/useContainerSize';
 import { WmProvider } from '../../state/WmProvider';
 import { useWm } from '../../state/wmContext';
 import { visibleTiles } from '../../state/wmReducer';
+import type { CommandActions } from '../../terminal/types';
+import { dragTo, type DragOrigin } from '../../wm/drag';
 import { readHashSlug, writeHashSlug } from '../../wm/hash';
-import { computeLayout } from '../../wm/layout';
+import {
+  computeLayout,
+  terminalDefaultPos,
+  terminalSize,
+} from '../../wm/layout';
 import { WINDOWS, type WindowId } from '../../wm/types';
 
 function windowContent(
@@ -56,6 +63,53 @@ function Workspace1() {
     () => window.matchMedia('(min-width: 768px)').matches,
   );
 
+  const actions: CommandActions = useMemo(
+    () => ({
+      openProject: (slug: string) => dispatch({ type: 'OPEN_DETAIL', slug }),
+      setWorkspace: (ws) => dispatch({ type: 'SET_WORKSPACE', ws }),
+    }),
+    [dispatch],
+  );
+
+  const closeTerminal = () => dispatch({ type: 'CLOSE_TERMINAL' });
+  const termSize = size ? terminalSize(size) : null;
+  const termPos = size ? (state.terminalPos ?? terminalDefaultPos(size)) : null;
+  const dragOrigin = useRef<DragOrigin | null>(null);
+
+  const dragHandle =
+    size && termPos && termSize
+      ? {
+          onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+            dragOrigin.current = {
+              pointer: { x: e.clientX, y: e.clientY },
+              window: termPos,
+            };
+            e.currentTarget.setPointerCapture(e.pointerId);
+            dispatch({ type: 'FOCUS', id: 'terminal' });
+          },
+          onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
+            if (!dragOrigin.current) {
+              return;
+            }
+            dispatch({
+              type: 'MOVE_TERMINAL',
+              pos: dragTo(
+                dragOrigin.current,
+                { x: e.clientX, y: e.clientY },
+                termSize,
+                size,
+              ),
+            });
+          },
+          onPointerUp: (e: React.PointerEvent<HTMLElement>) => {
+            dragOrigin.current = null;
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+              e.currentTarget.releasePointerCapture(e.pointerId);
+            }
+          },
+        }
+      : undefined;
+
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 768px)');
     const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
@@ -70,7 +124,9 @@ function Workspace1() {
       isFirstRender.current = false;
       return;
     }
-    const target = state.detailSlug ? detailSectionRef.current : projectsSectionRef.current;
+    const target = state.detailSlug
+      ? detailSectionRef.current
+      : projectsSectionRef.current;
     target?.focus();
   }, [state.detailSlug]);
 
@@ -124,6 +180,23 @@ function Workspace1() {
               </Window>
             </div>
           ))}
+          {state.terminalOpen && (
+            <details
+              className="wm-window border border-stroke/30"
+              style={
+                {
+                  '--wm-stagger': `${tiles.length * 120}ms`,
+                } as React.CSSProperties
+              }
+            >
+              <summary className="cursor-pointer border-b border-inherit px-3 py-1 font-mono text-xs lowercase tracking-wide marker:text-accent">
+                terminal
+              </summary>
+              <div className="h-64 p-4">
+                <Terminal actions={actions} />
+              </div>
+            </details>
+          )}
         </div>
       )}
       {isDesktop && (
@@ -135,12 +208,14 @@ function Workspace1() {
                 <div
                   key={id}
                   className="absolute transition-all duration-300 ease-out motion-reduce:transition-none"
-                  style={{
-                    transform: `translate(${r.x}px, ${r.y}px)`,
-                    width: r.w,
-                    height: r.h,
-                    '--wm-stagger': `${tiles.indexOf(id) * 120}ms`,
-                  } as React.CSSProperties}
+                  style={
+                    {
+                      transform: `translate(${r.x}px, ${r.y}px)`,
+                      width: r.w,
+                      height: r.h,
+                      '--wm-stagger': `${tiles.indexOf(id) * 120}ms`,
+                    } as React.CSSProperties
+                  }
                 >
                   <Window
                     key={id === 'detail' ? `detail-${state.detailSlug}` : id}
@@ -160,6 +235,36 @@ function Workspace1() {
                 </div>
               );
             })}
+          {state.terminalOpen && termPos && termSize && (
+            // no transition here: a dragged window has to track the pointer
+            <div
+              className="absolute"
+              style={
+                {
+                  transform: `translate(${termPos.x}px, ${termPos.y}px)`,
+                  width: termSize.w,
+                  height: termSize.h,
+                  '--wm-stagger': `${tiles.length * 120}ms`,
+                } as React.CSSProperties
+              }
+            >
+              <Window
+                id="terminal"
+                title="terminal"
+                focused={state.focused === 'terminal'}
+                onFocus={onFocus}
+                onClose={closeTerminal}
+                dragHandle={dragHandle}
+              >
+                {/* the wm focusing the terminal means the caret belongs there */}
+                <Terminal
+                  actions={actions}
+                  onClose={closeTerminal}
+                  focusInput={state.focused === 'terminal'}
+                />
+              </Window>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -201,6 +306,12 @@ function DesktopInner() {
       <Bar
         workspace={state.workspace}
         onWorkspace={(ws) => dispatch({ type: 'SET_WORKSPACE', ws })}
+        terminalOpen={state.terminalOpen}
+        onTerminal={() =>
+          dispatch({
+            type: state.terminalOpen ? 'CLOSE_TERMINAL' : 'OPEN_TERMINAL',
+          })
+        }
       />
       {state.workspace === 1 ? <Workspace1 /> : <Workspace2 />}
     </main>
