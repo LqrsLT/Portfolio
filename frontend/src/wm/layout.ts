@@ -1,6 +1,10 @@
-import type { Rect, Size, WindowId } from './types';
+import { clampToContainer } from './drag';
+import type { Point, Rect, Size, WindowId } from './types';
 
 export const GRID_GAP = 16;
+
+const TERMINAL_MAX_W = 520;
+const TERMINAL_MAX_H = 280;
 
 export const BASE_TILES: readonly WindowId[] = ['about', 'projects', 'skills', 'cv'];
 
@@ -50,6 +54,25 @@ function toRect(frac: Frac, container: Size): Rect {
     w: Math.round(frac.w * container.w) - GRID_GAP,
     h: Math.round(frac.h * container.h) - GRID_GAP,
   };
+}
+
+// The floating layer is not tiled, so it only needs a size that fits and a place
+// to sit before the visitor drags it somewhere else.
+export function terminalSize(container: Size): Size {
+  return {
+    w: Math.min(TERMINAL_MAX_W, container.w - GRID_GAP * 2),
+    h: Math.min(TERMINAL_MAX_H, container.h - GRID_GAP * 2),
+  };
+}
+
+export function terminalDefaultPos(container: Size): Point {
+  const size = terminalSize(container);
+  // lower left, like the design sketch
+  return clampToContainer(
+    { x: GRID_GAP, y: container.h - size.h - GRID_GAP },
+    size,
+    container,
+  );
 }
 
 export function computeLayout(tiled: readonly WindowId[], container: Size): Map<WindowId, Rect> {

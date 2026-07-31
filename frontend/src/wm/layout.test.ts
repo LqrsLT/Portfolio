@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_TILES, computeLayout, GRID_GAP } from './layout';
+import {
+  BASE_TILES,
+  computeLayout,
+  GRID_GAP,
+  terminalDefaultPos,
+  terminalSize,
+} from './layout';
 
 // expected rects are hand-derived for this fixed container: fraction * side,
 // then inset by GRID_GAP / 2 on each edge, so 484 = 0.5 * 1000 - 16
@@ -48,5 +54,25 @@ describe('computeLayout', () => {
     const about = rects.get('about')!;
     const skills = rects.get('skills')!;
     expect(skills.y - (about.y + about.h)).toBe(GRID_GAP);
+  });
+});
+
+describe('the floating terminal', () => {
+  it('sits in the lower left with a gap around it', () => {
+    const size = terminalSize(CONTAINER);
+    expect(terminalDefaultPos(CONTAINER)).toEqual({
+      x: GRID_GAP,
+      y: CONTAINER.h - size.h - GRID_GAP,
+    });
+  });
+
+  it('shrinks to fit a narrow container', () => {
+    expect(terminalSize({ w: 400, h: 300 })).toEqual({ w: 368, h: 268 });
+  });
+
+  it('stays inside a container too small for the gap', () => {
+    const pos = terminalDefaultPos({ w: 200, h: 100 });
+    expect(pos.x).toBeGreaterThanOrEqual(0);
+    expect(pos.y).toBeGreaterThanOrEqual(0);
   });
 });
