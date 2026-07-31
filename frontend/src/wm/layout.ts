@@ -1,12 +1,11 @@
 import {
   frames,
+  GRID_GAP,
   type Columns,
   type Frac,
   type Weights,
 } from './grid';
 import type { Rect, Size, WindowId } from './types';
-
-export const GRID_GAP = 16;
 
 function toRect(frac: Frac, container: Size): Rect {
   const half = GRID_GAP / 2;

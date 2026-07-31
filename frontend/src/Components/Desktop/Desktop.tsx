@@ -36,6 +36,7 @@ import {
   clampSize,
   clampToContainer,
   dragTo,
+  minWindow,
   resizeTo,
   startsDrag,
   type DragOrigin,
@@ -119,7 +120,12 @@ function Workspace1({ world }: { world: World }) {
   const rects = size
     ? tileLayout(columns, size, state.columnWeights, state.rowWeights)
     : null;
-  const seams = seamsOf(columns, state.columnWeights, state.rowWeights);
+  const seams = seamsOf(
+    columns,
+    state.columnWeights,
+    state.rowWeights,
+    size ?? undefined,
+  );
   const openDetail = currentDetail(state);
   const onOpen = (slug: string) => dispatch({ type: 'OPEN_DETAIL', slug });
   const onFocus = (id: WindowId) => dispatch({ type: 'FOCUS', id });
@@ -173,7 +179,7 @@ function Workspace1({ world }: { world: World }) {
     if (!window || !size) {
       return null;
     }
-    const windowSize = clampSize(window.size, size);
+    const windowSize = clampSize(window.size, size, minWindow(id));
     const pos = clampToContainer(window.pos, windowSize, size);
     return { ...pos, ...windowSize };
   };
@@ -188,7 +194,7 @@ function Workspace1({ world }: { world: World }) {
       type: 'FLOAT_WINDOW',
       id,
       pos: { x: from.x + FLOAT_OFFSET, y: from.y + FLOAT_OFFSET },
-      size: clampSize({ w: from.w, h: from.h }, size),
+      size: clampSize({ w: from.w, h: from.h }, size, minWindow(id)),
     });
   };
 
@@ -280,6 +286,7 @@ function Workspace1({ world }: { world: World }) {
             { x: e.clientX, y: e.clientY },
             { x: rect.x, y: rect.y },
             size,
+            minWindow(id),
           ),
         });
       },
@@ -306,7 +313,11 @@ function Workspace1({ world }: { world: World }) {
     dispatch({
       type: 'RESIZE_WINDOW',
       id,
-      size: clampSize({ w: rect.w + step.w, h: rect.h + step.h }, size),
+      size: clampSize(
+        { w: rect.w + step.w, h: rect.h + step.h },
+        size,
+        minWindow(id),
+      ),
     });
   };
 
@@ -672,8 +683,7 @@ function PopMode({ id }: { id: WindowId }) {
     }
     const land = setTimeout(() => {
       // Shelf order never changes for a project already on it: moving its dom node
-      // would start the border animation over. A full shelf drops its oldest, the
-      // same way the grid makes room.
+      // would start the border animation over. A full shelf drops its oldest.
       setHeld((previous) =>
         previous.includes(toss.slug)
           ? previous
@@ -696,8 +706,7 @@ function PopMode({ id }: { id: WindowId }) {
   };
 
   // Throwing out of a shelf moves the project rather than copying it: a shelf is
-  // somewhere a project was put, so sending it on should leave the shelf empty of
-  // it. The projects list in the main window stays a list, and copies.
+  // somewhere a project was put. The projects list stays a list, and copies.
   const sendThrow = useCallback(
     (request: ThrowRequest) => {
       const thrown = world.throwProject({ ...request, instant: reducedMotion });

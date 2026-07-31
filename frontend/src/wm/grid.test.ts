@@ -7,6 +7,7 @@ import {
   DEFAULT_ROW_WEIGHTS,
   dropAt,
   frames,
+  GRID_GAP,
   insertBefore,
   MAX_PER_COLUMN,
   reconcile,
@@ -15,7 +16,8 @@ import {
   spotOf,
   type Columns,
 } from './grid';
-import { detailId, type WindowId } from './types';
+import { MIN_ABOUT, MIN_WINDOW } from './drag';
+import { detailId, type Size, type WindowId } from './types';
 
 const ESREAD = detailId('esread');
 
@@ -29,6 +31,15 @@ const THREE: Columns = [
 
 function widthOf(columns: Columns, id: WindowId): number {
   return frames(columns).get(id)!.w;
+}
+
+function seamAt(id: string, container: Size) {
+  return seams(
+    TWO,
+    DEFAULT_COLUMN_WEIGHTS,
+    DEFAULT_ROW_WEIGHTS,
+    container,
+  ).find((s) => s.id === id)!;
 }
 
 describe('frames', () => {
@@ -87,6 +98,25 @@ describe('seams', () => {
     const row = seams(TWO).find((s) => s.id === 'row:0:0')!;
     expect(row.min).toBeGreaterThan(0);
     expect(row.max).toBeLessThan(row.at + 1 / 3);
+  });
+
+  it('holds a row open for the smallest that window may be', () => {
+    const container = { w: 1200, h: 900 };
+    const row = seamAt('row:0:0', container);
+    // about sits above this seam, and keeps its logo and greeting whole
+    expect(row.min * container.h - GRID_GAP).toBeCloseTo(MIN_ABOUT.h);
+    expect(row.max).toBeGreaterThan(row.min);
+  });
+
+  it('holds a column open for the smallest a window may be', () => {
+    const container = { w: 900, h: 800 };
+    const col = seamAt('col:0', container);
+    expect(col.min * container.w - GRID_GAP).toBeCloseTo(MIN_WINDOW.w);
+  });
+
+  it('splits evenly when the desktop cannot give everyone that much', () => {
+    const row = seamAt('row:0:0', { w: 1200, h: 300 });
+    expect(row.min).toBeCloseTo(1 / 3);
   });
 });
 
