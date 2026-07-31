@@ -71,7 +71,7 @@ clang-format) landed on `main` on 2026-07-21; build happens on `development` +
   as the single runtime dependency; hand-drawn SVG only where lucide has no
   fitting icon.
 
-## Phase 2 carry-ins (from the phase 1 final review)
+## Phase 2 carry-ins (from the phase 1 final review) - all done 2026-07-31
 
 - Focus-model gap: `state.focused` is not synced to DOM focus on programmatic
   open/close (OPEN_DETAIL / CLOSE_DETAIL). Move DOM focus to the matching
