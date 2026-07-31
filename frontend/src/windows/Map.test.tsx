@@ -38,9 +38,51 @@ const PROJECTS = [
   },
 ];
 
+const BOX = { w: 800, h: 400 };
+
+// jsdom has neither a 2d context nor a ResizeObserver, so the test supplies both
+// and can then assert what the component drew.
+function fakeContext() {
+  return {
+    canvas: null,
+    clearRect: vi.fn(),
+    beginPath: vi.fn(),
+    moveTo: vi.fn(),
+    lineTo: vi.fn(),
+    stroke: vi.fn(),
+    arc: vi.fn(),
+    fill: vi.fn(),
+    fillText: vi.fn(),
+    scale: vi.fn(),
+  };
+}
+
+let ctx = fakeContext();
+
 beforeEach(() => {
-  // jsdom has no 2d context, and the component already skips drawing without one
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  ctx = fakeContext();
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+    ctx as unknown as CanvasRenderingContext2D,
+  );
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private readonly callback: ResizeObserverCallback) {}
+      observe() {
+        this.callback(
+          [{ contentRect: BOX } as unknown as ResizeObserverEntry],
+          this as unknown as ResizeObserver,
+        );
+      }
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => {
+    fn(0);
+    return 1;
+  });
+  vi.stubGlobal('cancelAnimationFrame', () => {});
   vi.stubGlobal(
     'fetch',
     vi.fn(
@@ -69,6 +111,16 @@ describe('MapWindow', () => {
         }),
       ).toBeDefined();
     }
+  });
+
+  it('draws the graph once the fetch has finished', async () => {
+    render(<MapWindow selection={null} onSelect={vi.fn()} />);
+    await screen.findByRole('button', { name: /ESRead/ });
+
+    // a node per project and per technology, an edge per pair
+    await waitFor(() => expect(ctx.arc.mock.calls.length).toBe(5));
+    expect(ctx.lineTo.mock.calls.length).toBe(3);
+    expect(ctx.fillText.mock.calls.map((call) => call[0])).toContain('ESRead');
   });
 
   it('hides the canvas from screen readers', async () => {

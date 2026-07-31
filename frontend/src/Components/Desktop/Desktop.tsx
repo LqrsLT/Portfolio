@@ -88,7 +88,7 @@ function windowContent(
 
 function Workspace1() {
   const { state, dispatch } = useWm();
-  const { ref, size } = useContainerSize<HTMLDivElement>();
+  const { ref, element, size } = useContainerSize<HTMLDivElement>();
   const windows = visibleWindows(state);
   const columns = tiledColumns(state);
   const rects = size
@@ -389,7 +389,7 @@ function Workspace1() {
             <Seams
               seams={seams}
               container={size}
-              containerRef={ref}
+              containerRef={element}
               onResize={(id, at) => dispatch({ type: 'RESIZE_SEAM', id, at })}
               onDragging={setSeamDragging}
             />

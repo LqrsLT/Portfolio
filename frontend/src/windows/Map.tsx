@@ -38,23 +38,36 @@ export default function MapWindow({ selection, onSelect }: MapProps) {
   // run: one frame per change, and none at all while the tab is hidden.
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !size || document.hidden) {
+    if (!canvas || !size) {
       return;
     }
 
-    const frame = requestAnimationFrame(() => {
-      const ratio = window.devicePixelRatio || 1;
-      canvas.width = size.w * ratio;
-      canvas.height = size.h * ratio;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
+    let frame = 0;
+    const paint = () => {
+      if (document.hidden) {
         return;
       }
-      ctx.scale(ratio, ratio);
-      draw(ctx, { graph, positions, size, selectedId });
-    });
+      frame = requestAnimationFrame(() => {
+        const ratio = window.devicePixelRatio || 1;
+        canvas.width = size.w * ratio;
+        canvas.height = size.h * ratio;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          return;
+        }
+        ctx.scale(ratio, ratio);
+        draw(ctx, { graph, positions, size, selectedId });
+      });
+    };
 
-    return () => cancelAnimationFrame(frame);
+    // a tab that loads in the background has to catch up when it is looked at
+    paint();
+    document.addEventListener('visibilitychange', paint);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('visibilitychange', paint);
+    };
   }, [graph, positions, size, selectedId]);
 
   if (loading) {
