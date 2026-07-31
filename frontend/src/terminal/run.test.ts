@@ -1,0 +1,273 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { About, Cv, Project, Skill } from '../api/types';
+import { parse, resolve, runInput, type RunDeps } from './run';
+import type { CommandResult, Segment } from './types';
+
+const ABOUT: About = { intro: 'Hi, I am Lars.', email: 'lars@example.com' };
+
+const SKILLS: Skill[] = [
+  { name: 'C++' },
+  { name: 'React' },
+  { name: 'TypeScript' },
+  { name: 'Docker' },
+  { name: 'Linux' },
+];
+
+const PROJECTS: Project[] = [
+  {
+    slug: 'esread',
+    title: 'ESRead',
+    startYear: 2026,
+    endYear: null,
+    shortDescription: 'short',
+    longDescription: 'long',
+    imagePath: '',
+    altImage: '',
+    languages: ['C++'],
+    links: [],
+  },
+  {
+    slug: 'stringart',
+    title: 'StringArt',
+    startYear: 2024,
+    endYear: 2024,
+    shortDescription: 'short',
+    longDescription: 'long',
+    imagePath: '',
+    altImage: '',
+    languages: ['Python'],
+    links: [],
+  },
+];
+
+const CV: Cv = {
+  contact: {
+    email: 'lars@example.com',
+    location: 'Utrecht',
+    languages: ['Dutch'],
+  },
+  profile: 'Embedded and web.',
+  experience: [
+    {
+      title: 'Developer',
+      company: 'Somewhere',
+      startYear: '2024',
+      endYear: '2026',
+      description: 'built things',
+      bullets: ['a bullet'],
+    },
+  ],
+  education: [
+    {
+      degree: 'HBO ICT',
+      school: 'Hogeschool Utrecht',
+      startYear: '2023',
+      endYear: '2027',
+    },
+  ],
+  expertise: ['C++'],
+  references: [],
+};
+
+function deps(overrides: Partial<RunDeps['api']> = {}): RunDeps {
+  return {
+    api: {
+      fetchAbout: vi.fn(async () => ABOUT),
+      fetchSkills: vi.fn(async () => SKILLS),
+      fetchProjects: vi.fn(async () => PROJECTS),
+      fetchCv: vi.fn(async () => CV),
+      ...overrides,
+    },
+    actions: { openProject: vi.fn(), setWorkspace: vi.fn() },
+  };
+}
+
+function flatten(result: CommandResult | null): string {
+  return (result?.lines ?? [])
+    .map((l) => l.segments.map((s) => s.text).join(''))
+    .join('\n');
+}
+
+function segments(result: CommandResult | null): Segment[] {
+  return (result?.lines ?? []).flatMap((l) => l.segments);
+}
+
+describe('parse', () => {
+  it('splits a name and its arguments', () => {
+    expect(parse('  OPEN   esread ')).toEqual({
+      name: 'open',
+      args: ['esread'],
+    });
+  });
+
+  it('returns null for empty input', () => {
+    expect(parse('   ')).toBeNull();
+  });
+});
+
+describe('resolve', () => {
+  it('finds the primary commands', () => {
+    for (const name of [
+      'help',
+      'about',
+      'projects',
+      'skills',
+      'cv',
+      'contact',
+      'map',
+      'clear',
+    ]) {
+      expect(resolve(name), name).toBeDefined();
+    }
+  });
+
+  it('finds the hidden unix forms', () => {
+    for (const name of ['ls', 'cat', 'neofetch', 'open']) {
+      expect(resolve(name), name).toBeDefined();
+    }
+  });
+
+  it('does not resolve an unknown name', () => {
+    expect(resolve('sudo')).toBeUndefined();
+  });
+});
+
+describe('runInput', () => {
+  it('returns null for empty input', async () => {
+    expect(await runInput('', deps())).toBeNull();
+  });
+
+  it('nudges toward help on unknown input', async () => {
+    const result = await runInput('sudo rm', deps());
+    expect(flatten(result)).toContain('I do not know "sudo"');
+    expect(segments(result)).toContainEqual({
+      kind: 'command',
+      text: 'help',
+      run: 'help',
+    });
+  });
+
+  it('lists the primary commands in help and hides the easter eggs', async () => {
+    const offered = segments(await runInput('help', deps()))
+      .filter((s) => s.kind === 'command')
+      .map((s) => s.text);
+    expect(offered).toEqual([
+      'help',
+      'about',
+      'projects',
+      'skills',
+      'cv',
+      'contact',
+      'map',
+      'clear',
+    ]);
+  });
+
+  it('prints the intro from the api', async () => {
+    expect(flatten(await runInput('about', deps()))).toContain(
+      'Hi, I am Lars.',
+    );
+  });
+
+  it('lists projects with a clickable open command each', async () => {
+    const result = await runInput('projects', deps());
+    expect(segments(result)).toContainEqual({
+      kind: 'command',
+      text: 'ESRead',
+      run: 'open esread',
+    });
+    expect(flatten(result)).toContain('2024');
+  });
+
+  it('opens a project through the actions', async () => {
+    const d = deps();
+    const out = flatten(await runInput('open esread', d));
+    expect(d.actions.openProject).toHaveBeenCalledWith('esread');
+    expect(out).toContain('Opened ESRead.');
+  });
+
+  it('refuses an unknown slug without opening anything', async () => {
+    const d = deps();
+    const out = flatten(await runInput('open nope', d));
+    expect(d.actions.openProject).not.toHaveBeenCalled();
+    expect(out).toContain('No project called "nope"');
+  });
+
+  it('prints every skill', async () => {
+    const out = flatten(await runInput('skills', deps()));
+    for (const skill of SKILLS) {
+      expect(out).toContain(skill.name);
+    }
+  });
+
+  it('prints the cv with a pdf link', async () => {
+    const result = await runInput('cv', deps());
+    expect(flatten(result)).toContain('Developer, Somewhere');
+    expect(segments(result)).toContainEqual({
+      kind: 'link',
+      text: 'download the pdf',
+      href: '/cv.pdf',
+    });
+  });
+
+  it('prints contact details as links', async () => {
+    const result = await runInput('contact', deps());
+    expect(segments(result)).toContainEqual({
+      kind: 'link',
+      text: 'lars@example.com',
+      href: 'mailto:lars@example.com',
+    });
+  });
+
+  it('switches to workspace 2 on map', async () => {
+    const d = deps();
+    await runInput('map', d);
+    expect(d.actions.setWorkspace).toHaveBeenCalledWith(2);
+  });
+
+  it('clears the screen', async () => {
+    const result = await runInput('clear', deps());
+    expect(result?.clear).toBe(true);
+    expect(result?.lines).toHaveLength(0);
+  });
+
+  it('aliases ls to projects and cat to about or cv', async () => {
+    expect(flatten(await runInput('ls', deps()))).toContain('ESRead');
+    expect(flatten(await runInput('ls projects', deps()))).toContain('ESRead');
+    expect(flatten(await runInput('cat about', deps()))).toContain(
+      'Hi, I am Lars.',
+    );
+    expect(flatten(await runInput('cat cv', deps()))).toContain(
+      'Embedded and web.',
+    );
+    expect(flatten(await runInput('cat nonsense', deps()))).toContain(
+      'Nothing here',
+    );
+  });
+
+  it('prints the stack in neofetch', async () => {
+    expect(flatten(await runInput('neofetch', deps()))).toContain(
+      'postgres 16',
+    );
+  });
+
+  it('turns a failed fetch into a readable line', async () => {
+    const d = deps({
+      fetchAbout: vi.fn(async () => {
+        throw new Error('Could not load this right now.');
+      }),
+    });
+    expect(flatten(await runInput('about', d))).toContain(
+      'Could not load this right now.',
+    );
+  });
+
+  it('lets an abort through instead of printing it', async () => {
+    const d = deps({
+      fetchAbout: vi.fn(async () => {
+        throw new DOMException('aborted', 'AbortError');
+      }),
+    });
+    await expect(runInput('about', d)).rejects.toThrow('aborted');
+  });
+});
