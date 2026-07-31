@@ -21,6 +21,7 @@ import {
 } from '../../state/useThrowGesture';
 import FlyingCard from '../Window/FlyingCard';
 import CaughtCard from '../Window/CaughtCard';
+import DropTargets from './DropTargets';
 import { WmProvider } from '../../state/WmProvider';
 import { useWm } from '../../state/wmContext';
 import {
@@ -52,9 +53,7 @@ import {
   type WindowId,
 } from '../../wm/types';
 
-type ProjectsDragHandlers = ReturnType<
-  typeof useThrowGesture
->['handlersFor'];
+type ProjectsDragHandlers = ReturnType<typeof useThrowGesture>['handlersFor'];
 
 // a popped out window lands this far off its old tile, so it reads as loose
 const FLOAT_OFFSET = 12;
@@ -142,8 +141,14 @@ function Workspace1({ world }: { world: World }) {
   const [seamDragging, setSeamDragging] = useState(false);
 
   const sendThrow = useCallback(
-    (request: ThrowRequest) =>
-      world.throwProject({ ...request, instant: reducedMotion }),
+    ({ targetId, ...request }: ThrowRequest) =>
+      world.throwProject({
+        ...request,
+        target: targetId
+          ? (world.peers.find((p) => p.id === targetId) ?? null)
+          : undefined,
+        instant: reducedMotion,
+      }),
     [world, reducedMotion],
   );
   const gesture = useThrowGesture(
@@ -447,6 +452,7 @@ function Workspace1({ world }: { world: World }) {
               onDragging={setSeamDragging}
             />
           )}
+          {gesture.dragging && <DropTargets peers={world.peers} />}
           {gesture.flying && (
             <FlyingCard
               title={gesture.flying.title}
