@@ -43,7 +43,7 @@ export default function Bar({ workspace, onWorkspace }: BarProps) {
         <span className="text-stroke/70">~ lars</span>
       </div>
       <div className="flex items-center gap-4">
-        <a href="mailto:lato@digitect.io" aria-label="email" className="hover:text-accent focus-visible:text-accent">
+        <a href="mailto:LarsTokkie@gmail.com" aria-label="email" className="hover:text-accent focus-visible:text-accent">
           <Mail size={16} strokeWidth={1.5} aria-hidden="true" />
         </a>
         <a href="https://github.com/LarsLT" aria-label="github" className="hover:text-accent focus-visible:text-accent">

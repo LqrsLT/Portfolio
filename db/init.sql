@@ -110,7 +110,7 @@ CREATE TABLE IF NOT EXISTS resume_references (
 -- About
 INSERT INTO about (intro, email) VALUES
 ('Student Technische Informatica met een passie voor low-level programmeren. Momenteel bezig met een stage bij Digitect waar ik werk aan Java-tools voor data verwerking. In mijn vrije tijd bouw ik graag aan projecten met Rust, C++ en hardware integratie.',
- 'Contact@LarsTokkie.com');
+ 'LarsTokkie@gmail.com');
 
 -- Skills
 INSERT INTO skills (name, sort_order) VALUES
@@ -173,7 +173,7 @@ INSERT INTO project_links (project_id, link_type, label, url) VALUES
 
 -- Resume contact
 INSERT INTO resume_contact (id, email, location) VALUES
-(1, 'Contact@LarsTokkie.nl', 'Zuid-Holland, Nederland');
+(1, 'LarsTokkie@gmail.com', 'Zuid-Holland, Nederland');
 
 INSERT INTO resume_languages (contact_id, language) VALUES
 (1, 'Nederlands (Moedertaal)'),
