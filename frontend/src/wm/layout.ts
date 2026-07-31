@@ -1,13 +1,14 @@
-import { clampToContainer } from './drag';
-import { slotsFor, type Frac, type Splits } from './seams';
+import {
+  assignSlots,
+  framesFor,
+  type Frac,
+  type Placement,
+  type SlotId,
+  type Splits,
+} from './seams';
 import type { Rect, Size, WindowId } from './types';
 
 export const GRID_GAP = 16;
-
-const TERMINAL_MAX_W = 520;
-const TERMINAL_MAX_H = 280;
-
-export const BASE_TILES: readonly WindowId[] = ['about', 'projects', 'skills', 'cv'];
 
 function toRect(frac: Frac, container: Size): Rect {
   const half = GRID_GAP / 2;
@@ -19,53 +20,70 @@ function toRect(frac: Frac, container: Size): Rect {
   };
 }
 
-function fallbackSize(container: Size): Size {
-  return {
-    w: Math.min(TERMINAL_MAX_W, container.w - GRID_GAP * 2),
-    h: Math.min(TERMINAL_MAX_H, container.h - GRID_GAP * 2),
-  };
+export interface TileLayout {
+  // where each tiled window sits
+  rects: Map<WindowId, Rect>;
+  // every slot, including the ones standing empty because their window floats
+  slots: Map<SlotId, Rect>;
+  occupants: Record<SlotId, WindowId>;
 }
 
-// Where the terminal sits and how big it is until the visitor moves or resizes it.
-// A known tile set reserves the room, anything else falls back to the lower left.
-export function terminalSlot(
+export function tileLayout(
+  windows: readonly WindowId[],
   tiled: readonly WindowId[],
   container: Size,
   splits: Splits = {},
-): Rect {
-  const frac = slotsFor(tiled, splits)?.terminal;
-  if (frac) {
-    return toRect(frac, container);
-  }
-
-  const size = fallbackSize(container);
-  const pos = clampToContainer(
-    { x: GRID_GAP, y: container.h - size.h - GRID_GAP },
-    size,
-    container,
-  );
-  return { ...pos, ...size };
-}
-
-export function computeLayout(
-  tiled: readonly WindowId[],
-  container: Size,
-  splits: Splits = {},
-): Map<WindowId, Rect> {
+  placement: Placement = {},
+): TileLayout {
+  const frames = framesFor(windows, splits);
   const rects = new Map<WindowId, Rect>();
-  const slots = slotsFor(tiled, splits);
+  const slots = new Map<SlotId, Rect>();
 
-  if (slots) {
-    for (const id of tiled) {
-      rects.set(id, toRect(slots[id]!, container));
-    }
-    return rects;
+  if (!frames) {
+    // an unknown set stacks vertically so nothing ever disappears
+    const rowFrac = 1 / Math.max(tiled.length, 1);
+    tiled.forEach((id, i) => {
+      rects.set(
+        id,
+        toRect({ x: 0, y: i * rowFrac, w: 1, h: rowFrac }, container),
+      );
+    });
+    return { rects, slots, occupants: {} };
   }
 
-  // unknown combos stack vertically so nothing ever disappears
-  const rowFrac = 1 / tiled.length;
-  tiled.forEach((id, i) => {
-    rects.set(id, toRect({ x: 0, y: i * rowFrac, w: 1, h: rowFrac }, container));
-  });
-  return rects;
+  const occupants = assignSlots(windows, tiled, placement);
+  for (const [slot, frac] of Object.entries(frames)) {
+    const rect = toRect(frac, container);
+    slots.set(slot, rect);
+    const who = occupants[slot];
+    if (who) {
+      rects.set(who, rect);
+    }
+  }
+  return { rects, slots, occupants };
+}
+
+function centre(rect: Rect): { x: number; y: number } {
+  return { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 };
+}
+
+// Which slot a floating window belongs to when it is let back in: the one whose
+// middle is closest to its own.
+export function nearestSlot(
+  slots: Map<SlotId, Rect>,
+  rect: Rect,
+): SlotId | null {
+  const from = centre(rect);
+  let best: SlotId | null = null;
+  let shortest = Infinity;
+
+  for (const [slot, target] of slots) {
+    const to = centre(target);
+    const distance = (to.x - from.x) ** 2 + (to.y - from.y) ** 2;
+    if (distance < shortest) {
+      shortest = distance;
+      best = slot;
+    }
+  }
+  return best;
 }

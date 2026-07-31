@@ -1,4 +1,4 @@
-import { WINDOWS, type WindowId } from '../types';
+import { windowMeta, type WindowId } from '../types';
 
 export const POP_PARAM = 'pop';
 
@@ -18,7 +18,7 @@ export function popUrl(
 // window.open returns null when the popup blocker eats it, which the ui says out
 // loud rather than failing silently.
 export function popOut(id: WindowId, target: Window = window): PopResult {
-  if (!WINDOWS[id]?.poppable) {
+  if (!windowMeta(id)?.poppable) {
     return { ok: false, reason: 'not-poppable' };
   }
 
@@ -41,5 +41,5 @@ export function readPopMode(
     return null;
   }
   const id = value as WindowId;
-  return WINDOWS[id]?.poppable ? id : null;
+  return windowMeta(id)?.poppable ? id : null;
 }

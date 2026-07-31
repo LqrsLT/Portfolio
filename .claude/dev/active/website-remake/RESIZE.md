@@ -70,6 +70,59 @@ Built as planned, with three things worth writing down:
 The seam handles sit in the 16px gutter the grid already leaves, so no space had to
 be found for them. They show a hairline in the accent colour on hover and focus.
 
+## Rework 2026-07-31: float and tile, for every window
+
+Lars, on seeing it: the terminal still floats from the start, it still resizes when
+the seam under it moves, and floating should be a thing any window can do. The point
+is rearranging - "move cv to be below about and terminal to be below projects".
+
+New model, replacing the terminal special case:
+
+- **Every window starts tiled**, terminal included. Tiled windows do not drag and do
+  not resize on their own, only by their seams.
+- **Any window can be popped out** to float: it drags and resizes freely and no seam
+  touches it. Its slot stays empty while it is out.
+- **A floating window pops back in** to the slot nearest to where it was dropped. If
+  that slot is taken, the two windows swap: the sitting one moves to the slot the
+  floating one left. That swap is the whole rearranging story.
+- **Slots, not windows, are what the templates lay out.** `l1 l2 l3` down the left
+  column, `r1 r2` down the right, plus `m1` for the project list when a detail is
+  open. Slot ids are shared between templates, so a rearrangement survives opening a
+  project.
+- **Placement reconciles rather than trusting itself.** Every render assigns windows
+  to slots: honour the placement where it still makes sense, fall back to each slot's
+  default occupant, then drop leftovers into whatever is free. A stale or impossible
+  placement can therefore never lose a window.
+- **Two kinds of popping out**, and they keep different buttons: floating in the page
+  (new) and opening a real second browser window (the existing map and terminal
+  feature). Different icons, different labels.
+
+## Rework done 2026-07-31
+
+The terminal is no longer a special case anywhere:
+
+- It starts tiled in `l3`, animates in with the same stagger as every other window,
+  and has no `steady` prop or `.wm-window-steady` rule. Both are deleted.
+- Mobile renders it as an ordinary `Window` in the stack, not a `<details>`.
+- `windowContent` returns the terminal like any other content, so the desktop no
+  longer branches on the id when rendering, only when sizing the mobile card.
+
+**Several projects can be open at once.** A project window's id carries its slug
+(`detail:esread`), so:
+
+- Opening a project replaces only the project sitting in the grid. Popped out ones
+  stay exactly where they are, which is what makes comparing two projects work.
+- Opening one that is already open just focuses it.
+- Closing takes an optional slug; without one it closes the one in the grid.
+- The url hash follows the gridded project only. A floating project is a side view,
+  not the page's identity.
+- If the gridded project had been moved to another slot, its replacement inherits
+  that slot.
+
+`WINDOWS` as a fixed record is gone, replaced by `windowMeta(id)`, plus `windowKind`
+and `detailSlugOf`. Templates seat windows by kind rather than by id, so a slot's
+default occupant survives the slug being different every time.
+
 ## Tasks
 
 1. `frontend/src/wm/seams.ts` + test: templates as seam functions, `seamsFor`,

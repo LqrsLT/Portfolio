@@ -1,4 +1,9 @@
-import { SquareArrowOutUpRight, X } from 'lucide-react';
+import {
+  LayoutGrid,
+  PictureInPicture2,
+  SquareArrowOutUpRight,
+  X,
+} from 'lucide-react';
 import { forwardRef, type ReactNode } from 'react';
 import type { WindowId } from '../../wm/types';
 import './Window.css';
@@ -18,10 +23,13 @@ interface WindowProps {
   onFocus: (id: WindowId) => void;
   onClose?: () => void;
   dragHandle?: DragHandle;
+  // out of the grid, into a window that drags and resizes on its own
+  onFloat?: () => void;
+  // back into the grid, at the slot it was dropped nearest to
+  onTile?: () => void;
+  // out of the browser tab entirely, into a second real window
   onPopOut?: () => void;
   resizeGrip?: DragHandle;
-  // windows that open get the reveal animation, permanent ones are just there
-  steady?: boolean;
   children: ReactNode;
 }
 
@@ -35,9 +43,10 @@ const Window = forwardRef<HTMLElement, WindowProps>(function Window(
     onFocus,
     onClose,
     dragHandle,
+    onFloat,
+    onTile,
     onPopOut,
     resizeGrip,
-    steady,
     children,
   },
   ref,
@@ -52,8 +61,8 @@ const Window = forwardRef<HTMLElement, WindowProps>(function Window(
       onFocus={() => onFocus(id)}
       onMouseDown={() => onFocus(id)}
       className={`wm-window relative flex h-full w-full flex-col border bg-bg outline-none transition duration-300 motion-reduce:transition-none ${
-        steady ? 'wm-window-steady' : ''
-      } ${focused ? 'border-accent shadow-focus' : 'border-stroke/30'}`}
+        focused ? 'border-accent shadow-focus' : 'border-stroke/30'
+      }`}
     >
       <header
         {...dragHandle}
@@ -65,6 +74,30 @@ const Window = forwardRef<HTMLElement, WindowProps>(function Window(
       >
         <span>{title}</span>
         <span className="flex items-center">
+          {onFloat && (
+            <button
+              type="button"
+              aria-label={`pop ${title} out of the grid`}
+              onClick={onFloat}
+              className="px-1 hover:text-accent focus-visible:text-accent"
+            >
+              <PictureInPicture2
+                size={16}
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+            </button>
+          )}
+          {onTile && (
+            <button
+              type="button"
+              aria-label={`put ${title} back in the grid`}
+              onClick={onTile}
+              className="px-1 hover:text-accent focus-visible:text-accent"
+            >
+              <LayoutGrid size={16} strokeWidth={1.5} aria-hidden="true" />
+            </button>
+          )}
           {onPopOut && (
             <button
               type="button"

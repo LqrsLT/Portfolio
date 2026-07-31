@@ -1,56 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_TILES, computeLayout, GRID_GAP, terminalSlot } from './layout';
-import type { Rect } from './types';
+import { GRID_GAP, nearestSlot, tileLayout } from './layout';
+import { BASE_WINDOWS } from './seams';
+import { detailId, type Rect, type WindowId } from './types';
 
-// expected rects are hand-derived for this fixed container: fraction * side,
-// then inset by GRID_GAP / 2 on each edge, so 484 = 0.5 * 1000 - 16
+// expected rects are hand-derived for this fixed container: fraction * side, then
+// inset by GRID_GAP / 2 on each edge, so 484 = 0.5 * 1000 - 16
 const CONTAINER = { w: 1000, h: 800 };
-
-describe('computeLayout', () => {
-  it('places the base set on the two-column template', () => {
-    const rects = computeLayout(BASE_TILES, CONTAINER);
-    expect(rects.get('about')).toEqual({ x: 8, y: 8, w: 484, h: 320 });
-    expect(rects.get('skills')).toEqual({ x: 8, y: 344, w: 484, h: 208 });
-    expect(rects.get('projects')).toEqual({ x: 508, y: 8, w: 484, h: 424 });
-    expect(rects.get('cv')).toEqual({ x: 508, y: 448, w: 484, h: 344 });
-  });
-
-  it('uses the three-column template when detail is open', () => {
-    const rects = computeLayout([...BASE_TILES, 'detail'], CONTAINER);
-    expect(rects.size).toBe(5);
-    expect(rects.get('projects')).toEqual({ x: 288, y: 8, w: 324, h: 784 });
-    expect(rects.get('detail')).toEqual({ x: 628, y: 8, w: 364, h: 464 });
-  });
-
-  it('is order-insensitive when matching templates', () => {
-    const a = computeLayout(['cv', 'about', 'projects', 'skills'], CONTAINER);
-    expect(a.get('about')).toEqual({ x: 8, y: 8, w: 484, h: 320 });
-  });
-
-  it('falls back to an even vertical stack for unknown sets', () => {
-    const rects = computeLayout(['about', 'cv'], CONTAINER);
-    expect(rects.get('about')).toEqual({ x: 8, y: 8, w: 984, h: 384 });
-    expect(rects.get('cv')).toEqual({ x: 8, y: 408, w: 984, h: 384 });
-  });
-
-  // guards the templates: a tile set with a slot missing would leave a hole here
-  it('gives every tile of a known set its own rect', () => {
-    for (const tiles of [BASE_TILES, [...BASE_TILES, 'detail'] as const]) {
-      const rects = computeLayout(tiles, CONTAINER);
-      expect(rects.size).toBe(tiles.length);
-      for (const id of tiles) {
-        expect(rects.get(id)).toBeDefined();
-      }
-    }
-  });
-
-  it('keeps a uniform gap between neighbouring rects', () => {
-    const rects = computeLayout(BASE_TILES, CONTAINER);
-    const about = rects.get('about')!;
-    const skills = rects.get('skills')!;
-    expect(skills.y - (about.y + about.h)).toBe(GRID_GAP);
-  });
-});
+const ESREAD = detailId('esread');
 
 function overlaps(a: Rect, b: Rect): boolean {
   return (
@@ -58,47 +14,70 @@ function overlaps(a: Rect, b: Rect): boolean {
   );
 }
 
-describe('the floating terminal', () => {
-  it('fills the room the left column gives up for it', () => {
-    expect(terminalSlot(BASE_TILES, CONTAINER)).toEqual({
-      x: 8,
-      y: 568,
-      w: 484,
-      h: 224,
-    });
+describe('tileLayout', () => {
+  it('places the base set in two columns', () => {
+    const { rects } = tileLayout(BASE_WINDOWS, BASE_WINDOWS, CONTAINER);
+    expect(rects.get('about')).toEqual({ x: 8, y: 8, w: 484, h: 320 });
+    expect(rects.get('skills')).toEqual({ x: 8, y: 344, w: 484, h: 208 });
+    expect(rects.get('terminal')).toEqual({ x: 8, y: 568, w: 484, h: 224 });
+    expect(rects.get('projects')).toEqual({ x: 508, y: 8, w: 484, h: 424 });
+    expect(rects.get('cv')).toEqual({ x: 508, y: 448, w: 484, h: 344 });
   });
 
-  it('keeps its room in the narrower column when detail is open', () => {
-    const slot = terminalSlot([...BASE_TILES, 'detail'], CONTAINER);
-    expect(slot).toEqual({ x: 8, y: 568, w: 264, h: 224 });
-  });
-
-  // the whole point of the reserved slot: nothing is hidden on first paint
-  it('covers no tile of a known set', () => {
-    for (const tiles of [BASE_TILES, [...BASE_TILES, 'detail'] as const]) {
-      const slot = terminalSlot(tiles, CONTAINER);
-      for (const [id, rect] of computeLayout(tiles, CONTAINER)) {
-        expect([id, overlaps(slot, rect)]).toEqual([id, false]);
+  it('gives every window a rect and never overlaps two', () => {
+    const windows: readonly WindowId[] = [...BASE_WINDOWS, ESREAD];
+    const { rects } = tileLayout(windows, windows, CONTAINER);
+    expect(rects.size).toBe(windows.length);
+    const all = [...rects.values()];
+    for (let i = 0; i < all.length; i += 1) {
+      for (let j = i + 1; j < all.length; j += 1) {
+        expect(overlaps(all[i], all[j])).toBe(false);
       }
     }
   });
 
-  it('sits a gap below the tile above it', () => {
-    const skills = computeLayout(BASE_TILES, CONTAINER).get('skills')!;
-    const slot = terminalSlot(BASE_TILES, CONTAINER);
-    expect(slot.y - (skills.y + skills.h)).toBe(GRID_GAP);
+  it('keeps a uniform gap between neighbours', () => {
+    const { rects } = tileLayout(BASE_WINDOWS, BASE_WINDOWS, CONTAINER);
+    const about = rects.get('about')!;
+    const skills = rects.get('skills')!;
+    expect(skills.y - (about.y + about.h)).toBe(GRID_GAP);
   });
 
-  it('falls back to the lower left for a set with no template', () => {
-    const slot = terminalSlot(['about', 'cv'], CONTAINER);
-    expect(slot).toEqual({ x: GRID_GAP, y: 504, w: 520, h: 280 });
+  it('leaves the slot of a floating window standing empty', () => {
+    const tiled = BASE_WINDOWS.filter((id) => id !== 'terminal');
+    const { rects, slots } = tileLayout(BASE_WINDOWS, tiled, CONTAINER);
+    expect(rects.has('terminal')).toBe(false);
+    // the room is still there, so putting it back has somewhere to go
+    expect(slots.get('l3')).toEqual({ x: 8, y: 568, w: 484, h: 224 });
   });
 
-  it('shrinks to fit a container too small for it', () => {
-    const slot = terminalSlot(['about', 'cv'], { w: 400, h: 300 });
-    expect(slot.w).toBe(368);
-    expect(slot.h).toBe(268);
-    expect(slot.x).toBeGreaterThanOrEqual(0);
-    expect(slot.y).toBeGreaterThanOrEqual(0);
+  it('swaps two windows when the placement says so', () => {
+    const { rects } = tileLayout(
+      BASE_WINDOWS,
+      BASE_WINDOWS,
+      CONTAINER,
+      {},
+      { l3: 'cv', r2: 'terminal' },
+    );
+    expect(rects.get('cv')).toEqual({ x: 8, y: 568, w: 484, h: 224 });
+    expect(rects.get('terminal')).toEqual({ x: 508, y: 448, w: 484, h: 344 });
+  });
+});
+
+describe('nearestSlot', () => {
+  const { slots } = tileLayout(BASE_WINDOWS, BASE_WINDOWS, CONTAINER);
+
+  it('finds the slot a window was dropped on top of', () => {
+    expect(nearestSlot(slots, { x: 8, y: 8, w: 484, h: 320 })).toBe('l1');
+    expect(nearestSlot(slots, { x: 508, y: 448, w: 484, h: 344 })).toBe('r2');
+  });
+
+  it('picks the closest one for a window dropped between slots', () => {
+    // just below the middle of the left column, so nearer the bottom slot
+    expect(nearestSlot(slots, { x: 20, y: 600, w: 200, h: 120 })).toBe('l3');
+  });
+
+  it('is null when there are no slots at all', () => {
+    expect(nearestSlot(new Map(), { x: 0, y: 0, w: 10, h: 10 })).toBeNull();
   });
 });

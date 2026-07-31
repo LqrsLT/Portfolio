@@ -17,7 +17,11 @@ import { usePrefersReducedMotion } from '../../state/usePrefersReducedMotion';
 import { useWorld, type World } from '../../state/useWorld';
 import { WmProvider } from '../../state/WmProvider';
 import { useWm } from '../../state/wmContext';
-import { visibleTiles } from '../../state/wmReducer';
+import {
+  tiledDetail,
+  tiledWindows,
+  visibleWindows,
+} from '../../state/wmReducer';
 import type { CommandActions } from '../../terminal/types';
 import {
   clampSize,
@@ -31,28 +35,51 @@ import { seamsFor } from '../../wm/seams';
 import { readHashSlug, writeHashSlug } from '../../wm/hash';
 import { popOut, readPopMode } from '../../wm/world/popout';
 import { spatialLinesAllowed } from '../../wm/world/tiers';
-import { computeLayout, terminalSlot } from '../../wm/layout';
-import { WINDOWS, type WindowId } from '../../wm/types';
+import { nearestSlot, tileLayout } from '../../wm/layout';
+import type { DragHandle } from '../Window/Window';
+import {
+  detailSlugOf,
+  windowMeta,
+  type Rect,
+  type WindowId,
+} from '../../wm/types';
 
-// ctrl and an arrow nudge the terminal by this many pixels
+// a popped out window lands this far off its old tile, so it reads as loose
+const FLOAT_OFFSET = 12;
+
+// ctrl and an arrow nudge a floating window by this many pixels
 const KEY_RESIZE_STEP = 24;
+
+const RESIZE_KEYS: Record<string, { w: number; h: number } | undefined> = {
+  ArrowRight: { w: KEY_RESIZE_STEP, h: 0 },
+  ArrowLeft: { w: -KEY_RESIZE_STEP, h: 0 },
+  ArrowDown: { w: 0, h: KEY_RESIZE_STEP },
+  ArrowUp: { w: 0, h: -KEY_RESIZE_STEP },
+};
 
 function windowContent(
   id: WindowId,
-  detailSlug: string | null,
+  actions: CommandActions,
+  focusInput: boolean,
   onOpen: (slug: string) => void,
 ) {
+  const slug = detailSlugOf(id);
+  if (slug) {
+    return <ProjectDetail slug={slug} />;
+  }
+
   switch (id) {
     case 'about':
       return <About />;
     case 'projects':
       return <Projects onOpen={onOpen} />;
-    case 'detail':
-      return detailSlug ? <ProjectDetail slug={detailSlug} /> : null;
     case 'skills':
       return <Skills />;
     case 'cv':
       return <Cv />;
+    case 'terminal':
+      // the wm focusing the terminal means the caret belongs there
+      return <Terminal actions={actions} focusInput={focusInput} />;
     default:
       return null;
   }
@@ -61,9 +88,13 @@ function windowContent(
 function Workspace1() {
   const { state, dispatch } = useWm();
   const { ref, size } = useContainerSize<HTMLDivElement>();
-  const tiles = visibleTiles(state);
-  const rects = size ? computeLayout(tiles, size, state.splits) : null;
-  const seams = seamsFor(tiles, state.splits);
+  const windows = visibleWindows(state);
+  const tiled = tiledWindows(state);
+  const layout = size
+    ? tileLayout(windows, tiled, size, state.splits, state.placement)
+    : null;
+  const seams = seamsFor(windows, state.splits);
+  const openDetail = tiledDetail(state);
   const onOpen = (slug: string) => dispatch({ type: 'OPEN_DETAIL', slug });
   const onFocus = (id: WindowId) => dispatch({ type: 'FOCUS', id });
   const detailCardRef = useRef<HTMLDivElement | null>(null);
@@ -71,7 +102,7 @@ function Workspace1() {
   const projectsSectionRef = useRef<HTMLElement | null>(null);
   const isFirstRender = useRef(true);
   const sectionRef = (id: WindowId) => {
-    if (id === 'detail') {
+    if (detailSlugOf(id)) {
       return detailSectionRef;
     }
     return id === 'projects' ? projectsSectionRef : undefined;
@@ -88,115 +119,146 @@ function Workspace1() {
 
   const [popBlocked, setPopBlocked] = useState(false);
   const [seamDragging, setSeamDragging] = useState(false);
-  const onPopOutTerminal = () => setPopBlocked(!popOut('terminal').ok);
-  const slot = size ? terminalSlot(tiles, size, state.splits) : null;
-  // a resized terminal keeps its size, the reserved slot only sets the default
-  const termSize =
-    size && slot
-      ? state.terminalSize
-        ? clampSize(state.terminalSize, size)
-        : { w: slot.w, h: slot.h }
-      : null;
-  // a window dragged to the far edge has to come back when the desktop shrinks
-  const termPos =
-    size && slot && termSize
-      ? state.terminalPos
-        ? clampToContainer(state.terminalPos, termSize, size)
-        : { x: slot.x, y: slot.y }
-      : null;
   const dragOrigin = useRef<DragOrigin | null>(null);
   const resizeOrigin = useRef<ResizeOrigin | null>(null);
 
-  const dragHandle =
-    size && termPos && termSize
-      ? {
-          onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
-            dragOrigin.current = {
-              pointer: { x: e.clientX, y: e.clientY },
-              window: termPos,
-            };
-            e.currentTarget.setPointerCapture(e.pointerId);
-            dispatch({ type: 'FOCUS', id: 'terminal' });
-          },
-          onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
-            if (!dragOrigin.current) {
-              return;
-            }
-            dispatch({
-              type: 'MOVE_TERMINAL',
-              pos: dragTo(
-                dragOrigin.current,
-                { x: e.clientX, y: e.clientY },
-                termSize,
-                size,
-              ),
-            });
-          },
-          onPointerUp: (e: React.PointerEvent<HTMLElement>) => {
-            dragOrigin.current = null;
-            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-              e.currentTarget.releasePointerCapture(e.pointerId);
-            }
-          },
-        }
-      : undefined;
+  const floatingRect = (id: WindowId): Rect | null => {
+    const window = state.floating[id];
+    if (!window || !size) {
+      return null;
+    }
+    const windowSize = clampSize(window.size, size);
+    const pos = clampToContainer(window.pos, windowSize, size);
+    return { ...pos, ...windowSize };
+  };
 
-  const resizeGrip =
-    size && termPos && termSize
-      ? {
-          onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
-            resizeOrigin.current = {
-              pointer: { x: e.clientX, y: e.clientY },
-              size: termSize,
-            };
-            e.currentTarget.setPointerCapture(e.pointerId);
-            dispatch({ type: 'FOCUS', id: 'terminal' });
-          },
-          onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
-            if (!resizeOrigin.current) {
-              return;
-            }
-            dispatch({
-              type: 'RESIZE_TERMINAL',
-              size: resizeTo(
-                resizeOrigin.current,
-                { x: e.clientX, y: e.clientY },
-                termPos,
-                size,
-              ),
-            });
-          },
-          onPointerUp: (e: React.PointerEvent<HTMLElement>) => {
-            resizeOrigin.current = null;
-            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-              e.currentTarget.releasePointerCapture(e.pointerId);
-            }
-          },
-        }
-      : undefined;
-
-  // the grip is pointer only, so the keyboard gets ctrl and an arrow instead
-  const onTerminalKeyDown = (e: React.KeyboardEvent) => {
-    if (!e.ctrlKey || !size || !termSize) {
+  // a popped out window starts exactly where its tile was, so nothing jumps
+  const onFloatWindow = (id: WindowId) => {
+    const from = layout?.rects.get(id);
+    if (!from || !size || !layout) {
       return;
     }
-    const step =
-      e.key === 'ArrowRight'
-        ? { w: KEY_RESIZE_STEP, h: 0 }
-        : e.key === 'ArrowLeft'
-          ? { w: -KEY_RESIZE_STEP, h: 0 }
-          : e.key === 'ArrowDown'
-            ? { w: 0, h: KEY_RESIZE_STEP }
-            : e.key === 'ArrowUp'
-              ? { w: 0, h: -KEY_RESIZE_STEP }
-              : null;
+    const home =
+      Object.entries(layout.occupants).find(([, who]) => who === id)?.[0] ??
+      null;
+    dispatch({
+      type: 'FLOAT_WINDOW',
+      id,
+      pos: { x: from.x + FLOAT_OFFSET, y: from.y + FLOAT_OFFSET },
+      size: clampSize({ w: from.w, h: from.h }, size),
+      home,
+    });
+  };
+
+  const onTileWindow = (id: WindowId) => {
+    const rect = floatingRect(id);
+    if (!rect || !layout) {
+      return;
+    }
+    const slot = nearestSlot(layout.slots, rect);
+    if (!slot) {
+      return;
+    }
+    dispatch({
+      type: 'TILE_WINDOW',
+      id,
+      slot,
+      displaced: layout.occupants[slot],
+    });
+  };
+
+  const dragHandleFor = (id: WindowId): DragHandle | undefined => {
+    const rect = floatingRect(id);
+    if (!rect || !size) {
+      return undefined;
+    }
+    const windowSize = { w: rect.w, h: rect.h };
+    return {
+      onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+        dragOrigin.current = {
+          pointer: { x: e.clientX, y: e.clientY },
+          window: { x: rect.x, y: rect.y },
+        };
+        e.currentTarget.setPointerCapture(e.pointerId);
+        dispatch({ type: 'FOCUS', id });
+      },
+      onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
+        if (!dragOrigin.current) {
+          return;
+        }
+        dispatch({
+          type: 'MOVE_WINDOW',
+          id,
+          pos: dragTo(
+            dragOrigin.current,
+            { x: e.clientX, y: e.clientY },
+            windowSize,
+            size,
+          ),
+        });
+      },
+      onPointerUp: (e: React.PointerEvent<HTMLElement>) => {
+        dragOrigin.current = null;
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }
+      },
+    };
+  };
+
+  const resizeGripFor = (id: WindowId): DragHandle | undefined => {
+    const rect = floatingRect(id);
+    if (!rect || !size) {
+      return undefined;
+    }
+    return {
+      onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+        resizeOrigin.current = {
+          pointer: { x: e.clientX, y: e.clientY },
+          size: { w: rect.w, h: rect.h },
+        };
+        e.currentTarget.setPointerCapture(e.pointerId);
+        dispatch({ type: 'FOCUS', id });
+      },
+      onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
+        if (!resizeOrigin.current) {
+          return;
+        }
+        dispatch({
+          type: 'RESIZE_WINDOW',
+          id,
+          size: resizeTo(
+            resizeOrigin.current,
+            { x: e.clientX, y: e.clientY },
+            { x: rect.x, y: rect.y },
+            size,
+          ),
+        });
+      },
+      onPointerUp: (e: React.PointerEvent<HTMLElement>) => {
+        resizeOrigin.current = null;
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }
+      },
+    };
+  };
+
+  // the grip is pointer only, so the keyboard gets ctrl and an arrow instead
+  const onFloatingKeyDown = (id: WindowId) => (e: React.KeyboardEvent) => {
+    const rect = floatingRect(id);
+    if (!e.ctrlKey || !size || !rect) {
+      return;
+    }
+    const step = RESIZE_KEYS[e.key];
     if (!step) {
       return;
     }
     e.preventDefault();
     dispatch({
-      type: 'RESIZE_TERMINAL',
-      size: clampSize({ w: termSize.w + step.w, h: termSize.h + step.h }, size),
+      type: 'RESIZE_WINDOW',
+      id,
+      size: clampSize({ w: rect.w + step.w, h: rect.h + step.h }, size),
     });
   };
 
@@ -207,14 +269,14 @@ function Workspace1() {
       isFirstRender.current = false;
       return;
     }
-    const target = state.detailSlug
+    const target = openDetail
       ? detailSectionRef.current
       : projectsSectionRef.current;
     target?.focus();
-  }, [state.detailSlug]);
+  }, [openDetail]);
 
   useEffect(() => {
-    if (state.detailSlug && detailCardRef.current) {
+    if (openDetail && detailCardRef.current) {
       const instant = window.matchMedia(
         '(prefers-reduced-motion: reduce)',
       ).matches;
@@ -223,71 +285,67 @@ function Workspace1() {
         block: 'nearest',
       });
     }
-  }, [state.detailSlug]);
+  }, [openDetail]);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape' && state.detailSlug) {
+    if (e.key === 'Escape' && openDetail) {
       dispatch({ type: 'CLOSE_DETAIL' });
     }
   };
 
+  const contentFor = (id: WindowId) =>
+    windowContent(id, actions, state.focused === id, onOpen);
+
+  const chromeFor = (id: WindowId) => {
+    const meta = windowMeta(id);
+    const slug = detailSlugOf(id);
+    return {
+      id,
+      title: meta.title,
+      focused: state.focused === id,
+      onFocus,
+      onClose: meta.closable
+        ? () => dispatch({ type: 'CLOSE_DETAIL', slug: slug ?? undefined })
+        : undefined,
+      onPopOut: meta.poppable ? () => setPopBlocked(!popOut(id).ok) : undefined,
+    };
+  };
+
   return (
     <div ref={ref} className="relative min-h-0 flex-1" onKeyDown={onKeyDown}>
-      {/* mobile: stacked cards, desktop: absolute rects from the layout core */}
+      {/* mobile: one stack, nothing floats and nothing resizes */}
       {!isDesktop && (
         <div className="flex flex-col gap-4 p-4">
-          {tiles.map((id) => (
+          {windows.map((id) => (
             <div
               key={id}
-              ref={id === 'detail' ? detailCardRef : undefined}
+              ref={detailSlugOf(id) ? detailCardRef : undefined}
+              className={id === 'terminal' ? 'h-72' : undefined}
               style={
                 {
-                  '--wm-stagger': `${tiles.indexOf(id) * 120}ms`,
+                  '--wm-stagger': `${windows.indexOf(id) * 120}ms`,
                 } as React.CSSProperties
               }
             >
               <Window
-                key={id === 'detail' ? `detail-${state.detailSlug}` : id}
                 ref={sectionRef(id)}
-                id={id}
-                title={WINDOWS[id].title}
-                focused={state.focused === id}
-                onFocus={onFocus}
-                onClose={
-                  WINDOWS[id].closable
-                    ? () => dispatch({ type: 'CLOSE_DETAIL' })
-                    : undefined
-                }
+                {...chromeFor(id)}
+                onPopOut={undefined}
               >
-                {windowContent(id, state.detailSlug, onOpen)}
+                {contentFor(id)}
               </Window>
             </div>
           ))}
-          {/* narrow screens get it folded away rather than floating, but it
-              still starts open and stays in the stack */}
-          <details
-            open
-            className="wm-window border border-stroke/30"
-            style={
-              {
-                '--wm-stagger': `${tiles.length * 120}ms`,
-              } as React.CSSProperties
-            }
-          >
-            <summary className="cursor-pointer border-b border-inherit px-3 py-1 font-mono text-xs lowercase tracking-wide marker:text-accent">
-              terminal
-            </summary>
-            <div className="h-64 p-4">
-              <Terminal actions={actions} />
-            </div>
-          </details>
         </div>
       )}
       {isDesktop && (
         <div>
-          {rects &&
-            tiles.map((id) => {
-              const r = rects.get(id)!;
+          {layout &&
+            tiled.map((id) => {
+              const r = layout.rects.get(id);
+              if (!r) {
+                return null;
+              }
               return (
                 <div
                   key={id}
@@ -301,24 +359,16 @@ function Workspace1() {
                       transform: `translate(${r.x}px, ${r.y}px)`,
                       width: r.w,
                       height: r.h,
-                      '--wm-stagger': `${tiles.indexOf(id) * 120}ms`,
+                      '--wm-stagger': `${windows.indexOf(id) * 120}ms`,
                     } as React.CSSProperties
                   }
                 >
                   <Window
-                    key={id === 'detail' ? `detail-${state.detailSlug}` : id}
                     ref={sectionRef(id)}
-                    id={id}
-                    title={WINDOWS[id].title}
-                    focused={state.focused === id}
-                    onFocus={onFocus}
-                    onClose={
-                      WINDOWS[id].closable
-                        ? () => dispatch({ type: 'CLOSE_DETAIL' })
-                        : undefined
-                    }
+                    {...chromeFor(id)}
+                    onFloat={() => onFloatWindow(id)}
                   >
-                    {windowContent(id, state.detailSlug, onOpen)}
+                    {contentFor(id)}
                   </Window>
                 </div>
               );
@@ -332,52 +382,51 @@ function Workspace1() {
               onDragging={setSeamDragging}
             />
           )}
-          {termPos && termSize && (
-            // no transition here: a dragged window has to track the pointer
-            <div
-              className="absolute"
-              onKeyDown={onTerminalKeyDown}
-              style={
-                {
-                  transform: `translate(${termPos.x}px, ${termPos.y}px)`,
-                  width: termSize.w,
-                  height: termSize.h,
-                } as React.CSSProperties
-              }
-            >
-              <Window
-                id="terminal"
-                title="terminal"
-                focused={state.focused === 'terminal'}
-                onFocus={onFocus}
-                dragHandle={dragHandle}
-                onPopOut={onPopOutTerminal}
-                resizeGrip={resizeGrip}
-                steady
+          {windows.map((id) => {
+            const rect = floatingRect(id);
+            if (!rect) {
+              return null;
+            }
+            return (
+              // no transition here: a dragged window has to track the pointer
+              <div
+                key={`floating-${id}`}
+                className="absolute z-20"
+                onKeyDown={onFloatingKeyDown(id)}
+                style={
+                  {
+                    transform: `translate(${rect.x}px, ${rect.y}px)`,
+                    width: rect.w,
+                    height: rect.h,
+                  } as React.CSSProperties
+                }
               >
-                {/* the wm focusing the terminal means the caret belongs there */}
-                <Terminal
-                  actions={actions}
-                  focusInput={state.focused === 'terminal'}
-                />
-              </Window>
-              {popBlocked && (
-                <p
-                  role="status"
-                  className="mt-1 font-mono text-xs text-stroke/70"
+                <Window
+                  {...chromeFor(id)}
+                  ref={sectionRef(id)}
+                  dragHandle={dragHandleFor(id)}
+                  resizeGrip={resizeGripFor(id)}
+                  onTile={() => onTileWindow(id)}
                 >
-                  the browser blocked the second window. allow popups for this
-                  site, then try again.
-                </p>
-              )}
-            </div>
+                  {contentFor(id)}
+                </Window>
+              </div>
+            );
+          })}
+          {popBlocked && (
+            <p
+              role="status"
+              className="absolute bottom-2 left-2 font-mono text-xs text-stroke/70"
+            >
+              the browser blocked the second window. allow popups for this site,
+              then try again.
+            </p>
           )}
         </div>
       )}
     </div>
   );
 }
-
 function Workspace2({ world }: { world: World }) {
   const { dispatch } = useWm();
   const isDesktop = useIsDesktop();
@@ -469,10 +518,11 @@ function DesktopInner() {
     }
   }, [world.selection, dispatch]);
 
-  // the url follows the open detail tile, and editing it by hand still works
+  // the url follows the project in the grid, and editing it by hand still works
+  const inGrid = tiledDetail(state);
   useEffect(() => {
-    writeHashSlug(state.detailSlug);
-  }, [state.detailSlug]);
+    writeHashSlug(inGrid);
+  }, [inGrid]);
 
   useEffect(() => {
     const onHashChange = () => {
@@ -512,7 +562,7 @@ function PopMode({ id }: { id: WindowId }) {
 
   return (
     <main className="h-dvh p-4">
-      <Window id={id} title={WINDOWS[id].title} focused onFocus={() => {}}>
+      <Window id={id} title={windowMeta(id).title} focused onFocus={() => {}}>
         {id === 'map' ? (
           <MapWindow selection={world.selection} onSelect={world.select} />
         ) : (

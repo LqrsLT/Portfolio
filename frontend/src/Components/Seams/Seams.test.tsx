@@ -2,8 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Seams from './Seams';
-import { seamsFor } from '../../wm/seams';
-import { BASE_TILES } from '../../wm/layout';
+import { BASE_WINDOWS, seamsFor } from '../../wm/seams';
 
 afterEach(cleanup);
 
@@ -14,7 +13,7 @@ function setup() {
   const ref = { current: document.createElement('div') };
   render(
     <Seams
-      seams={seamsFor(BASE_TILES)}
+      seams={seamsFor(BASE_WINDOWS)}
       container={CONTAINER}
       containerRef={ref}
       onResize={onResize}
@@ -60,7 +59,7 @@ describe('Seams', () => {
   it('steps a row seam with up and down', () => {
     const onResize = setup();
     fireEvent.keyDown(
-      screen.getByRole('separator', { name: 'height of about' }),
+      screen.getByRole('separator', { name: 'height of the top left window' }),
       {
         key: 'ArrowDown',
       },
@@ -86,14 +85,14 @@ describe('Seams', () => {
     const ref = { current: document.createElement('div') };
     render(
       <Seams
-        seams={seamsFor(BASE_TILES, { 'left-top': 0.57 })}
+        seams={seamsFor(BASE_WINDOWS, { 'left-top': 0.57 })}
         container={CONTAINER}
         containerRef={ref}
         onResize={onResize}
       />,
     );
     fireEvent.keyDown(
-      screen.getByRole('separator', { name: 'height of about' }),
+      screen.getByRole('separator', { name: 'height of the top left window' }),
       {
         key: 'ArrowDown',
       },
