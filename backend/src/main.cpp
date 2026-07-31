@@ -1,11 +1,15 @@
 #include "crow.h"
 #include "database/queries.hpp"
+#include "host/host.hpp"
 
 namespace
 {
     constexpr int PORT              = 5000;
+    constexpr int HTTP_OK           = 200;
     constexpr int HTTP_NOT_FOUND    = 404;
     constexpr int HTTP_SERVER_ERROR = 500;
+
+    constexpr const char* ERROR_BODY = R"({"error":"request failed"})";
 
     const char* error_name(DB_ERRORS error)
     {
@@ -21,24 +25,38 @@ namespace
         }
     }
 
+    crow::response json_response(int status, const std::string& body)
+    {
+        crow::response res(status, body);
+        res.add_header("Content-Type", "application/json");
+        return res;
+    }
+
     // Errors stop here. The client gets a status and a neutral body, the reason
     // goes to the log only.
     crow::response to_response(const std::expected<nlohmann::json, DB_ERRORS>& result)
     {
         if (result)
         {
-            crow::response res(result->dump());
-            res.add_header("Content-Type", "application/json");
-            return res;
+            return json_response(HTTP_OK, result->dump());
         }
 
         const int status =
             result.error() == DB_ERRORS::NO_ROWS ? HTTP_NOT_FOUND : HTTP_SERVER_ERROR;
         CROW_LOG_ERROR << "database error: " << error_name(result.error());
 
-        crow::response res(status, R"({"error":"request failed"})");
-        res.add_header("Content-Type", "application/json");
-        return res;
+        return json_response(status, ERROR_BODY);
+    }
+
+    crow::response to_response(const std::expected<nlohmann::json, HOST::HOST_ERRORS>& result)
+    {
+        if (result)
+        {
+            return json_response(HTTP_OK, result->dump());
+        }
+
+        CROW_LOG_ERROR << "host error: could not read the machine's own files";
+        return json_response(HTTP_SERVER_ERROR, ERROR_BODY);
     }
 }  // namespace
 
@@ -55,6 +73,8 @@ int main()
     CROW_ROUTE(app, "/api/projects")([]() { return to_response(QUERIES::projects()); });
 
     CROW_ROUTE(app, "/api/cv")([]() { return to_response(QUERIES::cv()); });
+
+    CROW_ROUTE(app, "/api/host")([]() { return to_response(HOST::stats()); });
 
     app.port(PORT).multithreaded().run();
 }
