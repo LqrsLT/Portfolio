@@ -136,6 +136,42 @@ Commit: `feat: wire workspace 2, the pop-out cta and the degradation tiers`
   no test here can cover.
 - Never push. Ask Lars to push, then open the PR into `development`.
 
+## Outcome (2026-07-31)
+
+Tasks 1 to 6 are done and committed on `feat/world-map`. Verification at the end of
+the phase: eslint clean, `tsc --noEmit` clean, 150 tests passing, `npm run build`
+green, and the dev server serves both the desktop and `?pop=map`. No backend change,
+so no CMake build was needed.
+
+Decisions made during the work, beyond the planning ones above:
+
+- **The bar chip CTA was dropped.** `DESIGN.md` asked for one, but the action now has
+  two homes already: the pop-out button in the map's own window chrome, and the
+  button in the ws2 panel next to the paragraph explaining what it does. A third
+  entry point in a bar that already carries five modules would be clutter.
+- **The tier heuristic tests for coordinates stuck at the origin**, not for
+  "positions never vary while peers move" as `DESIGN.md` put it. Never leaving `0,0`
+  is the actual native-Wayland signature, and unlike the original phrasing it can be
+  decided from one window's own samples, which makes it testable without two
+  browsers. The manual override in the ws2 panel covers anything the heuristic misses.
+- **The map draws one frame per change; only the spatial lines run a continuous rAF
+  loop.** The graph layout is settled before it is ever drawn, so redrawing it every
+  frame would burn battery for an identical picture. Window positions, by contrast,
+  change with no event to listen for, so the lines have to poll. Both stop when
+  `document.hidden`.
+- **The component is `MapWindow`, in `windows/Map.tsx`.** Naming the function `Map`
+  shadowed the global `Map` inside its own module, which forced a `global.Map` to get
+  the real one back.
+- **Selection carries the tech slug, not the label.** `{kind: 'tech', id: 'cpp'}`
+  rather than `'C++'`, so the value stays url-safe and stable if a label is edited.
+- **`useIsDesktop` and `usePrefersReducedMotion` were extracted** from the media
+  query logic Workspace1 had inline, since ws2 and the spatial lines need the same
+  answers.
+
+Not verified in a browser: no browser tools in this session, so the graph's visual
+balance, the pop-out flow and the spatial lines are covered by tests and code review
+only. The tier detection in particular wants a real two-window trial.
+
 ## Carried in
 
 - The terminal pop-out button, deferred from phase 3, lands in task 4.
