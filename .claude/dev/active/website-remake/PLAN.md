@@ -147,9 +147,9 @@ Fixed by giving it the one thing a grid cannot do, searching:
 - Matching lives in `frontend/src/terminal/search.ts` as pure functions over the api
   types, so it is tested without a terminal or a network.
 
-Still open if the terminal needs more: a `host` command over a new backend endpoint
-reading real uptime, load and CPU temp off the Pi. That was the other candidate on
-2026-07-31 and it is the only one that would put the C++ side on show. Not built.
+The other candidate, a `host` command over a new backend endpoint, was built the same
+day. See `HOST-COMMAND.md` in this folder. `help` also stopped hiding the unix
+aliases while that landed.
 
 ## Release carry-ins (from phase 4)
 

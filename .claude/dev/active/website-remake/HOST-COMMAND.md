@@ -47,6 +47,22 @@ the normal case on a dev laptop. Everything else always exists on Linux.
   real uptime, load and temperature, which is what makes the joke land. `host` is
   the plain listing for anyone who just wants the numbers.
 
+## Done 2026-07-31
+
+Built as planned. Two extras decided while building:
+
+- **`help` stops hiding anything.** Lars asked why `ls` was not listed, then said to
+  show them all. The `hidden` flag is gone from `Command` entirely and `ORDER` lists
+  all fifteen: content commands first, then the unix forms and `neofetch`.
+- **`neofetch` degrades instead of failing.** If `/api/host` is unreachable, for
+  instance a frontend newer than the Pi's backend, it catches, rethrows aborts only,
+  and prints the old hardcoded "raspberry pi, docker" line. `host` itself stays
+  strict and lets the terminal print the failure.
+
+Checked against the live container: kernel and load and CPU temperature all real,
+`model` null on this x86 dev box as expected. The Pi is the machine that will fill
+in the board name.
+
 ## Tasks
 
 1. `backend/src/host/host.cpp` + `.hpp`, `HOST::stats()` returning
