@@ -10,6 +10,7 @@ import { useContainerSize } from '../../state/useContainerSize';
 import { WmProvider } from '../../state/WmProvider';
 import { useWm } from '../../state/wmContext';
 import { visibleTiles } from '../../state/wmReducer';
+import { readHashSlug, writeHashSlug } from '../../wm/hash';
 import { computeLayout } from '../../wm/layout';
 import { WINDOWS, type WindowId } from '../../wm/types';
 
@@ -158,6 +159,21 @@ function Workspace2() {
 
 function DesktopInner() {
   const { state, dispatch } = useWm();
+
+  // the url follows the open detail tile, and editing it by hand still works
+  useEffect(() => {
+    writeHashSlug(state.detailSlug);
+  }, [state.detailSlug]);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const slug = readHashSlug();
+      dispatch(slug ? { type: 'OPEN_DETAIL', slug } : { type: 'CLOSE_DETAIL' });
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [dispatch]);
+
   return (
     <main className="flex h-dvh flex-col">
       <Bar
