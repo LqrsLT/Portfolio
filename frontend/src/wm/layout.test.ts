@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { BASE_TILES, computeLayout, GRID_GAP } from './layout';
 
+// expected rects are hand-derived for this fixed container: fraction * side,
+// then inset by GRID_GAP / 2 on each edge, so 484 = 0.5 * 1000 - 16
 const CONTAINER = { w: 1000, h: 800 };
 
 describe('computeLayout', () => {
