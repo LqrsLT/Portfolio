@@ -218,20 +218,24 @@ unlike a circle, has no symmetry for the forces to cancel out against:
 | constant        | value  | what it does                                        |
 |-----------------|--------|-----------------------------------------------------|
 | `ITERATIONS`    | 300    | fixed count, so it always terminates                |
-| `REPULSION`     | 24000  | how hard every node pushes every other              |
+| `REPULSION`     | 6000   | how hard every node pushes every other              |
 | `SPRING`        | 0.05   | edge stiffness                                      |
 | `SPRING_LENGTH` | 90     | rest length of an edge, in px                       |
 | `DAMPING`       | 0.82   | velocity retained per step, settles the system      |
+| `CENTRING`      | 0.01   | weak pull to the middle, so the box is not a wall   |
 | `PADDING`       | 48     | keeps nodes and their labels off the window edge    |
 
 It runs once, settles, and stops. There is no animation loop — see section 7.
 
 ---
 
-## 6. What it actually draws today, and the problem with it
+## 6. What it draws, and the wall it used to hit
 
-This is the real output: `buildGraph` + `layout` run against the seed data in a
+These are real output: `buildGraph` + `layout` run against the seed data in a
 1000x560 box, rendered to ASCII (`O` project, `o` technology, `.` edge).
+
+The first pass, at `REPULSION = 24000` with no centring force, was wrong in a way that
+only showed up once it reached a browser:
 
 ```
      o........O........o......o Kotlin            ...o.ESP-IDF..O.ESCam.........o ESP-NOW
@@ -283,17 +287,17 @@ the thing the map exists to show: the C++ / ESP-IDF cluster.
 
 Measured on the current data:
 
-| settings                            | nodes pinned to the wall | closest pair |
-|-------------------------------------|--------------------------|--------------|
-| current (repulsion 24000)           | 14 / 25                  | 66px         |
+| settings                             | nodes pinned to the wall | closest pair |
+|--------------------------------------|--------------------------|--------------|
+| the first pass (repulsion 24000)     | 14 / 25                  | 66px         |
 | repulsion 8000                       | 9 / 25                   | 63px         |
-| repulsion 6000 + centring 0.01       | **1 / 25**               | 60px         |
+| **repulsion 6000 + centring 0.01**   | **1 / 25**               | 60px         |
 | repulsion 4000 + centring 0.02       | 0 / 25                   | 42px (clumps)|
 
 "Centring" is a weak pull toward the middle, proportional to distance
-(`f += (centre - p) * 0.01`), which is the standard fix: it gives the simulation a
-reason to stay inside the box instead of needing the clamp as a backstop. At 6000/0.01
-the same graph lays out like this:
+(`f += (centre - p) * 0.01`). It gives the simulation a reason to stay inside the box
+instead of needing the clamp as a backstop. 6000/0.01 is what shipped, and the same
+graph now lays out like this:
 
 ```
                                            .O ESRead Android
@@ -329,9 +333,14 @@ the same graph lays out like this:
                                               o Go         O.WorldMap
 ```
 
-Same code, three constants different, and now `C++` sits in the middle with `ESRead`,
-`ESCam`, `Volumetric Display`, `Flux` and `This website` around it, which is the actual
-shape of the work. This is the first thing to fix — see section 12.
+Same code, two constants different and one force added, and now `C++` sits in the
+middle with `ESRead`, `ESCam`, `Volumetric Display`, `Flux` and `This website` around
+it, which is the actual shape of the work.
+
+The layout tests assert properties, not coordinates: every node inside the box, the same
+input laying out the same way twice, connected nodes ending up closer than unconnected
+ones. So retuning the constants did not touch a single assertion, which is the point of
+testing a layout that way.
 
 ---
 
@@ -361,6 +370,30 @@ graph back. That is the whole interaction.
 
 `hitTest()` is the click side of the same picture: nearest node within 14px of the
 pointer, or `null`, which clears the selection.
+
+### Labels have to fight for their space
+
+A label is drawn to the right of its node, which runs it off the canvas for any node
+near the right edge. `placeLabel()` measures the text, flips it to the left when the
+right side would overflow, and returns `null` when it lands on a label already placed:
+
+```
+   node near the right edge          two nodes too close together
+   ────────────────────────          ────────────────────────────
+   ...........o WebAssembly|         o React
+              ^ clipped              o PostgreSQL   <- both drawn, both unreadable
+
+   WebAssembly o...........|         o React
+   ^ flipped left                    o             <- second label dropped
+```
+
+Order decides who wins: the lit neighbourhood first, then projects, then technologies
+(`labelOrder()`). So when a crowd forces a drop, what disappears is never the thing
+being looked at.
+
+The legend above the canvas states the grammar in words, because a filled 6px disc and
+a 4px ring is not a distinction anyone decodes unaided: `project`, `technology`,
+`used in`.
 
 ### One frame per change
 
@@ -518,7 +551,11 @@ tiers, and the site figures out which one it is on.
 | T2   | single window, or mobile             | n/a  | mobile hides it | no |
 
 The heuristic checks for **coordinates stuck at the origin** across four samples, which
-is the actual native-Wayland signature. `DESIGN.md` had originally phrased it as
+is the actual native-Wayland signature. It samples `screenX`/`screenY` raw. That matters:
+the rect presence broadcasts has the chrome height folded into its `y`
+(`screenY + (outerHeight - innerHeight)`), and feeding *that* to the heuristic was the
+phase-4 bug that made the check impossible to trigger. `y` was never 0, so a browser
+reporting a fake `(0, 0)` was classified T0 and drew nonsense lines. See section 15. `DESIGN.md` had originally phrased it as
 "positions never vary while peers move", but that needs two browsers to decide;
 origin-stuck can be decided from one window's own samples, which makes it testable.
 Anything the heuristic misses is covered by the checkbox in the ws2 panel: "my window
@@ -598,19 +635,94 @@ inside its own module and forced `global.Map` to get the real one back.
 
 ---
 
-## 14. Open items
+## 14. What the first browser run found (2026-07-31)
 
-1. **The layout hits the wall** (section 6). 14 of 25 nodes are clamped to the padding
-   box. Lowering `REPULSION` to ~6000 and adding a weak centring force fixes it in
-   simulation; it wants a look in a real browser before it is committed, and
-   `graph.test.ts` pins positions so those assertions move with it.
-2. **Nothing here has been seen in a browser.** Phase 4 was built and tested without
-   browser tools. The graph's visual balance, the pop-out flow and the spatial lines
-   are covered by unit tests and code review only.
-3. **The tier detection wants a real two-window trial on Hyprland**, which is the one
-   thing no test in this repo can cover. Native Wayland should land on T1 with sync
-   working and no lines; XWayland should land on T0.
-4. **Label collision is unhandled.** Labels are drawn at a fixed offset right of each
-   node with no overlap check. At 25 nodes in a small window they will collide.
-5. **No hover state.** The canvas responds to clicks only; a pointer over a node does
+Phase 4 shipped green: 240 tests, lint, typecheck and build all clean. Then it was
+opened in a browser for the first time and **four bugs surfaced within minutes**, none
+of which any existing test could have caught. Worth recording, because they share a
+shape.
+
+### 1. The graph never drew at all
+
+The canvas was blank. Every node was in the list beside it, so the data was fine.
+
+`useContainerSize` attached its `ResizeObserver` in a `useEffect` with `[]` deps,
+reading `ref.current`. But `MapWindow` returns a skeleton while it fetches, so on the
+one commit that effect ran, the observed box did not exist yet:
+
+```
+  commit 1 (loading)   effect runs -> ref.current is null -> returns, no observer
+                                                          -> deps are [], never again
+  commit 2 (loaded)    the box mounts, nobody is watching it
+                       size stays null -> positions stays empty -> draw() paints nothing
+```
+
+Fixed by making it a callback ref, which fires whenever the node mounts, however late.
+Callers that need the element itself (`Seams`, for pointer math) get an `element` ref
+alongside.
+
+### 2. Clicking a node did nothing
+
+`useWorld` built its `Sync` in a `useMemo` and called `sync.stop()` in the effect
+cleanup. `stop()` sets `stopped = true` and closes the channel, permanently. React 18
+StrictMode mounts, cleans up, and mounts again:
+
+```
+  mount    subscribe(sync)
+  cleanup  unsubscribe, sync.stop()   <- the object is now dead
+  mount    subscribe(the same dead sync)
+           every set() early-returns on stopped
+```
+
+So in dev, selection was silently a no-op. Fixed by creating the channel inside the
+effect that owns it: a sync stopped by one unmount can never be handed back out.
+
+### 3. The connector lines drew on a machine that has no real coordinates
+
+A short cyan dash appeared at the centre of each window instead of a line reaching the
+other one, and the panel claimed `T0`. The tier heuristic looks for coordinates stuck at
+`(0, 0)`, but it was fed the presence rect, whose `y` already had the chrome height
+added — so `y` was never 0 and the check could never fire.
+
+The stub itself is the giveaway. When both windows believe they are at `(0, 0)`:
+
+```
+  to.x = peer.x + peer.w/2 - myOriginX  =  0 + peerW/2 - 0  =  peerW/2
+  from.x = myW/2
+
+  the line is (myW - peerW) / 2 long: half the difference in window widths,
+  a ~25px stub, in a picture that should have spanned the gap between windows
+```
+
+Fixed by sampling `screenX`/`screenY` raw for the heuristic, separate from the rect
+presence broadcasts. Native Wayland now lands on T1: sync works, no lines.
+
+### 4. The layout hit the wall
+
+Section 6, confirmed visually: top and bottom rows of nodes glued to the padding box
+with their labels colliding, and labels near the right edge clipped mid-word
+(`WebAs`, `ESP-N`, `String`).
+
+### The shape they share
+
+All four are seams between pieces that are each individually well tested: a hook and a
+component that mount at different times, a lifecycle and an object lifetime, a heuristic
+and the value it gets handed, a layout and the box it runs in. The unit tests were not
+wrong, they were pointed one layer too low, and everything they asserted still passes.
+
+Each fix landed with a test that fails without it: a canvas that draws after the fetch,
+a selection that survives a StrictMode remount, a T1 verdict from a `(0, 0)` browser,
+and the label placement rules.
+
+## 15. Still open
+
+1. **Two-window trial after the tier fix.** Native Wayland should now report T1 with no
+   lines; XWayland should still be T0 and draw them. The T0 path has not been seen
+   working on a machine that reports real coordinates.
+2. **No hover state.** The canvas answers clicks only. A pointer over a node does
    nothing, which makes the graph feel less alive than it is.
+3. **The side list takes about a third of the window** and competes with the canvas for
+   attention. It has to stay reachable, but it does not have to be that loud.
+4. **Labels are dropped silently in a crowd.** Better than overlapping, but a node whose
+   label lost its space is now an unexplained dot until you click it or find it in the
+   list.
