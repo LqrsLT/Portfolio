@@ -261,10 +261,10 @@ already has a way of talking.
 - [x] **2. Windows say what they hold.** Done 2026-07-31, `352e098`. `holds` on the presence heartbeat, and a peer
       list in the ws2 panel that names the open project windows. Tested with a fake
       channel. Commit: `feat: let a window advertise the project it holds`
-- [ ] **3. Aiming.** `arrange.ts`: pick the catcher from a throw direction when the
+- [x] **3. Aiming.** Done 2026-07-31, `9979e1d`. `arrange.ts`: pick the catcher from a throw direction when the
       coordinates are real, otherwise from an explicit target choice. Pure functions,
       fixture peers. Commit: `feat: work out which window catches a throw`
-- [ ] **4. The toss protocol.** `toss.ts` over the existing channel: send, subscribe,
+- [x] **4. The toss protocol.** Done 2026-07-31, `d3b36b6`. `toss.ts` over the existing channel: send, subscribe,
       ignore a toss addressed elsewhere, compute `flightMs` from the true gap when there
       is one. Commit: `feat: add the cross-window toss protocol`
 - [ ] **5. The throw gesture.** Pointer drag on a project row with velocity sampling.
@@ -355,6 +355,23 @@ uses, so a stale message cannot put an unknown window into the ui.
 tear the channel down and rejoin on every swap, which would read to the other windows as
 a window leaving and a different one arriving. A second small effect announces the
 change instead.
+
+**Steps 3 and 4 (2026-07-31).** Aiming is a cone, not a nearest-window search: a
+throw picks the closest window within 60 degrees of where it actually went, so a window
+sitting behind you never catches a forward flick. Below that it returns nothing and the
+caller asks which window was meant.
+
+The throw carries an edge fraction, and `edgeFraction` clamps to 0..1. A flick can leave
+the window from a pointer that is already outside it, and an unclamped value would put
+the card off the top of the catcher.
+
+**The toss went on its own channel, `wm-toss`, not the shared `wm-world` one this plan
+originally specified.** `sync.ts` already set the precedent of one channel per concern,
+and mixing would make presence skip past traffic that is none of its business on every
+throw. Nothing else changes: same message, same timing.
+
+Nothing about the throw is trusted on arrival. A message is checked field by field
+before it reaches a listener, so junk on the channel cannot start a flight.
 
 ## Open questions
 
