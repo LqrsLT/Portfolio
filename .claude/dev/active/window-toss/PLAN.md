@@ -254,7 +254,7 @@ already has a way of talking.
 
 ## Steps
 
-- [ ] **1. A project in its own window.** Detail windows become poppable, `readPopMode`
+- [x] **1. A project in its own window.** Done 2026-07-31, `f07dce1`. Detail windows become poppable, `readPopMode`
       accepts `detail:<slug>`, and every project row and detail tile gets the same
       pop-out button the terminal and map have. Stands alone and is worth shipping by
       itself. Commit: `feat: let a project open in its own window`
@@ -295,6 +295,16 @@ already has a way of talking.
       and one XWayland run for the T0 aiming. Record what the browser said the way
       `MAP.md` section 14 does, since that is where the last four bugs came from.
 
+## Branch
+
+`feat/window-toss`, cut off `feat/world-map` rather than `development`, because step 1
+needs `popout.ts`, `PopMode` and the `poppable` flag, and all of that is still sitting
+in the open phase 4 PR (#2). It rebases onto `development` once that lands. Same
+situation phase 4 had with phase 3.
+
+This plan stays on `development` and is not copied onto the branch, so there is nothing
+to conflict when the rebase happens.
+
 ## Decisions
 
 - **A project window is a pop-out, not a new concept** (Lars, 2026-07-31). The terminal
@@ -320,11 +330,29 @@ already has a way of talking.
 - **The flight lives in a fixed-position layer**, not the grid. A card mid-throw is not
   a tiled window and must not re-tile anything on its way out.
 
+## Notes from the work
+
+**Step 1 (2026-07-31).** Popping a project out is `popOut` followed by `CLOSE_DETAIL`,
+in that order and only when the window really opened: a blocked popup must not swallow
+the tile. That one ordering is the whole of the free-the-slot behaviour, because the
+reducer counts `state.details` and a popped project has left it.
+
+`windowMeta` now returns `WmWindow | undefined`. It always could at runtime, since
+`FIXED[id]` is a plain object lookup, and `popout.ts` was already written as
+`windowMeta(id)?.poppable` against a type that claimed it never failed. Detail windows
+made the gap real, so the signature is honest now and the callers handle it.
+
+Slugs reaching `windowMeta` are shape-checked (`isSlug`), because `?pop=detail:<slug>`
+means a slug can now arrive from the url bar rather than only from the database. React
+escapes it anyway, so this is about not building windows out of junk, not about XSS.
+
 ## Open questions
 
-- **Does a closed project window put its project back in the grid?** Proposed: yes when
-  there is room, and nothing when the grid is full, because silently evicting a tile to
-  make space is worse than leaving it closed.
+- **Does a closed project window put its project back in the grid?** Not implemented:
+  step 1 pops the tile out and leaves it out, and reopening is a click in the projects
+  list. Knowing the window closed needs presence, so this is step 2's to take if it is
+  worth taking. Proposed then: restore when there is room, do nothing when the grid is
+  full, because silently evicting a tile to make space is worse.
 - **What happens to the project a window already holds?** Simplest is that the thrown
   one replaces it and the title updates. The alternative, a window that accumulates
   projects into a stack, is a different feature and probably a better one later.
