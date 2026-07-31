@@ -4,6 +4,11 @@
     animation-delay: var(--wm-stagger, 0ms);
   }
 
+  /* a window that is always there was never opened, so it does not draw itself in */
+  .wm-window-steady {
+    animation: none;
+  }
+
   @keyframes wm-window-in {
     from {
       clip-path: inset(0 100% 100% 0);

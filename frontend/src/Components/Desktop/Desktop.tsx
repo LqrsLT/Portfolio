@@ -251,7 +251,6 @@ function Workspace1() {
                   transform: `translate(${termPos.x}px, ${termPos.y}px)`,
                   width: termSize.w,
                   height: termSize.h,
-                  '--wm-stagger': `${tiles.length * 120}ms`,
                 } as React.CSSProperties
               }
             >
@@ -262,6 +261,7 @@ function Workspace1() {
                 onFocus={onFocus}
                 dragHandle={dragHandle}
                 onPopOut={onPopOutTerminal}
+                steady
               >
                 {/* the wm focusing the terminal means the caret belongs there */}
                 <Terminal

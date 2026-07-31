@@ -19,15 +19,29 @@ interface WindowProps {
   onClose?: () => void;
   dragHandle?: DragHandle;
   onPopOut?: () => void;
+  // windows that open get the reveal animation, permanent ones are just there
+  steady?: boolean;
   children: ReactNode;
 }
 
 // The ref reaches the section so the desktop can move real focus when it opens or
 // closes a window itself.
 const Window = forwardRef<HTMLElement, WindowProps>(function Window(
-  { id, title, focused, onFocus, onClose, dragHandle, onPopOut, children },
+  {
+    id,
+    title,
+    focused,
+    onFocus,
+    onClose,
+    dragHandle,
+    onPopOut,
+    steady,
+    children,
+  },
   ref,
 ) {
+  // the background is solid, not transparent, so a floating window hides what it
+  // covers instead of letting the tile underneath bleed through
   return (
     <section
       ref={ref}
@@ -35,9 +49,9 @@ const Window = forwardRef<HTMLElement, WindowProps>(function Window(
       tabIndex={0}
       onFocus={() => onFocus(id)}
       onMouseDown={() => onFocus(id)}
-      className={`wm-window flex h-full w-full flex-col border bg-transparent outline-none transition duration-300 motion-reduce:transition-none ${
-        focused ? 'border-accent shadow-focus' : 'border-stroke/30'
-      }`}
+      className={`wm-window flex h-full w-full flex-col border bg-bg outline-none transition duration-300 motion-reduce:transition-none ${
+        steady ? 'wm-window-steady' : ''
+      } ${focused ? 'border-accent shadow-focus' : 'border-stroke/30'}`}
     >
       <header
         {...dragHandle}
