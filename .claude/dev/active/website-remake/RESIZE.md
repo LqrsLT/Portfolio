@@ -138,6 +138,19 @@ default occupant survives the slug being different every time.
   same bug wearing a different hat.
 - The mobile stack keeps its own branch, since switching breakpoints remounts anyway.
 
+## Handles you can find, 2026-07-31
+
+Lars: resizing was invisible until the pointer was already on it. Both handles now
+show themselves at rest:
+
+- **Seams** carry a short 2px bar in the middle of the gutter, `stroke/50`, 32px long.
+  Hover grows it to 48px, turns it accent, and lights the hairline down the whole seam.
+  A bar in the gutter cannot be mistaken for a window border, which a full-length
+  hairline at rest would have been.
+- **The floating grip** is 20px with two nested corner brackets instead of one, in
+  `stroke/60`, accent on hover.
+- Both get `title="drag to resize"`, so the pointer confirms it too.
+
 ## Tasks
 
 1. `frontend/src/wm/seams.ts` + test: templates as seam functions, `seamsFor`,

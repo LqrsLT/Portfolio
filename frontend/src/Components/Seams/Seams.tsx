@@ -20,8 +20,8 @@ function percent(value: number): number {
   return Math.round(value * 100);
 }
 
-// The gutter between two tiles, made draggable. It sits on top of the gap the grid
-// already leaves, so nothing has to move to make room for it.
+// The gutter between two tiles, made draggable, sitting in the gap the grid already
+// leaves. A short bar in the middle says it is a handle before anyone hovers it.
 export default function Seams({
   seams,
   container,
@@ -111,10 +111,11 @@ export default function Seams({
               onDragging?.(false);
             }}
             style={style}
-            className={`absolute z-10 touch-none bg-transparent after:absolute after:bg-accent/0 after:transition-colors after:content-[''] hover:after:bg-accent/40 focus-visible:outline-none focus-visible:after:bg-accent motion-reduce:after:transition-none ${
+            title="drag to resize"
+            className={`absolute z-10 touch-none bg-transparent before:absolute before:rounded-full before:bg-stroke/50 before:transition-all before:content-[''] after:absolute after:bg-accent/0 after:transition-colors after:content-[''] hover:before:bg-accent hover:after:bg-accent/50 focus-visible:outline-none focus-visible:before:bg-accent focus-visible:after:bg-accent motion-reduce:before:transition-none motion-reduce:after:transition-none ${
               vertical
-                ? 'cursor-col-resize after:inset-y-0 after:left-1/2 after:w-px'
-                : 'cursor-row-resize after:inset-x-0 after:top-1/2 after:h-px'
+                ? 'cursor-col-resize before:left-1/2 before:top-1/2 before:h-8 before:w-0.5 before:-translate-x-1/2 before:-translate-y-1/2 after:inset-y-0 after:left-1/2 after:w-px hover:before:h-12'
+                : 'cursor-row-resize before:left-1/2 before:top-1/2 before:h-0.5 before:w-8 before:-translate-x-1/2 before:-translate-y-1/2 after:inset-x-0 after:top-1/2 after:h-px hover:before:w-12'
             }`}
           />
         );
