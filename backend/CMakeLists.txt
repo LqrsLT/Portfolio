@@ -14,6 +14,8 @@ find_package(nlohmann_json CONFIG REQUIRED)
 set(
     CPP_TEMPLATE_SOURCES
     src/main.cpp
+    src/database/database.cpp
+    src/database/queries.cpp
 )
 
 add_executable(main ${CPP_TEMPLATE_SOURCES})
