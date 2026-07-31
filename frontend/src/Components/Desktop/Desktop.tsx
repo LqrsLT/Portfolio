@@ -595,19 +595,21 @@ function DesktopInner() {
     return () => clearTimeout(land);
   }, [world, dispatch]);
 
-  // the url follows the project in the grid, and editing it by hand still works
-  const inGrid = currentDetail(state);
+  // The hash opens a project and is then spent. One slug cannot mirror a grid that
+  // holds several, remembers itself, and has windows of its own carrying projects.
   useEffect(() => {
-    writeHashSlug(inGrid);
-  }, [inGrid]);
-
-  useEffect(() => {
-    const onHashChange = () => {
+    const consume = () => {
       const slug = readHashSlug();
-      dispatch(slug ? { type: 'OPEN_DETAIL', slug } : { type: 'CLOSE_DETAIL' });
+      if (slug) {
+        dispatch({ type: 'OPEN_DETAIL', slug });
+      }
+      if (window.location.hash) {
+        writeHashSlug(null);
+      }
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    consume();
+    window.addEventListener('hashchange', consume);
+    return () => window.removeEventListener('hashchange', consume);
   }, [dispatch]);
 
   return (
