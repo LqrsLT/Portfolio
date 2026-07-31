@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Rect } from '../wm/types';
-import { createPresence, type Peer, type PeerKind } from '../wm/world/presence';
+import type { Rect, WindowId } from '../wm/types';
+import {
+  createPresence,
+  type Peer,
+  type PeerKind,
+  type Presence,
+} from '../wm/world/presence';
 import { createSync, type Selection, type Sync } from '../wm/world/sync';
 import { detectTier, type Tier } from '../wm/world/tiers';
 
@@ -39,7 +44,7 @@ export interface World {
   setBogusCoords: (value: boolean) => void;
 }
 
-export function useWorld(kind: PeerKind): World {
+export function useWorld(kind: PeerKind, holds: WindowId | null = null): World {
   const id = useMemo(
     () => `${kind}-${Math.random().toString(36).slice(2, 10)}`,
     [kind],
@@ -53,12 +58,15 @@ export function useWorld(kind: PeerKind): World {
   // unmount can never be handed back out on the next mount
   const sync = useRef<Sync | null>(null);
 
+  const presence = useRef<Presence | null>(null);
+
   useEffect(() => {
-    const presence = createPresence({ id, kind, rect: ownRect() });
-    const off = presence.subscribe(setPeers);
+    const channel = createPresence({ id, kind, rect: ownRect(), holds });
+    presence.current = channel;
+    const off = channel.subscribe(setPeers);
 
     const poll = setInterval(() => {
-      presence.setRect(ownRect());
+      channel.setRect(ownRect());
       setSamples((previous) =>
         [...previous, screenSample()].slice(-MAX_SAMPLES),
       );
@@ -67,9 +75,16 @@ export function useWorld(kind: PeerKind): World {
     return () => {
       clearInterval(poll);
       off();
-      presence.stop();
+      channel.stop();
+      presence.current = null;
     };
+    // holds is not a dependency: the effect below announces a change to it, so
+    // that a swapped project does not tear the channel down and rejoin
   }, [id, kind]);
+
+  useEffect(() => {
+    presence.current?.setHolds(holds);
+  }, [holds]);
 
   useEffect(() => {
     const channel = createSync({ id });

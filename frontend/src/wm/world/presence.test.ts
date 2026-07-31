@@ -134,3 +134,54 @@ describe('createPresence', () => {
     a.stop();
   });
 });
+
+describe('what a window holds', () => {
+  it('tells the others which project it is showing', () => {
+    const main = open('a');
+    open('b', 'pop').setHolds('detail:esread');
+
+    expect(main.peers().find((p) => p.id === 'b')?.holds).toBe('detail:esread');
+  });
+
+  it('holds nothing until it says otherwise', () => {
+    const main = open('a');
+    open('b', 'pop');
+
+    expect(main.peers().find((p) => p.id === 'b')?.holds).toBeNull();
+  });
+
+  it('announces what it holds as soon as it joins', () => {
+    const main = createPresence({
+      id: 'a',
+      kind: 'main',
+      rect: RECT,
+      channelName: 'test',
+    });
+    createPresence({
+      id: 'b',
+      kind: 'pop',
+      rect: RECT,
+      holds: 'detail:flux',
+      channelName: 'test',
+    });
+
+    expect(main.peers().find((p) => p.id === 'b')?.holds).toBe('detail:flux');
+  });
+
+  it('follows a window that swaps what it holds', () => {
+    const main = open('a');
+    const pop = open('b', 'pop');
+
+    pop.setHolds('detail:esread');
+    pop.setHolds('detail:escam');
+
+    expect(main.peers().find((p) => p.id === 'b')?.holds).toBe('detail:escam');
+  });
+
+  it('ignores a window id that means nothing here', () => {
+    const main = open('a');
+    open('b', 'pop').setHolds('detail:../etc/passwd' as never);
+
+    expect(main.peers().find((p) => p.id === 'b')?.holds).toBeNull();
+  });
+});

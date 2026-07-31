@@ -1,4 +1,4 @@
-import type { Rect } from '../types';
+import { windowMeta, type Rect, type WindowId } from '../types';
 
 export const CHANNEL_NAME = 'wm-world';
 export const HEARTBEAT_MS = 250;
@@ -10,20 +10,37 @@ export interface Peer {
   id: string;
   kind: PeerKind;
   rect: Rect;
+  // the window this peer is showing, so the others can name it and aim at it
+  holds: WindowId | null;
   // when this window last heard from the peer, on its own clock, so a peer with a
   // skewed clock is never pruned for it
   seen: number;
 }
 
 type PresenceMessage =
-  | { type: 'here'; id: string; kind: PeerKind; rect: Rect }
+  | {
+      type: 'here';
+      id: string;
+      kind: PeerKind;
+      rect: Rect;
+      holds: WindowId | null;
+    }
   | { type: 'leave'; id: string };
+
+// A peer's claim about itself, so an old or hand-made message cannot put a window
+// id nobody knows into the ui.
+function asHeld(value: unknown): WindowId | null {
+  return typeof value === 'string' && windowMeta(value as WindowId)
+    ? (value as WindowId)
+    : null;
+}
 
 export interface Presence {
   readonly supported: boolean;
   peers: () => Peer[];
   subscribe: (listener: (peers: Peer[]) => void) => () => void;
   setRect: (rect: Rect) => void;
+  setHolds: (holds: WindowId | null) => void;
   stop: () => void;
 }
 
@@ -31,6 +48,7 @@ export interface PresenceOptions {
   id: string;
   kind: PeerKind;
   rect: Rect;
+  holds?: WindowId | null;
   channelName?: string;
   now?: () => number;
 }
@@ -43,6 +61,7 @@ function unsupportedPresence(): Presence {
     peers: () => [],
     subscribe: () => () => {},
     setRect: () => {},
+    setHolds: () => {},
     stop: () => {},
   };
 }
@@ -57,6 +76,7 @@ export function createPresence(options: PresenceOptions): Presence {
   const known = new Map<string, Peer>();
   const listeners = new Set<(peers: Peer[]) => void>();
   let rect = options.rect ?? EMPTY_RECT;
+  let holds = options.holds ?? null;
   let stopped = false;
 
   const snapshot = () => [...known.values()];
@@ -67,7 +87,8 @@ export function createPresence(options: PresenceOptions): Presence {
     }
   };
 
-  const announce = () => channel.postMessage({ type: 'here', id, kind, rect });
+  const announce = () =>
+    channel.postMessage({ type: 'here', id, kind, rect, holds });
 
   const prune = () => {
     const cutoff = now() - HEARTBEAT_MS * MISSED_BEATS;
@@ -99,6 +120,7 @@ export function createPresence(options: PresenceOptions): Presence {
       id: message.id,
       kind: message.kind,
       rect: message.rect,
+      holds: asHeld(message.holds),
       seen: now(),
     });
     // a window that just joined has not heard of us yet
@@ -140,6 +162,12 @@ export function createPresence(options: PresenceOptions): Presence {
     },
     setRect: (next) => {
       rect = next;
+      if (!stopped) {
+        announce();
+      }
+    },
+    setHolds: (next) => {
+      holds = next;
       if (!stopped) {
         announce();
       }

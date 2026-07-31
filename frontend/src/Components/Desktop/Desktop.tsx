@@ -428,6 +428,11 @@ function Workspace1() {
     </div>
   );
 }
+// What to call another window in the ui: the project it shows, or its own name.
+function heldName(id: WindowId): string {
+  return detailSlugOf(id) ?? windowMeta(id)?.title ?? id;
+}
+
 function Workspace2({ world }: { world: World }) {
   const { dispatch } = useWm();
   const isDesktop = useIsDesktop();
@@ -480,11 +485,22 @@ function Workspace2({ world }: { world: World }) {
                 again.
               </p>
             )}
-            <p className="mt-3 text-stroke/50">
-              {world.peers.length === 0
-                ? 'no second window yet'
-                : `connected: ${world.peers.length + 1} windows, ${world.tier}`}
-            </p>
+            {world.peers.length === 0 ? (
+              <p className="mt-3 text-stroke/50">no second window yet</p>
+            ) : (
+              <div className="mt-3 text-stroke/50">
+                <p>
+                  {world.peers.length + 1} windows, {world.tier}
+                </p>
+                <ul className="mt-1">
+                  {world.peers.map((peer) => (
+                    <li key={peer.id}>
+                      &gt; {peer.holds ? heldName(peer.holds) : 'the desktop'}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {world.tier !== 'T2' && (
               <label className="mt-3 flex items-start gap-2 text-stroke/70">
                 <input
@@ -554,7 +570,7 @@ function DesktopInner() {
 // A popped-out window is a whole page: no bar, no grid, and it fetches its own
 // data, so closing the window it came from cannot empty it.
 function PopMode({ id }: { id: WindowId }) {
-  const world = useWorld('pop');
+  const world = useWorld('pop', id);
   const reducedMotion = usePrefersReducedMotion();
   const actions: CommandActions = useMemo(
     () => ({ openProject: () => {}, setWorkspace: () => {} }),
