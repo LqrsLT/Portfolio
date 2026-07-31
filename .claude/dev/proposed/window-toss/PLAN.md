@@ -1,0 +1,342 @@
+# window-toss — every project can be its own window, and projects move between them
+
+## Why
+
+The map syncs two windows, and Lars likes that clicking a project in `?pop=map` opens
+it in the main window (2026-07-31). But the map does not *feel* like two windows that
+are one thing. It is the same view rendered twice, and the only evidence they talk is
+that something updates over there. That is a link, not an interlock.
+
+The map stays as it is. This is a second mechanic on the same world layer, and it turns
+the browser windows into **places**:
+
+1. Every project gets an "open in its own window" button, the way the terminal and the
+   map already have one. Pop `ESRead` out and it is a real OS window holding one
+   project.
+2. Once a window holds a project, you can **drag another project into it**. The card
+   leaves the window you are in, crosses the gap, and lands in that one.
+
+```
+  main window                        ESRead window          Flux window
+ +----------------------+           +---------------+      +---------------+
+ | projects             |           | ESRead        |      | Flux          |
+ |  ESRead        [->|] |           |               |      |               |
+ |  ESCam    .----.     |           | ESP32-S3      |      | clipboard     |
+ |  Flux     |card| ----+---------->| reader that   |      | that follows  |
+ |  StringArt'----'     |           | plays books   |      | me between    |
+ +----------------------+           +---------------+      +---------------+
+                ^                            ^
+        drag it out of here          it lands here and this window
+                                     now holds ESCam instead
+```
+
+The proof is the geometry: the card leaves one window at a height and a speed and
+enters the other at the *same* height and speed, into a window that is a different
+process-level thing on your desktop. Nothing else on a web page does that.
+
+## Approach
+
+- **A project window is just a pop-out.** `?pop=detail:esread`. The window registry
+  already mints detail window ids (`detailId(slug)`) and `PopMode` already renders a
+  single window full-bleed and fetches its own data. This is mostly flipping detail
+  windows to `poppable` and widening `readPopMode` to accept a slug.
+- **Presence carries what a window holds.** The heartbeat gains a `holds` field, so
+  every window knows there is an `ESRead` window over there. That is what makes a
+  throw aimable, and what lets the UI name its targets instead of saying "the other
+  window".
+- **Handoff is by edge fraction, not coordinates.** A card leaving the right edge at
+  42% of the window height enters the target's left edge at 42% of *its* height. This
+  needs only an ordering, which every compositor can give us. Real screen coordinates
+  are an upgrade, never a requirement — the tier bug on 2026-07-31 proved this machine
+  reports a fake `(0, 0)`.
+- **Aiming degrades in one step.** With real coordinates you throw in a direction and
+  the window that lies that way catches it. Without them, the peers appear as labelled
+  drop targets at the edge of the window and you drag onto the one you mean.
+- **The world layer stays React-free.** `wm/world/toss.ts` owns the protocol,
+  `wm/world/arrange.ts` the aiming. Components subscribe. Same rule the rest of
+  `wm/world/` follows.
+- **Reduced motion and keyboard get a real path**, not a degraded one: a "send to ..."
+  menu on each project that skips the flight and opens it there instantly.
+- **No new dependencies.** The flight is a few lines of easing over `requestAnimationFrame`.
+
+### What a window advertises
+
+Presence already broadcasts `{id, kind, rect}` four times a second. One field more:
+
+```ts
+{ id: 'pop-7f3c', kind: 'pop', rect: {...}, holds: { window: 'detail:esread' } }
+```
+
+That is enough for every window to render an honest list of the others, by name:
+
+```
+  in the main window, while dragging a project
+ +------------------------------------------------+
+ | projects                                       |
+ |   ESRead                                       |
+ |   ESCam   <- dragging                          |
+ |   Flux                                    +----+---------+
+ |   StringArt                               | throw to:    |   <- the peers, live
+ |                                           | > ESRead     |      from presence
+ |                                           | > Flux       |
+ +-------------------------------------------+--------------+
+```
+
+With real coordinates that strip is unnecessary: the windows are where they look like
+they are, and you throw at them.
+
+### What can catch a project, and what it means when it does
+
+A thrown project is not delivered *into* a window, it is offered *to* one. Every window
+kind decides for itself what catching one means, which is what keeps the protocol small
+and stops this from being a detail-window-only trick.
+
+| catcher              | what it does with a caught project                         |
+|----------------------|------------------------------------------------------------|
+| a project window     | swaps to it: the window now holds that project             |
+| the popped terminal  | runs it, the way `projects esread` would, and prints it    |
+| the popped map       | selects that node, lighting its technologies               |
+| the main window      | opens its detail tile, which is the flow that exists today |
+
+The terminal is the one that proves the point: the same gesture lands in a completely
+different kind of window and reads as native there, because the terminal answers in its
+own voice rather than growing a card.
+
+```
+ +-- terminal ------------------+
+ | $ projects                   |
+ | > ESRead                     |
+ | > ESCam                      |
+ |                              |
+ | (a card lands at the left)   |
+ |                              |
+ | $ projects escam        <--- typed by the catch, not the person
+ | ESCam                        |
+ | Six ESP32-S3 boards firing   |
+ | five cameras at the same     |
+ | instant.                     |
+ +------------------------------+
+```
+
+A window that has no meaning for a project (there is none yet) simply does not advertise
+itself as a catcher, and no throw can be aimed at it.
+
+### A popped project does not use a grid slot
+
+The tiled grid holds three columns of three, and at most three project details at once
+(`MAX_PROJECTS`). A project living in its own OS window is not in that grid, so it must
+not count against either limit:
+
+```
+  before                                    after popping ESRead out
+ +--------+--------+--------+              +--------+--------+--------+     +---------+
+ | about  | proj   | ESRead |              | about  | proj   | ESCam  |     | ESRead  |
+ | skills |        | ESCam  |  3 of 3      | skills |        | Flux   |     |         |
+ | cv     |        | Flux   |  details     | cv     |        | (free) |     +---------+
+ +--------+--------+--------+   full       +--------+--------+--------+
+                                            2 of 3, so another one can open
+```
+
+So popping a project out is also how you make room, which gives the button a second
+reason to exist beyond the throw. The counting lives in one place: the reducer counts
+tiles in the grid, and a popped project is simply not one. Closing its window puts the
+project back in the grid if there is room, and leaves it closed if there is not, rather
+than silently evicting a tile.
+
+### The protocol
+
+One message on the existing `wm-world` channel, sent the moment the card leaves:
+
+```ts
+{
+  type: 'toss',
+  from: 'main-a1b2',
+  to: 'pop-7f3c',          // which window catches it, so the others ignore it
+  slug: 'escam',
+  edge: 'left',            // the edge it enters through, from the catcher's side
+  at: 0.42,                // fraction of the catcher's height, 0 top, 1 bottom
+  speed: 1.8,              // px per ms, so the catch continues the throw
+  flightMs: 180            // time in the gap, 0 under reduced motion
+}
+```
+
+```
+  thrower                                             catcher (the ESRead window)
+  -------                                             ---------------------------
+  pointer up, velocity over the threshold
+       |
+       |  card animates to the edge and leaves
+       |
+       +--- {toss, slug:'escam', edge:'left', at:0.42} --->
+       |                                                  |
+       |   card is in the gap for flightMs                |  waits flightMs
+       |                                                  |
+       |                                           card enters at 42% of the
+       |                                           left edge, same speed,
+       |                                           decelerates into place
+       |                                                  |
+       |                                           the window now holds ESCam,
+       |                                           title updates, border pulses
+```
+
+Fire and forget: the catcher may have closed a frame ago, and waiting for a reply would
+put a round trip in the middle of an animation that has to feel instant. If nothing
+catches it, the card returns.
+
+### Arrangement and aiming
+
+```
+                    +---------------------------+
+                    | real screen coords? (T0)  |
+                    +----+----------------+-----+
+                     yes |                | no
+                         v                v
+            aim: the peer whose      the peers are drop targets
+            rect lies in the         at the edge of the window,
+            throw direction wins     named by what they hold
+                         \                /
+                          v              v
+                    +---------------------------+
+                    | nothing in that direction |
+                    | -> the card comes back    |
+                    +---------------------------+
+```
+
+### Where it plugs in
+
+```
+frontend/src/
+├── wm/
+│   ├── types.ts             +    detail windows become poppable
+│   └── world/
+│       ├── popout.ts        +    accept ?pop=detail:<slug>
+│       ├── presence.ts      +    a window advertises what it holds
+│       ├── toss.ts          NEW  the protocol: send, subscribe, flight time
+│       └── arrange.ts       NEW  which peer catches a throw
+├── state/useWorld.ts        +    expose toss(slug, vector) and onCatch
+├── Components/Window/
+│   └── FlyingCard.tsx       NEW  the card in flight, fixed position, rAF eased
+├── windows/Projects.tsx     +    the pop-out button per row, drag and velocity
+└── Components/Desktop/
+    └── Desktop.tsx          +    catch, swap what this window holds, pulse the edge
+```
+
+### Hints, so anyone finds this at all
+
+None of this is discoverable by looking at it. The hints are part of the feature, not
+polish on top, and each one appears once:
+
+| when                                          | where            | text                                 |
+|-----------------------------------------------|------------------|--------------------------------------|
+| a project window opens for the first time     | in that window   | drag another project to this window  |
+| a second window exists and you hover the list | projects window  | drag a project to the ESRead window  |
+| the terminal is popped for the first time     | terminal output  | tip: drop a project here to open it  |
+| a throw comes back because nothing caught it  | thrower          | nothing over there to catch it       |
+
+```
+ +-- ESRead (its own window) ---------+
+ | ESRead                             |
+ | ESP32-S3 reader that plays books   |
+ | one word at a time.                |
+ |                                    |
+ |  . . . . . . . . . . . . . . . .   |
+ |  .  drag another project to    .   |  <- once, dismissible, gone for good
+ |  .  this window                .   |
+ |  . . . . . . . . . . . . . . . .   |
+ +------------------------------------+
+```
+
+Seen-state goes in `localStorage` next to the layout, through the same validated
+`persist.ts` pattern: a versioned key, every field checked on the way back in, and an
+unreadable value treated as "not seen yet" rather than trusted. The terminal hint is a
+printed line in its existing welcome voice, not a floating box, because the terminal
+already has a way of talking.
+
+## Steps
+
+- [ ] **1. A project in its own window.** Detail windows become poppable, `readPopMode`
+      accepts `detail:<slug>`, and every project row and detail tile gets the same
+      pop-out button the terminal and map have. Stands alone and is worth shipping by
+      itself. Commit: `feat: let a project open in its own window`
+- [ ] **2. Windows say what they hold.** `holds` on the presence heartbeat, and a peer
+      list in the ws2 panel that names the open project windows. Tested with a fake
+      channel. Commit: `feat: let a window advertise the project it holds`
+- [ ] **3. Aiming.** `arrange.ts`: pick the catcher from a throw direction when the
+      coordinates are real, otherwise from an explicit target choice. Pure functions,
+      fixture peers. Commit: `feat: work out which window catches a throw`
+- [ ] **4. The toss protocol.** `toss.ts` over the existing channel: send, subscribe,
+      ignore a toss addressed elsewhere, compute `flightMs` from the true gap when there
+      is one. Commit: `feat: add the cross-window toss protocol`
+- [ ] **5. The throw gesture.** Pointer drag on a project row with velocity sampling.
+      Past the threshold toward a real window it is a throw, otherwise it snaps back.
+      Pointer events only, no mouse and touch split.
+      Commit: `feat: let a project be thrown at another window`
+- [ ] **6. The flight.** `FlyingCard` leaves at the pointer's velocity and enters the
+      catcher at the matching edge fraction, decelerating into place. The catcher swaps
+      to the thrown project and pulses that edge.
+      Commit: `feat: fly a thrown project between the windows`
+- [ ] **7. The paths that are not a flick.** A "send to ..." action on every project
+      row and detail chrome, keyboard reachable, listing the open project windows by
+      name. The whole path under `prefers-reduced-motion`: no flight, instant open, no
+      pulse. Hidden when there are no peers.
+      Commit: `feat: add a keyboard path for sending a project to a window`
+- [ ] **8. Other catchers.** The popped terminal runs a caught project as a command and
+      prints it; the popped map selects that node. Both are one handler each, since the
+      protocol already carries everything they need.
+      Commit: `feat: let the terminal and the map catch a thrown project`
+- [ ] **9. Hints.** The four hints above, each shown once, seen-state through the
+      existing validated persistence. No hint animates under reduced motion.
+      Commit: `feat: hint that projects can be dragged between windows`
+- [ ] **10. Failure cases.** No peer, the catcher closes mid-flight, two windows in the
+      same direction, a toss for a slug that does not exist, and a window that is thrown
+      the project it already holds. Each ends with the card back where it started.
+      Commit: `fix: handle a throw with nobody to catch it`
+- [ ] **11. Wrap-up.** Lint, typecheck, tests, build. Multi-window trial on Hyprland (T1)
+      and one XWayland run for the T0 aiming. Record what the browser said the way
+      `MAP.md` section 14 does, since that is where the last four bugs came from.
+
+## Decisions
+
+- **A project window is a pop-out, not a new concept** (Lars, 2026-07-31). The terminal
+  and the map already pop; projects doing the same is the consistent move and reuses
+  `PopMode` whole.
+- **Edge fraction over screen coordinates.** The tier bug proved this machine reports
+  `(0, 0)` forever, so anything that needs true geometry is dead on the developer's own
+  desktop. An ordering is enough for the effect to read as physical.
+- **Projects as the payload, not a demo ball.** A ball would be clearer about the trick
+  and say nothing about the work. A thrown project lands on a detail view that exists.
+- **The map is not replaced.** Lars likes it (2026-07-31). `sync.ts` and the map window
+  are untouched by this.
+- **No acknowledgement in the protocol.** Fire and forget, because the animation cannot
+  wait for a round trip and a miss and a closed window should look the same.
+- **The catcher interprets the payload** (Lars, 2026-07-31). A project thrown at a
+  terminal should not sprout a card in it: the terminal runs it and prints the answer.
+  One message, four meanings, and every window kind stays itself.
+- **A popped project frees its grid slot** (Lars, 2026-07-31). It is not in the grid, so
+  it cannot count against the three-detail limit. This also makes the pop-out button the
+  answer to a full grid.
+- **Hints are part of the feature.** A gesture nobody finds is a gesture that does not
+  exist. Each hint fires once and is remembered, so the site never nags.
+- **The flight lives in a fixed-position layer**, not the grid. A card mid-throw is not
+  a tiled window and must not re-tile anything on its way out.
+
+## Open questions
+
+- **Does a closed project window put its project back in the grid?** Proposed: yes when
+  there is room, and nothing when the grid is full, because silently evicting a tile to
+  make space is worse than leaving it closed.
+- **What happens to the project a window already holds?** Simplest is that the thrown
+  one replaces it and the title updates. The alternative, a window that accumulates
+  projects into a stack, is a different feature and probably a better one later.
+- **Does the thrown project leave the window it came from?** Proposed: no. The projects
+  list is a list, and throwing sends a copy. Removing it would make the main window
+  lossy and force an undo.
+- **Is the flick discoverable?** A real drag out of the browser is not something a page
+  can do, so the flick is the honest version, but nobody may find it. The per-row
+  pop-out button from step 1 is the discoverable path, and a first-visit hint in the ws2
+  panel is the cheap backstop.
+- **Mobile.** Probably nothing: one window, no peers, the whole affordance hidden,
+  exactly like pop-out today.
+- **Three or more windows.** The protocol addresses one catcher so it already works.
+  Aiming with real coordinates scales; the no-coordinates target strip needs a scroll
+  past four or so.
