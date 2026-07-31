@@ -275,7 +275,9 @@ already has a way of talking.
       catcher at the matching edge fraction, decelerating into place. The catcher swaps
       to the thrown project and pulses that edge.
       Commit: `feat: fly a thrown project between the windows`
-- [ ] **7. The paths that are not a flick.** A "send to ..." action on every project
+- [~] **7. The paths that are not a flick.** Drop targets landed early, `791b938`,
+      because the flick alone did not work on this machine. Still to do: the keyboard
+      reachable "send to ..." action and the reduced-motion pass. A "send to ..." action on every project
       row and detail chrome, keyboard reachable, listing the open project windows by
       name. The whole path under `prefers-reduced-motion`: no flight, instant open, no
       pulse. Hidden when there are no peers.
@@ -394,6 +396,37 @@ is in the grid, so a card in flight cannot re-tile anything behind it.
 A popped project window keeps `held` in state rather than rendering the id it opened
 with, which is what lets a throw swap it. It advertises `held` through presence, so the
 other windows follow along.
+
+**The throw did not work at all on the machine it was built on (2026-07-31).** Aiming
+needs real screen coordinates; this desktop reports a fake `(0, 0)`, so `aim` correctly
+returned nothing and every throw died in place. Calling that "expected T1 behaviour" was
+wrong: a feature that does nothing on the developer's own desktop is broken.
+
+The fix pulls the useful half of step 7 forward. While a project is being dragged, the
+other windows appear as named drop targets down the right edge, and releasing over one
+throws to it. No coordinates involved, so it works on every tier. Aiming by direction
+still works on T0 and is now the shortcut rather than the only way in.
+
+Dropping also fixed a second thing nobody had noticed: a drag that ends by pausing over
+a target has almost no velocity, so it failed the flick threshold. Only a ballistic
+flick used to count, which is not how anyone drags something onto a thing.
+
+`document.elementFromPoint` is feature detected, the same way `BroadcastChannel` is.
+jsdom has no such method, and neither do some embedded webviews.
+
+**`Desktop.test.tsx` exists now**, rendering the real thing over a fake channel, a fake
+observer and a stubbed clock. Four unit-tested layers all passed while the feature did
+nothing end to end, which is the same lesson `MAP.md` section 14 records: the tests were
+pointed one layer too low.
+
+**The url stopped mirroring the open project (2026-07-31, Lars).** `#esread` was written
+back from `currentDetail(state)`, a design from when exactly one project could be open.
+Three systems now disagree about what is open: the grid holds up to three, the layout is
+restored from storage, and a popped window holds one of its own. A single slug cannot
+describe that, and an emptied hash used to close an arbitrary project.
+
+The hash is a way in, not a mirror. `WmProvider` still opens a deep link on first render,
+and now the url is cleared once spent. Nothing writes it back.
 
 ## Open questions
 
