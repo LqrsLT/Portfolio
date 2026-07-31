@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   fetchAbout,
   fetchCv,
+  fetchHost,
   fetchProjects,
   fetchSkills,
 } from '../../api/client';
@@ -9,7 +10,7 @@ import { WELCOME } from '../../terminal/registry';
 import { runInput } from '../../terminal/run';
 import type { CommandActions, Line, Segment } from '../../terminal/types';
 
-const API = { fetchAbout, fetchSkills, fetchProjects, fetchCv };
+const API = { fetchAbout, fetchSkills, fetchProjects, fetchCv, fetchHost };
 
 interface Block {
   // the command the visitor ran, echoed above its output

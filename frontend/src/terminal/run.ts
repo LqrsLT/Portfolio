@@ -1,3 +1,4 @@
+import { isAbort } from './abort';
 import { COMMANDS } from './registry';
 import {
   cmd,
@@ -36,10 +37,6 @@ function unknown(name: string): CommandResult {
       line(text('Try '), cmd('help'), text(' to see what this terminal understands.')),
     ],
   };
-}
-
-function isAbort(cause: unknown): boolean {
-  return cause instanceof DOMException && cause.name === 'AbortError';
 }
 
 export interface RunDeps {

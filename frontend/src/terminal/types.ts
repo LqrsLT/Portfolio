@@ -1,4 +1,4 @@
-import type { About, Cv, Project, Skill } from '../api/types';
+import type { About, Cv, Host, Project, Skill } from '../api/types';
 import type { WorkspaceId } from '../wm/types';
 
 // Structured rather than plain strings, because every command name the terminal
@@ -23,6 +23,7 @@ export interface CommandApi {
   fetchSkills: (signal?: AbortSignal) => Promise<Skill[]>;
   fetchProjects: (signal?: AbortSignal) => Promise<Project[]>;
   fetchCv: (signal?: AbortSignal) => Promise<Cv>;
+  fetchHost: (signal?: AbortSignal) => Promise<Host>;
 }
 
 export interface CommandActions {
@@ -40,8 +41,6 @@ export interface CommandContext {
 export interface Command {
   name: string;
   summary: string;
-  // hidden commands still run, they just stay out of help
-  hidden?: boolean;
   run: (ctx: CommandContext) => Promise<CommandResult> | CommandResult;
 }
 

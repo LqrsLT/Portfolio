@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { About, Cv, Project, Skill } from '../api/types';
+import type { About, Cv, Host, Project, Skill } from '../api/types';
 import { parse, resolve, runInput, type RunDeps } from './run';
 import type { CommandResult, Segment } from './types';
 
@@ -69,6 +69,14 @@ const CV: Cv = {
   references: [],
 };
 
+const HOST: Host = {
+  model: 'Raspberry Pi 5 Model B Rev 1.0',
+  kernel: '6.6.31',
+  uptimeSeconds: 90000,
+  load: [0.14, 0.09, 0.08],
+  cpuCelsius: 47.25,
+};
+
 function deps(overrides: Partial<RunDeps['api']> = {}): RunDeps {
   return {
     api: {
@@ -76,6 +84,7 @@ function deps(overrides: Partial<RunDeps['api']> = {}): RunDeps {
       fetchSkills: vi.fn(async () => SKILLS),
       fetchProjects: vi.fn(async () => PROJECTS),
       fetchCv: vi.fn(async () => CV),
+      fetchHost: vi.fn(async () => HOST),
       ...overrides,
     },
     actions: { openProject: vi.fn(), setWorkspace: vi.fn() },
@@ -147,7 +156,7 @@ describe('runInput', () => {
     });
   });
 
-  it('lists the primary commands in help and hides the easter eggs', async () => {
+  it('lists every command in help, unix forms included', async () => {
     const offered = segments(await runInput('help', deps()))
       .filter((s) => s.kind === 'command')
       .map((s) => s.text);
@@ -160,7 +169,13 @@ describe('runInput', () => {
       'cv',
       'contact',
       'map',
+      'host',
       'clear',
+      'open',
+      'ls',
+      'grep',
+      'cat',
+      'neofetch',
     ]);
   });
 
@@ -281,6 +296,28 @@ describe('runInput', () => {
     expect(d.actions.setWorkspace).toHaveBeenCalledWith(2);
   });
 
+  it('prints the machine the site runs on', async () => {
+    const out = flatten(await runInput('host', deps()));
+    expect(out).toContain('Raspberry Pi 5 Model B Rev 1.0');
+    expect(out).toContain('1 day, 1:00');
+    expect(out).toContain('0.14 0.09 0.08');
+    expect(out).toContain('47.3 C');
+  });
+
+  it('reports a failure to read the machine', async () => {
+    const out = flatten(
+      await runInput(
+        'host',
+        deps({
+          fetchHost: vi.fn(async () => {
+            throw new Error('Could not load this right now.');
+          }),
+        }),
+      ),
+    );
+    expect(out).toContain('Could not load this right now.');
+  });
+
   it('clears the screen', async () => {
     const result = await runInput('clear', deps());
     expect(result?.clear).toBe(true);
@@ -301,10 +338,27 @@ describe('runInput', () => {
     );
   });
 
-  it('prints the stack in neofetch', async () => {
-    expect(flatten(await runInput('neofetch', deps()))).toContain(
-      'postgres 16',
+  it('prints the stack and the live numbers in neofetch', async () => {
+    const out = flatten(await runInput('neofetch', deps()));
+    expect(out).toContain('postgres 16');
+    expect(out).toContain('1 day, 1:00');
+    expect(out).toContain('47.3 C');
+  });
+
+  // an old backend with no /api/host must not take the card down with it
+  it('falls back to the static line when neofetch cannot reach the machine', async () => {
+    const out = flatten(
+      await runInput(
+        'neofetch',
+        deps({
+          fetchHost: vi.fn(async () => {
+            throw new Error('Could not load this right now.');
+          }),
+        }),
+      ),
     );
+    expect(out).toContain('postgres 16');
+    expect(out).toContain('raspberry pi, docker');
   });
 
   it('turns a failed fetch into a readable line', async () => {
