@@ -1,13 +1,19 @@
+import { SquareArrowOutUpRight } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Bar from '../Bar/Bar';
+import SpatialLines from './SpatialLines';
 import Terminal from '../Terminal/Terminal';
 import Window from '../Window/Window';
 import About from '../../windows/About';
 import Cv from '../../windows/Cv';
+import MapWindow from '../../windows/Map';
 import ProjectDetail from '../../windows/ProjectDetail';
 import Projects from '../../windows/Projects';
 import Skills from '../../windows/Skills';
 import { useContainerSize } from '../../state/useContainerSize';
+import { useIsDesktop } from '../../state/useIsDesktop';
+import { usePrefersReducedMotion } from '../../state/usePrefersReducedMotion';
+import { useWorld, type World } from '../../state/useWorld';
 import { WmProvider } from '../../state/WmProvider';
 import { useWm } from '../../state/wmContext';
 import { visibleTiles } from '../../state/wmReducer';
@@ -15,6 +21,7 @@ import type { CommandActions } from '../../terminal/types';
 import { clampToContainer, dragTo, type DragOrigin } from '../../wm/drag';
 import { readHashSlug, writeHashSlug } from '../../wm/hash';
 import { popOut, readPopMode } from '../../wm/world/popout';
+import { spatialLinesAllowed } from '../../wm/world/tiers';
 import {
   computeLayout,
   terminalDefaultPos,
@@ -60,9 +67,7 @@ function Workspace1() {
     }
     return id === 'projects' ? projectsSectionRef : undefined;
   };
-  const [isDesktop, setIsDesktop] = useState(
-    () => window.matchMedia('(min-width: 768px)').matches,
-  );
+  const isDesktop = useIsDesktop();
 
   const actions: CommandActions = useMemo(
     () => ({
@@ -118,13 +123,6 @@ function Workspace1() {
           },
         }
       : undefined;
-
-  useEffect(() => {
-    const mq = window.matchMedia('(min-width: 768px)');
-    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
 
   // opening or closing a tile is not a click, so the browser's focus has to be
   // moved to match the wm's idea of what is focused
@@ -290,21 +288,96 @@ function Workspace1() {
   );
 }
 
-function Workspace2() {
+function Workspace2({ world }: { world: World }) {
+  const { dispatch } = useWm();
+  const isDesktop = useIsDesktop();
+  const [popBlocked, setPopBlocked] = useState(false);
+
+  const onPopOutMap = () => setPopBlocked(!popOut('map').ok);
+
   return (
-    <section
-      aria-label="map"
-      className="flex min-h-0 flex-1 items-center justify-center p-8"
-    >
-      <p className="max-w-prose border border-stroke/30 p-6 font-mono text-sm text-stroke/70">
-        workspace 2 - the map lands in phase 4
-      </p>
-    </section>
+    <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 lg:flex-row">
+      <section aria-label="map" className="min-h-0 flex-1">
+        <Window
+          id="map"
+          title="map"
+          focused
+          onFocus={(id) => dispatch({ type: 'FOCUS', id })}
+          onPopOut={isDesktop && world.supported ? onPopOutMap : undefined}
+        >
+          <MapWindow selection={world.selection} onSelect={world.select} />
+        </Window>
+      </section>
+
+      <aside className="shrink-0 border border-stroke/30 p-4 font-mono text-xs lg:w-72">
+        <h2 className="mb-2 text-sm lowercase">two windows</h2>
+        {!isDesktop || !world.supported ? (
+          <p className="text-stroke/70">
+            the two-window map wants a PC. the map itself works here: pick a
+            project or a technology to light up what it connects to.
+          </p>
+        ) : (
+          <>
+            <p className="mb-3 text-stroke/70">
+              open the map in a second browser window and drag them side by
+              side. both stay in sync: pick a node in one and the other follows.
+            </p>
+            <button
+              type="button"
+              onClick={onPopOutMap}
+              className="inline-flex w-full items-center justify-center gap-2 border border-stroke/40 px-3 py-2 transition-colors hover:border-accent focus-visible:border-accent motion-reduce:transition-none"
+            >
+              <SquareArrowOutUpRight
+                size={16}
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+              open in a second window
+            </button>
+            {popBlocked && (
+              <p role="status" className="mt-2 text-stroke/70">
+                the browser blocked it. allow popups for this site, then try
+                again.
+              </p>
+            )}
+            <p className="mt-3 text-stroke/50">
+              {world.peers.length === 0
+                ? 'no second window yet'
+                : `connected: ${world.peers.length + 1} windows, ${world.tier}`}
+            </p>
+            {world.tier !== 'T2' && (
+              <label className="mt-3 flex items-start gap-2 text-stroke/70">
+                <input
+                  type="checkbox"
+                  checked={world.bogusCoords}
+                  onChange={(e) => world.setBogusCoords(e.target.checked)}
+                  className="mt-0.5 accent-accent"
+                />
+                <span>
+                  my window positions are wrong. some Wayland browsers report a
+                  fake screen position, which breaks the lines between windows
+                  but not the sync.
+                </span>
+              </label>
+            )}
+          </>
+        )}
+      </aside>
+    </div>
   );
 }
 
 function DesktopInner() {
   const { state, dispatch } = useWm();
+  const world = useWorld('main');
+  const reducedMotion = usePrefersReducedMotion();
+
+  // picking a project anywhere, including in the popped-out map, opens its tile
+  useEffect(() => {
+    if (world.selection?.kind === 'project') {
+      dispatch({ type: 'OPEN_DETAIL', slug: world.selection.id });
+    }
+  }, [world.selection, dispatch]);
 
   // the url follows the open detail tile, and editing it by hand still works
   useEffect(() => {
@@ -332,7 +405,11 @@ function DesktopInner() {
           })
         }
       />
-      {state.workspace === 1 ? <Workspace1 /> : <Workspace2 />}
+      {state.workspace === 1 ? <Workspace1 /> : <Workspace2 world={world} />}
+      <SpatialLines
+        peers={world.peers}
+        enabled={spatialLinesAllowed(world.tier, reducedMotion)}
+      />
     </main>
   );
 }
@@ -340,6 +417,8 @@ function DesktopInner() {
 // A popped-out window is a whole page: no bar, no grid, and it fetches its own
 // data, so closing the window it came from cannot empty it.
 function PopMode({ id }: { id: WindowId }) {
+  const world = useWorld('pop');
+  const reducedMotion = usePrefersReducedMotion();
   const actions: CommandActions = useMemo(
     () => ({ openProject: () => {}, setWorkspace: () => {} }),
     [],
@@ -348,8 +427,16 @@ function PopMode({ id }: { id: WindowId }) {
   return (
     <main className="h-dvh p-4">
       <Window id={id} title={WINDOWS[id].title} focused onFocus={() => {}}>
-        {id === 'terminal' ? <Terminal actions={actions} focusInput /> : null}
+        {id === 'map' ? (
+          <MapWindow selection={world.selection} onSelect={world.select} />
+        ) : (
+          <Terminal actions={actions} focusInput />
+        )}
       </Window>
+      <SpatialLines
+        peers={world.peers}
+        enabled={spatialLinesAllowed(world.tier, reducedMotion)}
+      />
     </main>
   );
 }

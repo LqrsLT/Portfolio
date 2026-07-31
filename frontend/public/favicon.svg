@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="167 214.5 212 212">
+  <style>
+    /* the PNG icons are white only, this one flips so it stays visible on a light tab bar */
+    path { stroke: #0b0b10; }
+    @media (prefers-color-scheme: dark) {
+      path { stroke: #e8e8ea; }
+    }
+  </style>
+  <path
+    d="M 368.63 349.74 A 100 100 0 0 0 343.71 249.79 A 100 100 0 0 0 202.29 249.79 A 100 100 0 0 0 202.29 391.21 A 238.27 238.27 0 0 1 343.71 249.79 A 238.27 238.27 0 0 1 202.29 391.21 A 100 100 0 0 0 343.71 391.21 A 238.27 238.27 0 0 1 202.29 249.79 A 238.27 238.27 0 0 1 343.71 391.21"
+    fill="none"
+    stroke-width="10"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

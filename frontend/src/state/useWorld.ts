@@ -1,0 +1,89 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { Rect } from '../wm/types';
+import { createPresence, type Peer, type PeerKind } from '../wm/world/presence';
+import { createSync, type Selection } from '../wm/world/sync';
+import { detectTier, type Tier } from '../wm/world/tiers';
+
+const POLL_MS = 250;
+const MAX_SAMPLES = 8;
+
+function ownRect(): Rect {
+  // outerHeight minus innerHeight is the chrome above the content, near enough to
+  // put a line's endpoint in the right place
+  return {
+    x: window.screenX,
+    y: window.screenY + (window.outerHeight - window.innerHeight),
+    w: window.innerWidth,
+    h: window.innerHeight,
+  };
+}
+
+export interface World {
+  supported: boolean;
+  peers: Peer[];
+  tier: Tier;
+  selection: Selection | null;
+  select: (selection: Selection | null) => void;
+  bogusCoords: boolean;
+  setBogusCoords: (value: boolean) => void;
+}
+
+export function useWorld(kind: PeerKind): World {
+  const id = useMemo(
+    () => `${kind}-${Math.random().toString(36).slice(2, 10)}`,
+    [kind],
+  );
+  const [peers, setPeers] = useState<Peer[]>([]);
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const [samples, setSamples] = useState<Rect[]>([]);
+  const [bogusCoords, setBogusCoords] = useState(false);
+
+  const sync = useMemo(() => createSync({ id }), [id]);
+
+  useEffect(() => {
+    const presence = createPresence({ id, kind, rect: ownRect() });
+    const off = presence.subscribe(setPeers);
+
+    const poll = setInterval(() => {
+      const rect = ownRect();
+      presence.setRect(rect);
+      setSamples((previous) => [...previous, rect].slice(-MAX_SAMPLES));
+    }, POLL_MS);
+
+    return () => {
+      clearInterval(poll);
+      off();
+      presence.stop();
+    };
+  }, [id, kind]);
+
+  useEffect(() => {
+    const off = sync.subscribe(setSelection);
+    return () => {
+      off();
+      sync.stop();
+    };
+  }, [sync]);
+
+  const select = useCallback(
+    (next: Selection | null) => sync.set(next),
+    [sync],
+  );
+
+  const tier = detectTier({
+    peerCount: peers.length,
+    samples,
+    multiWindow: typeof BroadcastChannel !== 'undefined',
+    manualOverride: bogusCoords,
+  });
+
+  return {
+    supported: typeof BroadcastChannel !== 'undefined',
+    peers,
+    tier,
+    selection,
+    select,
+    bogusCoords,
+    setBogusCoords,
+  };
+}
