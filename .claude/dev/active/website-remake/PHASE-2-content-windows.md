@@ -176,7 +176,7 @@ From `PLAN.md`:
 
 Commit: one per item, they are independent.
 
-### Task 10: Content pass (needs Lars) - OPEN
+### Task 10: Content pass - DONE 2026-07-31
 
 The seed data is lorem ipsum with fake links, and `PLAN.md` still asks which
 projects get featured and whether the contact address in `Bar.tsx` is right. Build
@@ -217,6 +217,21 @@ Decisions made during the work, beyond the planning ones above:
   2026-07-31) to test the fetch hook and the window states.
 - **Public contact address is `LarsTokkie@gmail.com`** (Lars, 2026-07-31), applied
   to `Bar.tsx`, `about` and `resume_contact`.
+
+## Content pass (2026-07-31)
+
+Seed data now comes from Lars's actual repositories, surveyed on disk: ESRead,
+ESRead Android, ESCam, Volumetric Display, this website, StringArt, WorldMap,
+copybot and Flux, in that order. Descriptions are written from each repo's README
+and source, not invented. Projects still under active development (ESRead, ESRead
+Android, ESCam, this site) have a null `end_year` and render as "2026-".
+
+- `explain_text` was dropped from the `projects` table. No endpoint read it after
+  the payload reshape.
+- Content is English throughout, to match the interface copy. The CV keeps Dutch
+  proper nouns (Hogeschool Utrecht, HAVO Technasium, Groene Hart Lyceum).
+- Skills reflect what the repositories actually use: Kotlin, TypeScript, ESP-IDF,
+  Docker, Linux and Git joined the list.
 
 ## Carry-ins for phase 3
 

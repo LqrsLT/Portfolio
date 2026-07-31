@@ -21,8 +21,8 @@ clang-format) landed on `main` on 2026-07-21; build happens on `development` +
 - [x] Decide page structure and content model — see `DESIGN.md`
 - [x] Phase 1 `feat/wm-shell` — WM core, chrome, bar, mobile stacking, visual pass
 - [x] Phase 2 `feat/content-windows` — api client, real windows, cv endpoint,
-      legacy pages deleted. Code done 2026-07-31; content pass and the cv PDF
-      still wait on Lars, see `PHASE-2-content-windows.md`
+      legacy pages deleted, real content seeded. Done 2026-07-31; only the cv PDF
+      asset is still missing, see `PHASE-2-content-windows.md`
 - [ ] Phase 3 `feat/terminal` — command core + commands
 - [ ] Phase 4 `feat/world-map` — presence/sync/popout, map graph, tiers,
       `project_skills` schema
@@ -87,5 +87,6 @@ clang-format) landed on `main` on 2026-07-21; build happens on `development` +
 
 ## Open questions
 
-- Which projects get featured, and do they need better imagery?
+- Project imagery: the nine featured projects have no screenshots yet
+  (`image_path` is empty and the windows do not render images).
 - The cv PDF asset for `frontend/public/cv.pdf` (Lars adds it, 2026-07-31).
