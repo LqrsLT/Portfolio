@@ -1,5 +1,5 @@
 import { SquareArrowOutUpRight } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Bar from '../Bar/Bar';
 import Seams from '../Seams/Seams';
 import SpatialLines from './SpatialLines';
@@ -15,6 +15,12 @@ import { useContainerSize } from '../../state/useContainerSize';
 import { useIsDesktop } from '../../state/useIsDesktop';
 import { usePrefersReducedMotion } from '../../state/usePrefersReducedMotion';
 import { useWorld, type World } from '../../state/useWorld';
+import {
+  useThrowGesture,
+  type ThrowRequest,
+} from '../../state/useThrowGesture';
+import FlyingCard from '../Window/FlyingCard';
+import CaughtCard from '../Window/CaughtCard';
 import { WmProvider } from '../../state/WmProvider';
 import { useWm } from '../../state/wmContext';
 import {
@@ -46,6 +52,10 @@ import {
   type WindowId,
 } from '../../wm/types';
 
+type ProjectsDragHandlers = ReturnType<
+  typeof useThrowGesture
+>['handlersFor'];
+
 // a popped out window lands this far off its old tile, so it reads as loose
 const FLOAT_OFFSET = 12;
 
@@ -65,6 +75,7 @@ function windowContent(
   focusInput: boolean,
   onOpen: (slug: string) => void,
   onPopOutProject?: (slug: string) => void,
+  dragHandlers?: ProjectsDragHandlers,
 ) {
   const slug = detailSlugOf(id);
   if (slug) {
@@ -75,7 +86,13 @@ function windowContent(
     case 'about':
       return <About />;
     case 'projects':
-      return <Projects onOpen={onOpen} onPopOut={onPopOutProject} />;
+      return (
+        <Projects
+          onOpen={onOpen}
+          onPopOut={onPopOutProject}
+          dragHandlers={dragHandlers}
+        />
+      );
     case 'skills':
       return <Skills />;
     case 'cv':
@@ -88,8 +105,9 @@ function windowContent(
   }
 }
 
-function Workspace1() {
+function Workspace1({ world }: { world: World }) {
   const { state, dispatch } = useWm();
+  const reducedMotion = usePrefersReducedMotion();
   const { ref, element, size } = useContainerSize<HTMLDivElement>();
   const windows = visibleWindows(state);
   const columns = tiledColumns(state);
@@ -122,6 +140,16 @@ function Workspace1() {
 
   const [popBlocked, setPopBlocked] = useState(false);
   const [seamDragging, setSeamDragging] = useState(false);
+
+  const sendThrow = useCallback(
+    (request: ThrowRequest) =>
+      world.throwProject({ ...request, instant: reducedMotion }),
+    [world, reducedMotion],
+  );
+  const gesture = useThrowGesture(
+    sendThrow,
+    isDesktop && world.peers.length > 0,
+  );
   const dragOrigin = useRef<DragOrigin | null>(null);
   const resizeOrigin = useRef<ResizeOrigin | null>(null);
 
@@ -303,8 +331,13 @@ function Workspace1() {
       id,
       actions,
       state.focused === id,
-      onOpen,
+      (slug) => {
+        if (!gesture.justDragged()) {
+          onOpen(slug);
+        }
+      },
       isDesktop ? (slug) => onPopOutWindow(detailId(slug)) : undefined,
+      gesture.handlersFor,
     );
 
   // A project in its own browser window is not in the grid, so it gives its slot
@@ -412,6 +445,14 @@ function Workspace1() {
               containerRef={element}
               onResize={(id, at) => dispatch({ type: 'RESIZE_SEAM', id, at })}
               onDragging={setSeamDragging}
+            />
+          )}
+          {gesture.flying && (
+            <FlyingCard
+              title={gesture.flying.title}
+              at={gesture.flying.at}
+              durationMs={gesture.flying.durationMs}
+              leaving={gesture.flying.leaving}
             />
           )}
           {popBlocked && (
@@ -535,6 +576,19 @@ function DesktopInner() {
     }
   }, [world.selection, dispatch]);
 
+  // a project thrown at this window lands as a tile in the grid
+  useEffect(() => {
+    if (!world.caught) {
+      return;
+    }
+    const slug = world.caught.slug;
+    const land = setTimeout(() => {
+      dispatch({ type: 'OPEN_DETAIL', slug });
+      world.clearCaught();
+    }, world.caught.flightMs);
+    return () => clearTimeout(land);
+  }, [world, dispatch]);
+
   // the url follows the project in the grid, and editing it by hand still works
   const inGrid = currentDetail(state);
   useEffect(() => {
@@ -558,7 +612,12 @@ function DesktopInner() {
         terminalFocused={state.focused === 'terminal'}
         onTerminal={() => dispatch({ type: 'FOCUS', id: 'terminal' })}
       />
-      {state.workspace === 1 ? <Workspace1 /> : <Workspace2 world={world} />}
+      {state.workspace === 1 ? (
+        <Workspace1 world={world} />
+      ) : (
+        <Workspace2 world={world} />
+      )}
+      {world.caught && <CaughtCard toss={world.caught} />}
       <SpatialLines
         peers={world.peers}
         enabled={spatialLinesAllowed(world.tier, reducedMotion)}
@@ -570,31 +629,47 @@ function DesktopInner() {
 // A popped-out window is a whole page: no bar, no grid, and it fetches its own
 // data, so closing the window it came from cannot empty it.
 function PopMode({ id }: { id: WindowId }) {
-  const world = useWorld('pop', id);
+  // a project window is whatever project it currently holds, which a throw changes
+  const [held, setHeld] = useState<WindowId>(id);
+  const world = useWorld('pop', held);
   const reducedMotion = usePrefersReducedMotion();
+
+  const catchable = detailSlugOf(held) !== null;
+  useEffect(() => {
+    const toss = world.caught;
+    if (!toss || !catchable) {
+      return;
+    }
+    const land = setTimeout(() => {
+      setHeld(detailId(toss.slug));
+      world.clearCaught();
+    }, toss.flightMs);
+    return () => clearTimeout(land);
+  }, [world, catchable]);
   const actions: CommandActions = useMemo(
     () => ({ openProject: () => {}, setWorkspace: () => {} }),
     [],
   );
 
-  const slug = detailSlugOf(id);
+  const slug = detailSlugOf(held);
 
   return (
     <main className="h-dvh p-4">
       <Window
-        id={id}
-        title={windowMeta(id)?.title ?? id}
+        id={held}
+        title={windowMeta(held)?.title ?? held}
         focused
         onFocus={() => {}}
       >
         {slug ? (
           <ProjectDetail slug={slug} />
-        ) : id === 'map' ? (
+        ) : held === 'map' ? (
           <MapWindow selection={world.selection} onSelect={world.select} />
         ) : (
           <Terminal actions={actions} focusInput />
         )}
       </Window>
+      {world.caught && <CaughtCard toss={world.caught} />}
       <SpatialLines
         peers={world.peers}
         enabled={spatialLinesAllowed(world.tier, reducedMotion)}
