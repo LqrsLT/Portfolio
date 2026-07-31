@@ -7,6 +7,17 @@ import { detectTier, type Tier } from '../wm/world/tiers';
 const POLL_MS = 250;
 const MAX_SAMPLES = 8;
 
+// What the browser claims about where the window sits, with no chrome offset
+// added: that offset would hide the exact zeroes the tier heuristic looks for.
+function screenSample(): Rect {
+  return {
+    x: window.screenX,
+    y: window.screenY,
+    w: window.innerWidth,
+    h: window.innerHeight,
+  };
+}
+
 function ownRect(): Rect {
   // outerHeight minus innerHeight is the chrome above the content, near enough to
   // put a line's endpoint in the right place
@@ -47,9 +58,10 @@ export function useWorld(kind: PeerKind): World {
     const off = presence.subscribe(setPeers);
 
     const poll = setInterval(() => {
-      const rect = ownRect();
-      presence.setRect(rect);
-      setSamples((previous) => [...previous, rect].slice(-MAX_SAMPLES));
+      presence.setRect(ownRect());
+      setSamples((previous) =>
+        [...previous, screenSample()].slice(-MAX_SAMPLES),
+      );
     }, POLL_MS);
 
     return () => {
