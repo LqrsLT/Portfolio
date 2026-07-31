@@ -455,6 +455,21 @@ nobody is told twice about something they already found.
 Wording is literal about which window is which. "opens in the other window" was
 ambiguous with two windows on screen (Lars); it now names window 1.
 
+**The Wayland checkbox is gone (2026-07-31, Lars).** It asked the visitor to notice that
+their browser reported a fake screen position, understand that this breaks connector
+lines but not sync, and tick a box. Nobody can act on that usefully. The automatic
+heuristic decides the tier and `manualOverride` went with the checkbox, since nothing
+set it any more.
+
+**A window is never offered twice (2026-07-31, Lars).** Every pop-out affordance is now
+matched against what the other windows actually hold, per window id, so a project window
+being open cannot hide the map's offer and the other way round.
+
+That needed presence to advertise its whole shelf rather than one project and a count:
+`held: WindowId[]`. A shelf of three used to report only its first, so "is this project
+already open somewhere" could not be answered for the other two. The list is validated
+on arrival and capped, since it now sizes a loop in the ui.
+
 ## Open questions
 
 - **Does a closed project window put its project back in the grid?** Not implemented:
