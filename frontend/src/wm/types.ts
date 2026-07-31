@@ -2,6 +2,11 @@ export type WindowId = 'about' | 'projects' | 'detail' | 'skills' | 'cv' | 'term
 
 export type WorkspaceId = 1 | 2;
 
+export interface Point {
+  x: number;
+  y: number;
+}
+
 export interface Rect {
   x: number;
   y: number;
