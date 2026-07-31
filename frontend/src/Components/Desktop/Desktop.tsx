@@ -1,6 +1,7 @@
 import { SquareArrowOutUpRight } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Bar from '../Bar/Bar';
+import Seams from '../Seams/Seams';
 import SpatialLines from './SpatialLines';
 import Terminal from '../Terminal/Terminal';
 import Window from '../Window/Window';
@@ -18,12 +19,23 @@ import { WmProvider } from '../../state/WmProvider';
 import { useWm } from '../../state/wmContext';
 import { visibleTiles } from '../../state/wmReducer';
 import type { CommandActions } from '../../terminal/types';
-import { clampToContainer, dragTo, type DragOrigin } from '../../wm/drag';
+import {
+  clampSize,
+  clampToContainer,
+  dragTo,
+  resizeTo,
+  type DragOrigin,
+  type ResizeOrigin,
+} from '../../wm/drag';
+import { seamsFor } from '../../wm/seams';
 import { readHashSlug, writeHashSlug } from '../../wm/hash';
 import { popOut, readPopMode } from '../../wm/world/popout';
 import { spatialLinesAllowed } from '../../wm/world/tiers';
 import { computeLayout, terminalSlot } from '../../wm/layout';
 import { WINDOWS, type WindowId } from '../../wm/types';
+
+// ctrl and an arrow nudge the terminal by this many pixels
+const KEY_RESIZE_STEP = 24;
 
 function windowContent(
   id: WindowId,
@@ -50,7 +62,8 @@ function Workspace1() {
   const { state, dispatch } = useWm();
   const { ref, size } = useContainerSize<HTMLDivElement>();
   const tiles = visibleTiles(state);
-  const rects = size ? computeLayout(tiles, size) : null;
+  const rects = size ? computeLayout(tiles, size, state.splits) : null;
+  const seams = seamsFor(tiles, state.splits);
   const onOpen = (slug: string) => dispatch({ type: 'OPEN_DETAIL', slug });
   const onFocus = (id: WindowId) => dispatch({ type: 'FOCUS', id });
   const detailCardRef = useRef<HTMLDivElement | null>(null);
@@ -74,9 +87,16 @@ function Workspace1() {
   );
 
   const [popBlocked, setPopBlocked] = useState(false);
+  const [seamDragging, setSeamDragging] = useState(false);
   const onPopOutTerminal = () => setPopBlocked(!popOut('terminal').ok);
-  const slot = size ? terminalSlot(tiles, size) : null;
-  const termSize = slot ? { w: slot.w, h: slot.h } : null;
+  const slot = size ? terminalSlot(tiles, size, state.splits) : null;
+  // a resized terminal keeps its size, the reserved slot only sets the default
+  const termSize =
+    size && slot
+      ? state.terminalSize
+        ? clampSize(state.terminalSize, size)
+        : { w: slot.w, h: slot.h }
+      : null;
   // a window dragged to the far edge has to come back when the desktop shrinks
   const termPos =
     size && slot && termSize
@@ -85,6 +105,7 @@ function Workspace1() {
         : { x: slot.x, y: slot.y }
       : null;
   const dragOrigin = useRef<DragOrigin | null>(null);
+  const resizeOrigin = useRef<ResizeOrigin | null>(null);
 
   const dragHandle =
     size && termPos && termSize
@@ -119,6 +140,65 @@ function Workspace1() {
           },
         }
       : undefined;
+
+  const resizeGrip =
+    size && termPos && termSize
+      ? {
+          onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+            resizeOrigin.current = {
+              pointer: { x: e.clientX, y: e.clientY },
+              size: termSize,
+            };
+            e.currentTarget.setPointerCapture(e.pointerId);
+            dispatch({ type: 'FOCUS', id: 'terminal' });
+          },
+          onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
+            if (!resizeOrigin.current) {
+              return;
+            }
+            dispatch({
+              type: 'RESIZE_TERMINAL',
+              size: resizeTo(
+                resizeOrigin.current,
+                { x: e.clientX, y: e.clientY },
+                termPos,
+                size,
+              ),
+            });
+          },
+          onPointerUp: (e: React.PointerEvent<HTMLElement>) => {
+            resizeOrigin.current = null;
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+              e.currentTarget.releasePointerCapture(e.pointerId);
+            }
+          },
+        }
+      : undefined;
+
+  // the grip is pointer only, so the keyboard gets ctrl and an arrow instead
+  const onTerminalKeyDown = (e: React.KeyboardEvent) => {
+    if (!e.ctrlKey || !size || !termSize) {
+      return;
+    }
+    const step =
+      e.key === 'ArrowRight'
+        ? { w: KEY_RESIZE_STEP, h: 0 }
+        : e.key === 'ArrowLeft'
+          ? { w: -KEY_RESIZE_STEP, h: 0 }
+          : e.key === 'ArrowDown'
+            ? { w: 0, h: KEY_RESIZE_STEP }
+            : e.key === 'ArrowUp'
+              ? { w: 0, h: -KEY_RESIZE_STEP }
+              : null;
+    if (!step) {
+      return;
+    }
+    e.preventDefault();
+    dispatch({
+      type: 'RESIZE_TERMINAL',
+      size: clampSize({ w: termSize.w + step.w, h: termSize.h + step.h }, size),
+    });
+  };
 
   // opening or closing a tile is not a click, so the browser's focus has to be
   // moved to match the wm's idea of what is focused
@@ -211,7 +291,11 @@ function Workspace1() {
               return (
                 <div
                   key={id}
-                  className="absolute transition-all duration-300 ease-out motion-reduce:transition-none"
+                  className={`absolute ${
+                    seamDragging
+                      ? ''
+                      : 'transition-all duration-300 ease-out motion-reduce:transition-none'
+                  }`}
                   style={
                     {
                       transform: `translate(${r.x}px, ${r.y}px)`,
@@ -239,10 +323,20 @@ function Workspace1() {
                 </div>
               );
             })}
+          {size && seams.length > 0 && (
+            <Seams
+              seams={seams}
+              container={size}
+              containerRef={ref}
+              onResize={(id, at) => dispatch({ type: 'RESIZE_SEAM', id, at })}
+              onDragging={setSeamDragging}
+            />
+          )}
           {termPos && termSize && (
             // no transition here: a dragged window has to track the pointer
             <div
               className="absolute"
+              onKeyDown={onTerminalKeyDown}
               style={
                 {
                   transform: `translate(${termPos.x}px, ${termPos.y}px)`,
@@ -258,6 +352,7 @@ function Workspace1() {
                 onFocus={onFocus}
                 dragHandle={dragHandle}
                 onPopOut={onPopOutTerminal}
+                resizeGrip={resizeGrip}
                 steady
               >
                 {/* the wm focusing the terminal means the caret belongs there */}

@@ -8,7 +8,40 @@ describe('wmReducer', () => {
       focused: 'about',
       workspace: 1,
       terminalPos: null,
+      terminalSize: null,
+      splits: {},
     });
+  });
+
+  it('records where a seam was dragged', () => {
+    const s = wmReducer(initialWmState, {
+      type: 'RESIZE_SEAM',
+      id: 'columns',
+      at: 0.62,
+    });
+    expect(s.splits).toEqual({ columns: 0.62 });
+  });
+
+  it('keeps the seams it already knows when another moves', () => {
+    const first = wmReducer(initialWmState, {
+      type: 'RESIZE_SEAM',
+      id: 'columns',
+      at: 0.62,
+    });
+    const s = wmReducer(first, {
+      type: 'RESIZE_SEAM',
+      id: 'left-top',
+      at: 0.3,
+    });
+    expect(s.splits).toEqual({ columns: 0.62, 'left-top': 0.3 });
+  });
+
+  it('remembers a resized terminal', () => {
+    const s = wmReducer(initialWmState, {
+      type: 'RESIZE_TERMINAL',
+      size: { w: 600, h: 320 },
+    });
+    expect(s.terminalSize).toEqual({ w: 600, h: 320 });
   });
 
   it('opens a detail and focuses it', () => {

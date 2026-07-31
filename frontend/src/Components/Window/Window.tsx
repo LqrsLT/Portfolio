@@ -3,8 +3,8 @@ import { forwardRef, type ReactNode } from 'react';
 import type { WindowId } from '../../wm/types';
 import './Window.css';
 
-// A floating window hands its header over as the drag handle. Tiled ones do not
-// move, so they leave this out.
+// A floating window hands its header over as the drag handle, and its corner as the
+// resize grip. Tiled ones do neither, they move by their seams.
 export interface DragHandle {
   onPointerDown: (e: React.PointerEvent<HTMLElement>) => void;
   onPointerMove: (e: React.PointerEvent<HTMLElement>) => void;
@@ -19,6 +19,7 @@ interface WindowProps {
   onClose?: () => void;
   dragHandle?: DragHandle;
   onPopOut?: () => void;
+  resizeGrip?: DragHandle;
   // windows that open get the reveal animation, permanent ones are just there
   steady?: boolean;
   children: ReactNode;
@@ -35,6 +36,7 @@ const Window = forwardRef<HTMLElement, WindowProps>(function Window(
     onClose,
     dragHandle,
     onPopOut,
+    resizeGrip,
     steady,
     children,
   },
@@ -49,7 +51,7 @@ const Window = forwardRef<HTMLElement, WindowProps>(function Window(
       tabIndex={0}
       onFocus={() => onFocus(id)}
       onMouseDown={() => onFocus(id)}
-      className={`wm-window flex h-full w-full flex-col border bg-bg outline-none transition duration-300 motion-reduce:transition-none ${
+      className={`wm-window relative flex h-full w-full flex-col border bg-bg outline-none transition duration-300 motion-reduce:transition-none ${
         steady ? 'wm-window-steady' : ''
       } ${focused ? 'border-accent shadow-focus' : 'border-stroke/30'}`}
     >
@@ -90,6 +92,13 @@ const Window = forwardRef<HTMLElement, WindowProps>(function Window(
         </span>
       </header>
       <div className="min-h-0 flex-1 overflow-auto p-4">{children}</div>
+      {resizeGrip && (
+        <div
+          {...resizeGrip}
+          aria-hidden="true"
+          className="absolute bottom-0 right-0 h-4 w-4 cursor-nwse-resize touch-none border-b-2 border-r-2 border-stroke/40 hover:border-accent"
+        />
+      )}
     </section>
   );
 });
