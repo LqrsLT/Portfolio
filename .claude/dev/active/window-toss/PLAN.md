@@ -286,7 +286,7 @@ already has a way of talking.
       prints it; the popped map selects that node. Both are one handler each, since the
       protocol already carries everything they need.
       Commit: `feat: let the terminal and the map catch a thrown project`
-- [ ] **9. Hints.** The four hints above, each shown once, seen-state through the
+- [x] **9. Hints.** Done 2026-07-31, `9f65601`. The four hints above, each shown once, seen-state through the
       existing validated persistence. No hint animates under reduced motion.
       Commit: `feat: hint that projects can be dragged between windows`
 - [ ] **10. Failure cases.** No peer, the catcher closes mid-flight, two windows in the
@@ -434,6 +434,26 @@ follows: a url is a way in, not a mirror of what a window ended up holding.
 
 A window whose shelf is emptied says so and stays open, because closing itself would
 throw away a window someone had deliberately placed.
+
+**The half drawn window (2026-07-31).** A popped window's border only drew part way.
+The shelf put a newly caught project at the front and moved a focused one there too,
+which re-inserts its dom node, and a re-inserted node starts its border animation over
+from nothing. Phase 4 recorded this same hazard for floating windows and it came back
+in a new place. Shelf order is now fixed: projects append, focus is tracked separately,
+and nothing moves once it is on the shelf.
+
+The shelf also shares the height of the screen rather than scrolling, and holds at most
+`MAX_PROJECTS`, dropping its oldest to make room. Reusing the grid's own constant keeps
+one answer to "how many projects at once" instead of two (Lars, 2026-07-31).
+
+**Hints (2026-07-31).** Three, each shown once: how to throw, that a window keeps what
+it catches, and that picking a node on the map opens it in window 1. Each only appears
+while the thing it describes is actually possible, so it can never suggest something
+that would not work. Doing the thing marks it learned, the same as dismissing it, so
+nobody is told twice about something they already found.
+
+Wording is literal about which window is which. "opens in the other window" was
+ambiguous with two windows on screen (Lars); it now names window 1.
 
 ## Open questions
 
