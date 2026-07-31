@@ -267,11 +267,11 @@ already has a way of talking.
 - [x] **4. The toss protocol.** Done 2026-07-31, `d3b36b6`. `toss.ts` over the existing channel: send, subscribe,
       ignore a toss addressed elsewhere, compute `flightMs` from the true gap when there
       is one. Commit: `feat: add the cross-window toss protocol`
-- [ ] **5. The throw gesture.** Pointer drag on a project row with velocity sampling.
+- [x] **5. The throw gesture.** Done 2026-07-31, `4cafb1b`. Pointer drag on a project row with velocity sampling.
       Past the threshold toward a real window it is a throw, otherwise it snaps back.
       Pointer events only, no mouse and touch split.
       Commit: `feat: let a project be thrown at another window`
-- [ ] **6. The flight.** `FlyingCard` leaves at the pointer's velocity and enters the
+- [x] **6. The flight.** Done 2026-07-31, `8a2a47a`. `FlyingCard` leaves at the pointer's velocity and enters the
       catcher at the matching edge fraction, decelerating into place. The catcher swaps
       to the thrown project and pulses that edge.
       Commit: `feat: fly a thrown project between the windows`
@@ -372,6 +372,28 @@ throw. Nothing else changes: same message, same timing.
 
 Nothing about the throw is trusted on arrival. A message is checked field by field
 before it reaches a listener, so junk on the channel cannot start a flight.
+
+**Steps 5 and 6 (2026-07-31).** The gesture takes its timestamps from an injected
+clock rather than the pointer event's own. `event.timeStamp` is read only in jsdom, so
+a velocity built from it cannot be driven by a test, and velocity is the one thing in
+the gesture worth testing.
+
+A drag that becomes a throw must not also register as a click on the row, or every
+throw would open the project it just sent away. The gesture exposes `justDragged()` and
+the row's click handler asks before opening.
+
+The flight is a css transition on `left`/`top`, not a rAF loop: it is one move from A to
+B with nothing to recompute in between, and the browser can run it off the main thread.
+`durationMs` of 0 is the reduced-motion path and also what a fresh drag uses, so the
+card tracks the pointer with no lag.
+
+Two cards exist, one per window. The thrower's carries on past the edge and fades,
+the catcher's enters at the matching edge fraction and settles in the middle. Neither
+is in the grid, so a card in flight cannot re-tile anything behind it.
+
+A popped project window keeps `held` in state rather than rendering the id it opened
+with, which is what lets a throw swap it. It advertises `held` through presence, so the
+other windows follow along.
 
 ## Open questions
 
