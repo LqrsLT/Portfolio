@@ -20,8 +20,9 @@ clang-format) landed on `main` on 2026-07-21; build happens on `development` +
 - [x] Decide visual direction — window-manager concept, riced dark + monoline
 - [x] Decide page structure and content model — see `DESIGN.md`
 - [x] Phase 1 `feat/wm-shell` — WM core, chrome, bar, mobile stacking, visual pass
-- [ ] Phase 2 `feat/content-windows` — api client, real windows, cv endpoint,
-      legacy pages deleted
+- [x] Phase 2 `feat/content-windows` — api client, real windows, cv endpoint,
+      legacy pages deleted. Code done 2026-07-31; content pass and the cv PDF
+      still wait on Lars, see `PHASE-2-content-windows.md`
 - [ ] Phase 3 `feat/terminal` — command core + commands
 - [ ] Phase 4 `feat/world-map` — presence/sync/popout, map graph, tiers,
       `project_skills` schema
@@ -56,6 +57,8 @@ clang-format) landed on `main` on 2026-07-21; build happens on `development` +
 
 - 2026-07-21: CV = a window rendering CV content from the API, with a prominent
   PDF download button. One source of truth; terminal can `cat cv`.
+- 2026-07-31: no separate `cv` table. The existing `resume_*` tables already hold
+  the CV content, so `GET /api/cv` aggregates those and `/api/resume` is gone.
 - 2026-07-21: remake is TypeScript. WM core (window registry, rects,
   BroadcastChannel message shapes) is where types pay off. `typescript` as dev
   dependency approved.
@@ -85,5 +88,4 @@ clang-format) landed on `main` on 2026-07-21; build happens on `development` +
 ## Open questions
 
 - Which projects get featured, and do they need better imagery?
-- Confirm the public contact address in Bar.tsx (`lato@digitect.io`) is the
-  one Lars wants shown.
+- The cv PDF asset for `frontend/public/cv.pdf` (Lars adds it, 2026-07-31).

@@ -176,7 +176,7 @@ From `PLAN.md`:
 
 Commit: one per item, they are independent.
 
-### Task 10: Content pass (needs Lars)
+### Task 10: Content pass (needs Lars) - OPEN
 
 The seed data is lorem ipsum with fake links, and `PLAN.md` still asks which
 projects get featured and whether the contact address in `Bar.tsx` is right. Build
@@ -189,8 +189,44 @@ commit once Lars answers. Blocked on him, not on code.
 - Tick phase 2 in `PLAN.md`, fold any new carry-ins into a phase 3 list.
 - Never push. Ask Lars to push, then open the PR into `development`.
 
-## Open questions
+## Outcome (2026-07-31)
 
-- Featured projects and imagery (carried from `PLAN.md`, task 10).
-- Confirm the public contact address in `Bar.tsx`.
-- Is there an existing CV PDF to drop in `frontend/public/`, or is it generated?
+Tasks 1 to 9 are done and committed on `feat/content-windows`. Verification at the
+end of the phase: eslint clean (the three legacy warnings left with the legacy
+files), `tsc --noEmit` clean, 41 tests passing, `npm run build` green, backend
+docker image builds, and the full compose stack serves all four endpoints.
+
+Decisions made during the work, beyond the planning ones above:
+
+- **`NO_DATA` could not be an enum value.** glibc's `netdb.h`, pulled in through
+  crow's networking headers, defines `NO_DATA` as a macro, which broke the enum in
+  any translation unit that included crow first. The value is `NO_ROWS`.
+- **`backend/.clang-format` was deleted.** It contained only `BasedOnStyle: Google`
+  and shadowed the root config, so the formatter rewrote every backend edit into
+  K&R with 2-space indent, against the documented Allman rule.
+- **libpqxx is 8.0.2**, where `exec_params` is deprecated in favour of
+  `exec(query, pqxx::params{...})`, `exec1` in favour of `exec(...).one_row()`, and
+  iterating a result yields `row_ref` rather than `row`.
+- **`ProjectDetail` fetches the project list itself** rather than receiving it from
+  the projects window. It costs one small extra request and keeps every content
+  window standalone, which the phase 4 pop-out needs.
+- **An unknown slug renders "That project is not here."** rather than being cleared
+  from the url. Detecting an unknown slug in the desktop would mean fetching the
+  project list there too, which defeats the point above.
+- **jsdom and @testing-library/react added as dev dependencies** (approved by Lars
+  2026-07-31) to test the fetch hook and the window states.
+- **Public contact address is `LarsTokkie@gmail.com`** (Lars, 2026-07-31), applied
+  to `Bar.tsx`, `about` and `resume_contact`.
+
+## Carry-ins for phase 3
+
+- `frontend/public/cv.pdf` does not exist. The cv window's download button points at
+  it and will 404 until Lars adds the file. Release blocker, not a code fix.
+- Seed content is still lorem ipsum with `test`/`test2` links (task 10, needs Lars).
+- The bar's mail address is hardcoded next to the same value in the database. One
+  of the two should win when the terminal's `contact` command lands.
+- `npm audit` reports 5 high advisories in build tooling (vite, postcss, rollup,
+  picomatch, brace-expansion). All dev-time, none reach the browser bundle. They
+  predate this phase.
+- `backend/Dockerfile` clones vcpkg from master unpinned, so the dependency set
+  moves under the build. Worth pinning before the Pi deploy.
