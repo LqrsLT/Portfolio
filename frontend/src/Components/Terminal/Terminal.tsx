@@ -35,23 +35,21 @@ function SegmentView({
     return <span>{segment.text}</span>;
   }
 
+  // accent is the colour of everything clickable here, so focus needs a ring of
+  // its own rather than a colour change
+  const clickable =
+    'text-accent underline decoration-dotted underline-offset-4 hover:decoration-solid focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent';
+
   if (segment.kind === 'link') {
     return (
-      <a
-        href={segment.href}
-        className="text-accent underline decoration-dotted underline-offset-4 hover:decoration-solid"
-      >
+      <a href={segment.href} className={clickable}>
         {segment.text}
       </a>
     );
   }
 
   return (
-    <button
-      type="button"
-      onClick={() => onRun(segment.run)}
-      className="text-accent underline decoration-dotted underline-offset-4 hover:decoration-solid focus-visible:decoration-solid"
-    >
+    <button type="button" onClick={() => onRun(segment.run)} className={clickable}>
       {segment.text}
     </button>
   );
@@ -169,7 +167,7 @@ export default function Terminal({
         {blocks.map((block, bi) => (
           <div key={bi} className="flex flex-col">
             {block.input !== undefined && (
-              <p className="text-stroke/50">
+              <p className="text-stroke/70">
                 <span className="text-accent">$ </span>
                 {block.input}
               </p>
@@ -204,7 +202,7 @@ export default function Terminal({
           aria-label="terminal input"
           autoComplete="off"
           spellCheck={false}
-          className="min-w-0 flex-1 bg-transparent caret-accent outline-none placeholder:text-stroke/30"
+          className="min-w-0 flex-1 bg-transparent caret-accent outline-none placeholder:text-stroke/50"
           placeholder="help"
         />
       </div>

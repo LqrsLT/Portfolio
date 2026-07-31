@@ -12,7 +12,7 @@ import { WmProvider } from '../../state/WmProvider';
 import { useWm } from '../../state/wmContext';
 import { visibleTiles } from '../../state/wmReducer';
 import type { CommandActions } from '../../terminal/types';
-import { dragTo, type DragOrigin } from '../../wm/drag';
+import { clampToContainer, dragTo, type DragOrigin } from '../../wm/drag';
 import { readHashSlug, writeHashSlug } from '../../wm/hash';
 import {
   computeLayout,
@@ -73,7 +73,13 @@ function Workspace1() {
 
   const closeTerminal = () => dispatch({ type: 'CLOSE_TERMINAL' });
   const termSize = size ? terminalSize(size) : null;
-  const termPos = size ? (state.terminalPos ?? terminalDefaultPos(size)) : null;
+  // a window dragged to the far edge has to come back when the desktop shrinks
+  const termPos =
+    size && termSize
+      ? state.terminalPos
+        ? clampToContainer(state.terminalPos, termSize, size)
+        : terminalDefaultPos(size)
+      : null;
   const dragOrigin = useRef<DragOrigin | null>(null);
 
   const dragHandle =
