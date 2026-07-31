@@ -129,6 +129,28 @@ part of the desk rather than an optional panel.
   template. Still floating, still draggable, but it no longer starts on top of
   skills. A test asserts the slot overlaps no tile rect.
 
+## The terminal earns its keep - 2026-07-31
+
+Lars's objection, and it was correct: six of the eight listed commands were a second
+route to something already on the page (`about`, `projects`, `skills`, `cv` mirror
+their tiles, `open` mirrors a click, `map` mirrors the bar's `2`). Only `contact` had
+no window of its own.
+
+Fixed by giving it the one thing a grid cannot do, searching:
+
+- `find <term>` (hidden alias `grep`) searches project titles, slugs, both
+  descriptions and languages, skill names, and the cv's profile, jobs, bullets,
+  schools and expertise. Sections with no hit are left out. Found projects print as
+  clickable `open <slug>` rows.
+- `projects --lang <name>` (or `-l`) filters by language, with an alias table so
+  `cpp`, `py`, `js`, `ts` and `sh` find what the database calls them.
+- Matching lives in `frontend/src/terminal/search.ts` as pure functions over the api
+  types, so it is tested without a terminal or a network.
+
+Still open if the terminal needs more: a `host` command over a new backend endpoint
+reading real uptime, load and CPU temp off the Pi. That was the other candidate on
+2026-07-31 and it is the only one that would put the C++ side on show. Not built.
+
 ## Release carry-ins (from phase 4)
 
 Everything below blocks or shadows the release PR into `main`, not any phase.
