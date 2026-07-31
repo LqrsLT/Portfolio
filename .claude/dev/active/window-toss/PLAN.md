@@ -470,6 +470,19 @@ That needed presence to advertise its whole shelf rather than one project and a 
 already open somewhere" could not be answered for the other two. The list is validated
 on arrival and capped, since it now sizes a loop in the ui.
 
+**Throwing works both ways now (2026-07-31, Lars).** Only the main window could throw,
+so a project could go out to a window and never come back except by closing it. A
+project in a popped window is grabbed by its title bar, the way a real window manager
+works, and thrown at any other window. `Window` already took a drag handle and already
+showed `cursor-grab` for one, so the affordance was there waiting.
+
+Throwing out of a shelf **moves** the project, unlike throwing from the main window's
+list, which copies. A list is a list and can hand out as many copies as it likes. A
+shelf is somewhere a project was deliberately put, so sending it on should leave.
+
+Resolving a named target moved into `useWorld`, since both windows needed it and were
+about to hold two copies of the same peer lookup.
+
 ## Open questions
 
 - **Does a closed project window put its project back in the grid?** Not implemented:
@@ -483,9 +496,10 @@ on arrival and capped, since it now sizes a loop in the ui.
   stack up in it, the newest on top, each with its own chrome and close button. A
   project thrown twice moves to the front rather than appearing twice. Presence carries
   `heldCount` so the drop target can say `esread +2`.
-- **Does the thrown project leave the window it came from?** Proposed: no. The projects
-  list is a list, and throwing sends a copy. Removing it would make the main window
-  lossy and force an undo.
+- ~~Does the thrown project leave the window it came from?~~ **Settled: it depends on
+  where it came from** (2026-07-31). Out of the main window's list, no: a list can hand
+  out copies. Out of a shelf, yes: a shelf holds things, so sending one on empties its
+  slot.
 - **Is the flick discoverable?** A real drag out of the browser is not something a page
   can do, so the flick is the honest version, but nobody may find it. The per-row
   pop-out button from step 1 is the discoverable path, and a first-visit hint in the ws2
