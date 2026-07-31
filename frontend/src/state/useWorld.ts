@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Rect } from '../wm/types';
 import { createPresence, type Peer, type PeerKind } from '../wm/world/presence';
-import { createSync, type Selection } from '../wm/world/sync';
+import { createSync, type Selection, type Sync } from '../wm/world/sync';
 import { detectTier, type Tier } from '../wm/world/tiers';
 
 const POLL_MS = 250;
@@ -38,7 +38,9 @@ export function useWorld(kind: PeerKind): World {
   const [samples, setSamples] = useState<Rect[]>([]);
   const [bogusCoords, setBogusCoords] = useState(false);
 
-  const sync = useMemo(() => createSync({ id }), [id]);
+  // the channel is built inside the effect that owns it: a sync stopped by one
+  // unmount can never be handed back out on the next mount
+  const sync = useRef<Sync | null>(null);
 
   useEffect(() => {
     const presence = createPresence({ id, kind, rect: ownRect() });
@@ -58,17 +60,19 @@ export function useWorld(kind: PeerKind): World {
   }, [id, kind]);
 
   useEffect(() => {
-    const off = sync.subscribe(setSelection);
+    const channel = createSync({ id });
+    sync.current = channel;
+    const off = channel.subscribe(setSelection);
     return () => {
       off();
-      sync.stop();
+      channel.stop();
+      sync.current = null;
     };
-  }, [sync]);
+  }, [id]);
 
-  const select = useCallback(
-    (next: Selection | null) => sync.set(next),
-    [sync],
-  );
+  const select = useCallback((next: Selection | null) => {
+    sync.current?.set(next);
+  }, []);
 
   const tier = detectTier({
     peerCount: peers.length,
