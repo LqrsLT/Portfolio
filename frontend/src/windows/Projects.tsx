@@ -4,13 +4,25 @@ import { fetchProjects } from '../api/client';
 import { useApi } from '../state/useApi';
 import { yearRange } from './years';
 
+type RowHandlers = {
+  onPointerDown: (e: React.PointerEvent<HTMLElement>) => void;
+  onPointerMove: (e: React.PointerEvent<HTMLElement>) => void;
+  onPointerUp: (e: React.PointerEvent<HTMLElement>) => void;
+};
+
 interface ProjectsProps {
   onOpen: (slug: string) => void;
   // left out where a second window makes no sense, which hides the button
   onPopOut?: (slug: string) => void;
+  // pointer handlers that turn a row into something throwable
+  dragHandlers?: (slug: string, title: string) => RowHandlers;
 }
 
-export default function Projects({ onOpen, onPopOut }: ProjectsProps) {
+export default function Projects({
+  onOpen,
+  onPopOut,
+  dragHandlers,
+}: ProjectsProps) {
   const { data, error, loading, retry } = useApi(fetchProjects);
 
   if (loading) {
@@ -30,7 +42,8 @@ export default function Projects({ onOpen, onPopOut }: ProjectsProps) {
           <button
             type="button"
             onClick={() => onOpen(project.slug)}
-            className="min-w-0 flex-1 px-3 py-2 text-left"
+            {...dragHandlers?.(project.slug, project.title)}
+            className="min-w-0 flex-1 touch-none px-3 py-2 text-left"
           >
             <span className="flex items-center gap-2 font-mono text-sm">
               <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" />
