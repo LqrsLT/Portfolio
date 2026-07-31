@@ -123,6 +123,21 @@ The terminal is no longer a special case anywhere:
 and `detailSlugOf`. Templates seat windows by kind rather than by id, so a slot's
 default occupant survives the slug being different every time.
 
+## Three bugs found on screen, fixed 2026-07-31
+
+- **Every button on a floating window was dead.** The title bar is both the drag
+  handle and the row the buttons sit on, and `setPointerCapture` on pointerdown
+  steals the click from the buttons inside it. So a window could be popped out but
+  never put back or closed. `startsDrag()` now refuses to begin a drag when the press
+  landed on a button, and focus moves before that check so clicking chrome still
+  raises the window.
+- **Popping out replayed the opening animation.** Tiled and floating windows were two
+  separate render lists, so moving between them unmounted and remounted the window.
+  They are one list now, keyed by window id, so the dom node survives the move. That
+  also stops the terminal losing its scrollback when it is popped out, which was the
+  same bug wearing a different hat.
+- The mobile stack keeps its own branch, since switching breakpoints remounts anyway.
+
 ## Tasks
 
 1. `frontend/src/wm/seams.ts` + test: templates as seam functions, `seamsFor`,

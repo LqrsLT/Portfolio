@@ -22,6 +22,12 @@ export function clampToContainer(pos: Point, size: Size, container: Size): Point
 // small enough to tuck away, big enough to still be a terminal
 export const MIN_WINDOW: Size = { w: 260, h: 160 };
 
+// The title bar is both the drag handle and the row the buttons live on. Capturing
+// the pointer for a drag steals their click, so a press on a button is not a drag.
+export function startsDrag(target: EventTarget | null): boolean {
+  return !(target instanceof Element) || !target.closest('button');
+}
+
 // Where a resize started: the pointer and the size the window had then.
 export interface ResizeOrigin {
   pointer: Point;

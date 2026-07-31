@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import {
   clampSize,
@@ -5,6 +6,7 @@ import {
   dragTo,
   MIN_WINDOW,
   resizeTo,
+  startsDrag,
 } from './drag';
 
 const SIZE = { w: 200, h: 100 };
@@ -57,6 +59,29 @@ describe('dragTo', () => {
       x: 0,
       y: 0,
     });
+  });
+});
+
+describe('startsDrag', () => {
+  it('drags from the bar itself', () => {
+    const header = document.createElement('header');
+    expect(startsDrag(header)).toBe(true);
+  });
+
+  it('does not drag from a button on the bar, that is a click', () => {
+    const header = document.createElement('header');
+    const button = document.createElement('button');
+    header.append(button);
+    expect(startsDrag(button)).toBe(false);
+  });
+
+  it('does not drag from an icon inside that button either', () => {
+    const header = document.createElement('header');
+    const button = document.createElement('button');
+    const icon = document.createElement('svg');
+    button.append(icon);
+    header.append(button);
+    expect(startsDrag(icon)).toBe(false);
   });
 });
 

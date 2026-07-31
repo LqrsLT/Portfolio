@@ -28,6 +28,7 @@ import {
   clampToContainer,
   dragTo,
   resizeTo,
+  startsDrag,
   type DragOrigin,
   type ResizeOrigin,
 } from '../../wm/drag';
@@ -175,12 +176,15 @@ function Workspace1() {
     const windowSize = { w: rect.w, h: rect.h };
     return {
       onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+        dispatch({ type: 'FOCUS', id });
+        if (!startsDrag(e.target)) {
+          return;
+        }
         dragOrigin.current = {
           pointer: { x: e.clientX, y: e.clientY },
           window: { x: rect.x, y: rect.y },
         };
         e.currentTarget.setPointerCapture(e.pointerId);
-        dispatch({ type: 'FOCUS', id });
       },
       onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
         if (!dragOrigin.current) {
@@ -340,39 +344,48 @@ function Workspace1() {
       )}
       {isDesktop && (
         <div>
-          {layout &&
-            tiled.map((id) => {
-              const r = layout.rects.get(id);
-              if (!r) {
-                return null;
-              }
-              return (
-                <div
-                  key={id}
-                  className={`absolute ${
-                    seamDragging
+          {/* one list for both states: popping a window out has to keep the same
+              dom node, or it replays its opening animation and loses what is in it */}
+          {windows.map((id) => {
+            const floating = floatingRect(id);
+            const rect = floating ?? layout?.rects.get(id);
+            if (!rect) {
+              return null;
+            }
+            return (
+              <div
+                key={id}
+                onKeyDown={floating ? onFloatingKeyDown(id) : undefined}
+                className={`absolute ${
+                  // a dragged window tracks the pointer, so no transition there
+                  floating
+                    ? 'z-20'
+                    : seamDragging
                       ? ''
                       : 'transition-all duration-300 ease-out motion-reduce:transition-none'
-                  }`}
-                  style={
-                    {
-                      transform: `translate(${r.x}px, ${r.y}px)`,
-                      width: r.w,
-                      height: r.h,
-                      '--wm-stagger': `${windows.indexOf(id) * 120}ms`,
-                    } as React.CSSProperties
-                  }
+                }`}
+                style={
+                  {
+                    transform: `translate(${rect.x}px, ${rect.y}px)`,
+                    width: rect.w,
+                    height: rect.h,
+                    '--wm-stagger': `${windows.indexOf(id) * 120}ms`,
+                  } as React.CSSProperties
+                }
+              >
+                <Window
+                  ref={sectionRef(id)}
+                  {...chromeFor(id)}
+                  dragHandle={floating ? dragHandleFor(id) : undefined}
+                  resizeGrip={floating ? resizeGripFor(id) : undefined}
+                  onFloat={floating ? undefined : () => onFloatWindow(id)}
+                  onTile={floating ? () => onTileWindow(id) : undefined}
                 >
-                  <Window
-                    ref={sectionRef(id)}
-                    {...chromeFor(id)}
-                    onFloat={() => onFloatWindow(id)}
-                  >
-                    {contentFor(id)}
-                  </Window>
-                </div>
-              );
-            })}
+                  {contentFor(id)}
+                </Window>
+              </div>
+            );
+          })}
           {size && seams.length > 0 && (
             <Seams
               seams={seams}
@@ -382,37 +395,6 @@ function Workspace1() {
               onDragging={setSeamDragging}
             />
           )}
-          {windows.map((id) => {
-            const rect = floatingRect(id);
-            if (!rect) {
-              return null;
-            }
-            return (
-              // no transition here: a dragged window has to track the pointer
-              <div
-                key={`floating-${id}`}
-                className="absolute z-20"
-                onKeyDown={onFloatingKeyDown(id)}
-                style={
-                  {
-                    transform: `translate(${rect.x}px, ${rect.y}px)`,
-                    width: rect.w,
-                    height: rect.h,
-                  } as React.CSSProperties
-                }
-              >
-                <Window
-                  {...chromeFor(id)}
-                  ref={sectionRef(id)}
-                  dragHandle={dragHandleFor(id)}
-                  resizeGrip={resizeGripFor(id)}
-                  onTile={() => onTileWindow(id)}
-                >
-                  {contentFor(id)}
-                </Window>
-              </div>
-            );
-          })}
           {popBlocked && (
             <p
               role="status"
