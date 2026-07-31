@@ -63,6 +63,29 @@ element makes React re-insert the dom node, which restarts its css animation, so
 moving a window between columns replayed its opening reveal. Everything is absolutely
 positioned anyway, so the list is in a constant order and only the transform moves.
 
+## The layout survives a refresh, 2026-07-31
+
+Lars asked for the arrangement to be remembered, and offered a cookie library if one
+was needed. It is not: this is client state the backend never reads, so cookies would
+ride along on every `/api` request for nothing and bring a dependency with them.
+`localStorage` under one key, `wm.layout.v1`, no new dependency.
+
+- Saved: the columns, the column and row weights, every floating window's position
+  and size, and which projects are open. Not the focused window or the workspace,
+  which are about this visit rather than the arrangement.
+- Written on a 400ms timer, because a drag dispatches on every pointer move and none
+  of those need their own write.
+- Read during the first render, not in an effect, so the grid never appears in the
+  default arrangement and then jumps.
+- **Everything read back is validated.** Stored state outlives deploys and a person
+  can edit it by hand, so `parseLayout` checks the column count, drops unknown or
+  duplicated windows, caps a column's length, throws away a project window whose
+  project is not open, falls back to default sizes for weights that are not positive
+  numbers, and puts back any window the stored layout lost. A blocked or full store
+  costs the visitor their layout, not their visit.
+- The key carries a version so a later change to the shape drops the old layout
+  instead of half understanding it.
+
 ## Tasks
 
 1. `frontend/src/wm/grid.ts` + test: the model above, `frames`, `seams`, `dropAt`.
