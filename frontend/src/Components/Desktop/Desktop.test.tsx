@@ -13,6 +13,18 @@ afterEach(cleanup);
 
 const PROJECTS = [
   {
+    slug: 'escam',
+    title: 'ESCam',
+    startYear: 2026,
+    endYear: null,
+    shortDescription: 's',
+    longDescription: 'l',
+    imagePath: '',
+    altImage: '',
+    languages: ['C++'],
+    links: [],
+  },
+  {
     slug: 'esread',
     title: 'ESRead',
     startYear: 2026,
@@ -121,7 +133,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  window.location.hash = '';
+  window.history.replaceState(null, '', '/');
   // @ts-expect-error jsdom never had it, so putting it back means taking it away
   delete document.elementFromPoint;
 });
@@ -178,6 +190,39 @@ function flick(row: HTMLElement) {
   fireEvent.pointerMove(row, { clientX: 400, clientY: 100, pointerId: 1 });
   fireEvent.pointerUp(row, { clientX: 400, clientY: 100, pointerId: 1 });
 }
+
+describe('a popped project window', () => {
+  it('collects the projects thrown at it instead of swapping them', async () => {
+    window.history.replaceState(null, '', '/?pop=detail:esread');
+    render(<Desktop />);
+    await screen.findByText('ESRead');
+
+    const channel = new FakeChannel('wm-toss');
+    const peers = [...(FakeChannel.buses.get('wm-world') ?? [])];
+    expect(peers.length).toBeGreaterThan(0);
+
+    // whoever is listening in this window is the one to throw at
+    const announced = FakeChannel.sent.find(
+      (m) => m.name === 'wm-world' && (m.data as { type: string }).type === 'here',
+    );
+    const to = (announced?.data as { id: string }).id;
+
+    channel.postMessage({
+      type: 'toss',
+      from: 'main',
+      to,
+      slug: 'escam',
+      edge: 'left',
+      at: 0.5,
+      speed: 1,
+      flightMs: 0,
+    });
+
+    await waitFor(() => expect(screen.getByText('ESCam')).toBeDefined());
+    // the one it opened with is still there
+    expect(screen.getByText('ESRead')).toBeDefined();
+  });
+});
 
 describe('the url', () => {
   it('opens a deep linked project and then lets the url go', async () => {

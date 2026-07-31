@@ -81,7 +81,11 @@ function gapBetween(from: Rect, to: Rect, edge: ReturnType<typeof exitEdge>) {
   }
 }
 
-export function useWorld(kind: PeerKind, holds: WindowId | null = null): World {
+export function useWorld(
+  kind: PeerKind,
+  holds: WindowId | null = null,
+  heldCount = holds ? 1 : 0,
+): World {
   const id = useMemo(
     () => `${kind}-${Math.random().toString(36).slice(2, 10)}`,
     [kind],
@@ -100,7 +104,13 @@ export function useWorld(kind: PeerKind, holds: WindowId | null = null): World {
   const [caught, setCaught] = useState<Toss | null>(null);
 
   useEffect(() => {
-    const channel = createPresence({ id, kind, rect: ownRect(), holds });
+    const channel = createPresence({
+      id,
+      kind,
+      rect: ownRect(),
+      holds,
+      heldCount,
+    });
     presence.current = channel;
     const off = channel.subscribe(setPeers);
 
@@ -122,8 +132,8 @@ export function useWorld(kind: PeerKind, holds: WindowId | null = null): World {
   }, [id, kind]);
 
   useEffect(() => {
-    presence.current?.setHolds(holds);
-  }, [holds]);
+    presence.current?.setHolds(holds, heldCount);
+  }, [holds, heldCount]);
 
   useEffect(() => {
     const channel = createSync({ id });

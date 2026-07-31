@@ -637,46 +637,76 @@ function DesktopInner() {
 // A popped-out window is a whole page: no bar, no grid, and it fetches its own
 // data, so closing the window it came from cannot empty it.
 function PopMode({ id }: { id: WindowId }) {
-  // a project window is whatever project it currently holds, which a throw changes
-  const [held, setHeld] = useState<WindowId>(id);
-  const world = useWorld('pop', held);
+  // A project window is a shelf, not a slot: every project thrown at it stays,
+  // so two windows side by side can build up different piles of work.
+  const opened = detailSlugOf(id);
+  const [held, setHeld] = useState<string[]>(opened ? [opened] : []);
+  const identity = held.length ? detailId(held[0]) : id;
+  const world = useWorld('pop', identity, held.length);
   const reducedMotion = usePrefersReducedMotion();
 
-  const catchable = detailSlugOf(held) !== null;
+  const catchable = opened !== null;
   useEffect(() => {
     const toss = world.caught;
     if (!toss || !catchable) {
       return;
     }
     const land = setTimeout(() => {
-      setHeld(detailId(toss.slug));
+      // a project already on the shelf moves to the front rather than doubling up
+      setHeld((previous) => [
+        toss.slug,
+        ...previous.filter((slug) => slug !== toss.slug),
+      ]);
       world.clearCaught();
     }, toss.flightMs);
     return () => clearTimeout(land);
   }, [world, catchable]);
+
   const actions: CommandActions = useMemo(
     () => ({ openProject: () => {}, setWorkspace: () => {} }),
     [],
   );
 
-  const slug = detailSlugOf(held);
+  const drop = (slug: string) =>
+    setHeld((previous) => previous.filter((s) => s !== slug));
 
   return (
-    <main className="h-dvh p-4">
-      <Window
-        id={held}
-        title={windowMeta(held)?.title ?? held}
-        focused
-        onFocus={() => {}}
-      >
-        {slug ? (
-          <ProjectDetail slug={slug} />
-        ) : held === 'map' ? (
-          <MapWindow selection={world.selection} onSelect={world.select} />
-        ) : (
-          <Terminal actions={actions} focusInput />
-        )}
-      </Window>
+    <main className="flex h-dvh flex-col gap-4 overflow-auto p-4">
+      {catchable ? (
+        <>
+          {held.map((slug) => (
+            <div key={slug} className="min-h-64 shrink-0">
+              <Window
+                id={detailId(slug)}
+                title={slug}
+                focused={slug === held[0]}
+                onFocus={() => setHeld((p) => [slug, ...p.filter((s) => s !== slug)])}
+                onClose={() => drop(slug)}
+              >
+                <ProjectDetail slug={slug} />
+              </Window>
+            </div>
+          ))}
+          {held.length === 0 && (
+            <p className="m-auto font-mono text-sm text-stroke/50">
+              empty. drag a project onto this window to put it here.
+            </p>
+          )}
+        </>
+      ) : (
+        <Window
+          id={id}
+          title={windowMeta(id)?.title ?? id}
+          focused
+          onFocus={() => {}}
+        >
+          {id === 'map' ? (
+            <MapWindow selection={world.selection} onSelect={world.select} />
+          ) : (
+            <Terminal actions={actions} focusInput />
+          )}
+        </Window>
+      )}
       {world.caught && <CaughtCard toss={world.caught} />}
       <SpatialLines
         peers={world.peers}

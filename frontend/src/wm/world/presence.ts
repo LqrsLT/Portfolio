@@ -12,6 +12,8 @@ export interface Peer {
   rect: Rect;
   // the window this peer is showing, so the others can name it and aim at it
   holds: WindowId | null;
+  // how many projects it is holding, since a window can collect several
+  heldCount: number;
   // when this window last heard from the peer, on its own clock, so a peer with a
   // skewed clock is never pruned for it
   seen: number;
@@ -24,6 +26,7 @@ type PresenceMessage =
       kind: PeerKind;
       rect: Rect;
       holds: WindowId | null;
+      heldCount: number;
     }
   | { type: 'leave'; id: string };
 
@@ -40,7 +43,7 @@ export interface Presence {
   peers: () => Peer[];
   subscribe: (listener: (peers: Peer[]) => void) => () => void;
   setRect: (rect: Rect) => void;
-  setHolds: (holds: WindowId | null) => void;
+  setHolds: (holds: WindowId | null, heldCount?: number) => void;
   stop: () => void;
 }
 
@@ -49,6 +52,7 @@ export interface PresenceOptions {
   kind: PeerKind;
   rect: Rect;
   holds?: WindowId | null;
+  heldCount?: number;
   channelName?: string;
   now?: () => number;
 }
@@ -77,6 +81,7 @@ export function createPresence(options: PresenceOptions): Presence {
   const listeners = new Set<(peers: Peer[]) => void>();
   let rect = options.rect ?? EMPTY_RECT;
   let holds = options.holds ?? null;
+  let heldCount = options.heldCount ?? (options.holds ? 1 : 0);
   let stopped = false;
 
   const snapshot = () => [...known.values()];
@@ -88,7 +93,7 @@ export function createPresence(options: PresenceOptions): Presence {
   };
 
   const announce = () =>
-    channel.postMessage({ type: 'here', id, kind, rect, holds });
+    channel.postMessage({ type: 'here', id, kind, rect, holds, heldCount });
 
   const prune = () => {
     const cutoff = now() - HEARTBEAT_MS * MISSED_BEATS;
@@ -121,6 +126,7 @@ export function createPresence(options: PresenceOptions): Presence {
       kind: message.kind,
       rect: message.rect,
       holds: asHeld(message.holds),
+      heldCount: Math.max(0, Math.trunc(Number(message.heldCount) || 0)),
       seen: now(),
     });
     // a window that just joined has not heard of us yet
@@ -166,8 +172,9 @@ export function createPresence(options: PresenceOptions): Presence {
         announce();
       }
     },
-    setHolds: (next) => {
+    setHolds: (next, count) => {
       holds = next;
+      heldCount = count ?? (next ? 1 : 0);
       if (!stopped) {
         announce();
       }

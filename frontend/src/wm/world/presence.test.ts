@@ -185,3 +185,41 @@ describe('what a window holds', () => {
     expect(main.peers().find((p) => p.id === 'b')?.holds).toBeNull();
   });
 });
+
+describe('a window holding several projects', () => {
+  it('says how many it has', () => {
+    const main = open('a');
+    open('b', 'pop').setHolds('detail:esread', 3);
+
+    expect(main.peers().find((p) => p.id === 'b')?.heldCount).toBe(3);
+  });
+
+  it('counts one when a window does not say', () => {
+    const main = open('a');
+    open('b', 'pop').setHolds('detail:esread');
+
+    expect(main.peers().find((p) => p.id === 'b')?.heldCount).toBe(1);
+  });
+
+  it('counts nothing for a window holding nothing', () => {
+    const main = open('a');
+    open('b', 'pop').setHolds(null);
+
+    expect(main.peers().find((p) => p.id === 'b')?.heldCount).toBe(0);
+  });
+
+  it('refuses a count that is not a count', () => {
+    const main = open('a');
+    const noise = new FakeChannel('test');
+    noise.postMessage({
+      type: 'here',
+      id: 'c',
+      kind: 'pop',
+      rect: RECT,
+      holds: 'detail:esread',
+      heldCount: 'lots',
+    });
+
+    expect(main.peers().find((p) => p.id === 'c')?.heldCount).toBe(0);
+  });
+});

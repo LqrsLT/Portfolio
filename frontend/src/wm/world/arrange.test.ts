@@ -12,7 +12,7 @@ import type { Peer } from './presence';
 const SIZE = { w: 1000, h: 500 };
 
 function peer(id: string, rect: Rect): Peer {
-  return { id, kind: 'pop', rect, holds: null, seen: 0 };
+  return { id, kind: 'pop', rect, holds: null, heldCount: 0, seen: 0 };
 }
 
 describe('exitEdge', () => {

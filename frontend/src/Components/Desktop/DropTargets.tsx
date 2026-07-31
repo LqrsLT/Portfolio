@@ -1,14 +1,16 @@
 import type { Peer } from '../../wm/world/presence';
-import { detailSlugOf, windowMeta, type WindowId } from '../../wm/types';
+import { detailSlugOf, windowMeta } from '../../wm/types';
 import { TARGET_ATTR } from '../../state/useThrowGesture';
 
 
 
-function name(holds: WindowId | null): string {
+function name(peer: Peer): string {
+  const { holds, heldCount } = peer;
   if (!holds) {
     return 'the desktop';
   }
-  return detailSlugOf(holds) ?? windowMeta(holds)?.title ?? holds;
+  const label = detailSlugOf(holds) ?? windowMeta(holds)?.title ?? holds;
+  return heldCount > 1 ? `${label} +${heldCount - 1}` : label;
 }
 
 // The other windows, as places to drop a project on. This is what makes a throw
@@ -24,7 +26,7 @@ export default function DropTargets({ peers }: { peers: Peer[] }) {
           // hit tested by elementFromPoint, which skips anything unclickable
           className="pointer-events-auto border border-accent/60 bg-bg px-4 py-3 text-right font-mono text-xs text-accent"
         >
-          {name(peer.holds)}
+          {name(peer)}
         </div>
       ))}
     </div>
