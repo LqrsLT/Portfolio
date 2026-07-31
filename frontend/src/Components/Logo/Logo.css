@@ -3,7 +3,7 @@
   .logo-draw path {
     stroke-dasharray: 1;
     stroke-dashoffset: 1;
-    animation: logo-draw 1s ease-out forwards;
+    animation: logo-draw 2s linear forwards;
   }
 
   @keyframes logo-draw {
