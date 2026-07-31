@@ -1,14 +1,18 @@
 import Logo from '../Components/Logo/Logo';
+import { WindowError, WindowSkeleton } from '../Components/Window/WindowState';
+import { fetchAbout } from '../api/client';
+import { useApi } from '../state/useApi';
 
 export default function About() {
+  const { data, error, loading, retry } = useApi(fetchAbout);
+
   return (
     <div className="flex flex-col gap-5">
       <Logo className="h-20 w-20 text-stroke" />
       <h1 className="font-sans text-3xl font-semibold tracking-tight">Hi, I'm Lars.</h1>
-      <p className="max-w-prose text-sm leading-relaxed text-stroke/80">
-        I build things end to end: C++ backends, React frontends, and the odd embedded
-        experiment. This site is a small window manager, built from scratch.
-      </p>
+      {loading && <WindowSkeleton lines={3} />}
+      {error && <WindowError message={error} onRetry={retry} />}
+      {data && <p className="max-w-prose text-sm leading-relaxed text-stroke/80">{data.intro}</p>}
     </div>
   );
 }
