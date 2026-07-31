@@ -1,4 +1,4 @@
-import { clampSeam, type Seam } from '../../wm/seams';
+import { clampSeam, type Seam } from '../../wm/grid';
 import type { Size } from '../../wm/types';
 
 // arrow keys move a seam by this much, the mouse is free

@@ -18,8 +18,8 @@ import { useWorld, type World } from '../../state/useWorld';
 import { WmProvider } from '../../state/WmProvider';
 import { useWm } from '../../state/wmContext';
 import {
-  tiledDetail,
-  tiledWindows,
+  tiledColumns,
+  currentDetail,
   visibleWindows,
 } from '../../state/wmReducer';
 import type { CommandActions } from '../../terminal/types';
@@ -32,11 +32,11 @@ import {
   type DragOrigin,
   type ResizeOrigin,
 } from '../../wm/drag';
-import { seamsFor } from '../../wm/seams';
+import { dropAt, seams as seamsOf } from '../../wm/grid';
 import { readHashSlug, writeHashSlug } from '../../wm/hash';
 import { popOut, readPopMode } from '../../wm/world/popout';
 import { spatialLinesAllowed } from '../../wm/world/tiers';
-import { nearestSlot, tileLayout } from '../../wm/layout';
+import { centreFraction, tileLayout } from '../../wm/layout';
 import type { DragHandle } from '../Window/Window';
 import {
   detailSlugOf,
@@ -90,12 +90,12 @@ function Workspace1() {
   const { state, dispatch } = useWm();
   const { ref, size } = useContainerSize<HTMLDivElement>();
   const windows = visibleWindows(state);
-  const tiled = tiledWindows(state);
-  const layout = size
-    ? tileLayout(windows, tiled, size, state.splits, state.placement)
+  const columns = tiledColumns(state);
+  const rects = size
+    ? tileLayout(columns, size, state.columnWeights, state.rowWeights)
     : null;
-  const seams = seamsFor(windows, state.splits);
-  const openDetail = tiledDetail(state);
+  const seams = seamsOf(columns, state.columnWeights, state.rowWeights);
+  const openDetail = currentDetail(state);
   const onOpen = (slug: string) => dispatch({ type: 'OPEN_DETAIL', slug });
   const onFocus = (id: WindowId) => dispatch({ type: 'FOCUS', id });
   const detailCardRef = useRef<HTMLDivElement | null>(null);
@@ -135,36 +135,35 @@ function Workspace1() {
 
   // a popped out window starts exactly where its tile was, so nothing jumps
   const onFloatWindow = (id: WindowId) => {
-    const from = layout?.rects.get(id);
-    if (!from || !size || !layout) {
+    const from = rects?.get(id);
+    if (!from || !size) {
       return;
     }
-    const home =
-      Object.entries(layout.occupants).find(([, who]) => who === id)?.[0] ??
-      null;
     dispatch({
       type: 'FLOAT_WINDOW',
       id,
       pos: { x: from.x + FLOAT_OFFSET, y: from.y + FLOAT_OFFSET },
       size: clampSize({ w: from.w, h: from.h }, size),
-      home,
     });
   };
 
+  // back into the column its middle is nearest to, above whatever it landed on
   const onTileWindow = (id: WindowId) => {
     const rect = floatingRect(id);
-    if (!rect || !layout) {
+    if (!rect || !size) {
       return;
     }
-    const slot = nearestSlot(layout.slots, rect);
-    if (!slot) {
-      return;
-    }
+    const spot = dropAt(
+      columns,
+      id,
+      centreFraction(rect, size),
+      state.columnWeights,
+    );
     dispatch({
       type: 'TILE_WINDOW',
       id,
-      slot,
-      displaced: layout.occupants[slot],
+      column: spot.column,
+      neighbour: columns[spot.column][spot.index] ?? null,
     });
   };
 
@@ -348,7 +347,7 @@ function Workspace1() {
               dom node, or it replays its opening animation and loses what is in it */}
           {windows.map((id) => {
             const floating = floatingRect(id);
-            const rect = floating ?? layout?.rects.get(id);
+            const rect = floating ?? rects?.get(id);
             if (!rect) {
               return null;
             }
@@ -501,7 +500,7 @@ function DesktopInner() {
   }, [world.selection, dispatch]);
 
   // the url follows the project in the grid, and editing it by hand still works
-  const inGrid = tiledDetail(state);
+  const inGrid = currentDetail(state);
   useEffect(() => {
     writeHashSlug(inGrid);
   }, [inGrid]);

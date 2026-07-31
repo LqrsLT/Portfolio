@@ -1,0 +1,273 @@
+import { describe, expect, it } from 'vitest';
+import {
+  applySeam,
+  canHold,
+  DEFAULT_COLUMNS,
+  DEFAULT_COLUMN_WEIGHTS,
+  DEFAULT_ROW_WEIGHTS,
+  dropAt,
+  frames,
+  insertBefore,
+  MAX_PER_COLUMN,
+  reconcile,
+  removeWindow,
+  seams,
+  spotOf,
+  type Columns,
+} from './grid';
+import { detailId, type WindowId } from './types';
+
+const ESREAD = detailId('esread');
+
+const TWO: Columns = [['about', 'skills', 'terminal'], ['projects', 'cv'], []];
+
+const THREE: Columns = [
+  ['about', 'skills', 'terminal'],
+  ['projects', 'cv'],
+  [ESREAD],
+];
+
+function widthOf(columns: Columns, id: WindowId): number {
+  return frames(columns).get(id)!.w;
+}
+
+describe('frames', () => {
+  it('splits the width between the columns that hold something', () => {
+    expect(widthOf(TWO, 'about')).toBeCloseTo(1 / 2);
+    expect(widthOf(TWO, 'projects')).toBeCloseTo(1 / 2);
+  });
+
+  it('gives an empty column no width at all', () => {
+    expect(frames(TWO).has(ESREAD)).toBe(false);
+    expect(widthOf(TWO, 'about') + widthOf(TWO, 'projects')).toBeCloseTo(1);
+  });
+
+  it('makes room for the third column when a project opens', () => {
+    expect(widthOf(THREE, 'about')).toBeCloseTo(1 / 3);
+    expect(widthOf(THREE, ESREAD)).toBeCloseTo(1 / 3);
+  });
+
+  it('shares a column between however many windows are in it', () => {
+    const f = frames(TWO);
+    expect(f.get('about')!.h).toBeCloseTo(1 / 3);
+    expect(f.get('projects')!.h).toBeCloseTo(1 / 2);
+  });
+
+  it('stacks a column top to bottom with no gap', () => {
+    const f = frames(TWO);
+    expect(f.get('about')!.y).toBeCloseTo(0);
+    expect(f.get('skills')!.y).toBeCloseTo(1 / 3);
+    expect(f.get('terminal')!.y).toBeCloseTo(2 / 3);
+    const last = f.get('terminal')!;
+    expect(last.y + last.h).toBeCloseTo(1);
+  });
+
+  it('lays out a column of one as the whole height', () => {
+    expect(frames(THREE).get(ESREAD)).toMatchObject({ y: 0, h: 1 });
+  });
+});
+
+describe('seams', () => {
+  it('puts a seam between neighbouring columns and neighbouring windows', () => {
+    const ids = seams(TWO).map((s) => s.id);
+    expect(ids).toEqual(['col:0', 'row:0:0', 'row:0:1', 'row:1:0']);
+  });
+
+  it('adds the second column seam once the third column fills', () => {
+    expect(seams(THREE).map((s) => s.id)).toContain('col:1');
+  });
+
+  it('runs a row seam only across its own column', () => {
+    const row = seams(TWO).find((s) => s.id === 'row:1:0')!;
+    expect(row.from).toBeCloseTo(0.5);
+    expect(row.to).toBeCloseTo(1);
+  });
+
+  it('keeps a seam clear of both windows it sits between', () => {
+    const row = seams(TWO).find((s) => s.id === 'row:0:0')!;
+    expect(row.min).toBeGreaterThan(0);
+    expect(row.max).toBeLessThan(row.at + 1 / 3);
+  });
+});
+
+describe('applySeam', () => {
+  it('moves width from one column to its neighbour', () => {
+    const moved = applySeam(
+      TWO,
+      DEFAULT_COLUMN_WEIGHTS,
+      DEFAULT_ROW_WEIGHTS,
+      'col:0',
+      0.7,
+    );
+    const f = frames(TWO, moved.columnWeights, moved.rowWeights);
+    expect(f.get('about')!.w).toBeCloseTo(0.7);
+    expect(f.get('projects')!.w).toBeCloseTo(0.3);
+  });
+
+  it('leaves the columns it is not between alone', () => {
+    const moved = applySeam(
+      THREE,
+      DEFAULT_COLUMN_WEIGHTS,
+      DEFAULT_ROW_WEIGHTS,
+      'col:0',
+      0.5,
+    );
+    const f = frames(THREE, moved.columnWeights, moved.rowWeights);
+    expect(f.get(ESREAD)!.w).toBeCloseTo(1 / 3);
+  });
+
+  it('moves height between two windows in a column', () => {
+    const moved = applySeam(
+      TWO,
+      DEFAULT_COLUMN_WEIGHTS,
+      DEFAULT_ROW_WEIGHTS,
+      'row:0:0',
+      0.5,
+    );
+    const f = frames(TWO, moved.columnWeights, moved.rowWeights);
+    expect(f.get('about')!.h).toBeCloseTo(0.5);
+    expect(f.get('skills')!.h).toBeCloseTo(1 / 3 + 1 / 3 - 0.5);
+    // the third window in that column keeps what it had
+    expect(f.get('terminal')!.h).toBeCloseTo(1 / 3);
+  });
+
+  it('refuses to squeeze a window past its minimum', () => {
+    const moved = applySeam(
+      TWO,
+      DEFAULT_COLUMN_WEIGHTS,
+      DEFAULT_ROW_WEIGHTS,
+      'col:0',
+      0.99,
+    );
+    expect(frames(TWO, moved.columnWeights).get('projects')!.w).toBeCloseTo(
+      0.15,
+    );
+  });
+
+  it('ignores a seam that is not there', () => {
+    const moved = applySeam(
+      TWO,
+      DEFAULT_COLUMN_WEIGHTS,
+      DEFAULT_ROW_WEIGHTS,
+      'col:9',
+      0.5,
+    );
+    expect(moved.columnWeights).toBe(DEFAULT_COLUMN_WEIGHTS);
+  });
+});
+
+describe('canHold', () => {
+  it('takes any window into a column that exists', () => {
+    expect(canHold(TWO, 0, ESREAD)).toBe(true);
+    expect(canHold(TWO, 0, 'about')).toBe(true);
+  });
+
+  it('lets only a project open a column that is empty', () => {
+    expect(canHold(TWO, 2, ESREAD)).toBe(true);
+    expect(canHold(TWO, 2, 'about')).toBe(false);
+  });
+
+  it('lets anything join the third column once a project has opened it', () => {
+    expect(canHold(THREE, 2, 'about')).toBe(true);
+  });
+});
+
+describe('dropAt', () => {
+  it('picks the column the window was let go over', () => {
+    expect(dropAt(TWO, 'about', { x: 0.8, y: 0.5 }).column).toBe(1);
+    expect(dropAt(TWO, 'cv', { x: 0.2, y: 0.5 }).column).toBe(1);
+  });
+
+  it('picks the place in the column from how far down it is', () => {
+    const roomy: Columns = [['about', 'skills'], ['projects', 'cv'], []];
+    expect(dropAt(roomy, 'cv', { x: 0.2, y: 0.05 }).index).toBe(0);
+    expect(dropAt(roomy, 'cv', { x: 0.2, y: 0.95 }).index).toBe(2);
+  });
+
+  it('opens the empty column for a project dropped out past the others', () => {
+    expect(dropAt(TWO, ESREAD, { x: 0.95, y: 0.5 }).column).toBe(2);
+  });
+
+  it('puts a project wherever it was dropped, not only in its own column', () => {
+    expect(dropAt(TWO, ESREAD, { x: 0.6, y: 0.5 }).column).toBe(1);
+  });
+
+  it('lets an open project be moved to another column', () => {
+    expect(dropAt(THREE, ESREAD, { x: 0.5, y: 0.5 }).column).toBe(1);
+  });
+
+  it('will not open the project column with something that is not a project', () => {
+    expect(dropAt(TWO, 'cv', { x: 0.99, y: 0.5 }).column).not.toBe(2);
+  });
+
+  it('drops into the project column once a project has opened it', () => {
+    expect(dropAt(THREE, 'cv', { x: 0.95, y: 0.5 }).column).toBe(2);
+  });
+
+  it('falls back to a column with room when the nearest one is full', () => {
+    const full: Columns = [['about', 'skills', 'terminal'], ['cv'], []];
+    expect(dropAt(full, 'projects', { x: 0.1, y: 0.5 }).column).toBe(1);
+  });
+
+  it('counts a window as gone from the column it is leaving', () => {
+    expect(dropAt(TWO, 'terminal', { x: 0.1, y: 0.5 }).column).toBe(0);
+  });
+
+  it('counts the window itself as gone when it is already in that column', () => {
+    expect(dropAt(TWO, 'about', { x: 0.2, y: 0.95 }).index).toBe(2);
+  });
+});
+
+describe('insertBefore and removeWindow', () => {
+  it('puts a window above the one it was dropped on', () => {
+    const next = insertBefore(TWO, 'cv', 0, 'skills');
+    expect(next[0]).toEqual(['about', 'cv', 'skills', 'terminal']);
+    expect(next[1]).toEqual(['projects']);
+  });
+
+  it('appends when there is nothing to sit above', () => {
+    expect(insertBefore(TWO, 'cv', 0, null)[0]).toEqual([
+      'about',
+      'skills',
+      'terminal',
+      'cv',
+    ]);
+  });
+
+  it('takes a window out of wherever it was', () => {
+    expect(removeWindow(TWO, 'skills')[0]).toEqual(['about', 'terminal']);
+  });
+
+  it('finds where a window is sitting', () => {
+    expect(spotOf(TWO, 'cv')).toEqual({ column: 1, index: 1 });
+    expect(spotOf(TWO, ESREAD)).toBeNull();
+  });
+});
+
+describe('reconcile', () => {
+  it('drops the windows that are not tiled right now', () => {
+    const tiled: WindowId[] = ['about', 'skills', 'projects', 'cv'];
+    expect(reconcile(TWO, tiled)).toEqual([
+      ['about', 'skills'],
+      ['projects', 'cv'],
+      [],
+    ]);
+  });
+
+  it('seats a window the columns have never heard of', () => {
+    const tiled: WindowId[] = [...TWO.flat(), ESREAD];
+    expect(reconcile(TWO, tiled)[2]).toEqual([ESREAD]);
+  });
+
+  it('leaves an arrangement it agrees with alone', () => {
+    expect(reconcile(DEFAULT_COLUMNS, DEFAULT_COLUMNS.flat())).toEqual(
+      DEFAULT_COLUMNS,
+    );
+  });
+
+  it('never seats more than a column can hold', () => {
+    for (const column of reconcile(TWO, TWO.flat())) {
+      expect(column.length).toBeLessThanOrEqual(MAX_PER_COLUMN);
+    }
+  });
+});

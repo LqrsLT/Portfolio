@@ -1,25 +1,31 @@
 import {
-  BASE_WINDOWS,
-  type Placement,
-  type SlotId,
-  type Splits,
-} from '../wm/seams';
+  applySeam,
+  DEFAULT_COLUMNS,
+  DEFAULT_COLUMN_WEIGHTS,
+  DEFAULT_ROW_WEIGHTS,
+  DETAIL_COLUMN,
+  insertBefore,
+  MAX_PROJECTS,
+  reconcile,
+  removeWindow,
+  seatIn,
+  type Columns,
+  type Weights,
+} from '../wm/grid';
 import {
   detailId,
   detailSlugOf,
-  windowKind,
   type Point,
   type Size,
   type WindowId,
-  type WorkspaceId,
 } from '../wm/types';
+import type { WorkspaceId } from '../wm/types';
 
-// A window that was popped out of the grid: it keeps its own position and size, and
-// remembers the slot it left so a swap has somewhere to put the other one.
+// A window that was popped out of the grid keeps its own position and size. Its
+// place in the columns is left alone, so putting it back is where it used to be.
 export interface Floating {
   pos: Point;
   size: Size;
-  home: SlotId | null;
 }
 
 export interface WmState {
@@ -27,10 +33,9 @@ export interface WmState {
   details: readonly string[];
   focused: WindowId;
   workspace: WorkspaceId;
-  // seam id to fraction, empty meaning the template's own proportions
-  splits: Splits;
-  // slot id to window, empty meaning every window sits where it started
-  placement: Placement;
+  columns: Columns;
+  columnWeights: Weights;
+  rowWeights: readonly Weights[];
   floating: Partial<Record<WindowId, Floating>>;
 }
 
@@ -40,14 +45,13 @@ export type WmAction =
   | { type: 'FOCUS'; id: WindowId }
   | { type: 'SET_WORKSPACE'; ws: WorkspaceId }
   | { type: 'RESIZE_SEAM'; id: string; at: number }
+  | { type: 'FLOAT_WINDOW'; id: WindowId; pos: Point; size: Size }
   | {
-      type: 'FLOAT_WINDOW';
+      type: 'TILE_WINDOW';
       id: WindowId;
-      pos: Point;
-      size: Size;
-      home: SlotId | null;
+      column: number;
+      neighbour: WindowId | null;
     }
-  | { type: 'TILE_WINDOW'; id: WindowId; slot: SlotId; displaced?: WindowId }
   | { type: 'MOVE_WINDOW'; id: WindowId; pos: Point }
   | { type: 'RESIZE_WINDOW'; id: WindowId; size: Size };
 
@@ -55,31 +59,40 @@ export const initialWmState: WmState = {
   details: [],
   focused: 'about',
   workspace: 1,
-  splits: {},
-  placement: {},
+  columns: DEFAULT_COLUMNS,
+  columnWeights: DEFAULT_COLUMN_WEIGHTS,
+  rowWeights: DEFAULT_ROW_WEIGHTS,
   floating: {},
 };
 
-// Everything on workspace 1, floating or not. The terminal is one of them.
+// Everything on workspace 1, in an order that never changes. Where a window sits is
+// the columns' business, and re-ordering here would replay its opening animation.
+const ORDER: readonly WindowId[] = [
+  'about',
+  'projects',
+  'skills',
+  'cv',
+  'terminal',
+];
+
 export function visibleWindows(state: WmState): readonly WindowId[] {
-  return [...BASE_WINDOWS, ...state.details.map(detailId)];
+  return [...ORDER, ...state.details.map(detailId)];
 }
 
 export function tiledWindows(state: WmState): readonly WindowId[] {
   return visibleWindows(state).filter((id) => !state.floating[id]);
 }
 
-// Only one project window sits in the grid. Opening another replaces that one, and
-// leaves every popped out project alone.
-export function tiledDetail(state: WmState): string | null {
-  const id = tiledWindows(state).find((w) => windowKind(w) === 'detail');
-  return id ? detailSlugOf(id) : null;
+// What the grid actually draws: the arrangement, minus whatever is floating.
+export function tiledColumns(state: WmState): Columns {
+  return reconcile(state.columns, tiledWindows(state));
 }
 
-function withoutSlotsOf(placement: Placement, id: WindowId): Placement {
-  return Object.fromEntries(
-    Object.entries(placement).filter(([, who]) => who !== id),
-  );
+// The project the url points at: the one being looked at, or failing that the last
+// one opened. Every other open project is a side by side comparison.
+export function currentDetail(state: WmState): string | null {
+  const focused = detailSlugOf(state.focused);
+  return focused ?? state.details.at(-1) ?? null;
 }
 
 function withoutWindow(
@@ -97,7 +110,7 @@ function closeDetail(state: WmState, slug: string): WmState {
     ...state,
     details: state.details.filter((s) => s !== slug),
     focused: state.focused === id ? 'projects' : state.focused,
-    placement: withoutSlotsOf(state.placement, id),
+    columns: removeWindow(state.columns, id),
     floating: withoutWindow(state.floating, id),
   };
 }
@@ -105,33 +118,29 @@ function closeDetail(state: WmState, slug: string): WmState {
 export function wmReducer(state: WmState, action: WmAction): WmState {
   switch (action.type) {
     case 'OPEN_DETAIL': {
-      const focused = detailId(action.slug);
+      const id = detailId(action.slug);
       if (state.details.includes(action.slug)) {
-        return { ...state, focused };
+        return { ...state, focused: id };
       }
 
-      const replacing = tiledDetail(state);
-      if (!replacing) {
-        return { ...state, details: [...state.details, action.slug], focused };
-      }
-
-      // the new project takes over the slot the old one was sitting in
-      const old = detailId(replacing);
-      const slot = Object.entries(state.placement).find(
-        ([, who]) => who === old,
-      )?.[0];
-      const kept = closeDetail(state, replacing);
+      // room is made by dropping the project that has been open the longest
+      const kept =
+        state.details.length >= MAX_PROJECTS
+          ? closeDetail(state, state.details[0])
+          : state;
+      const column = seatIn(kept.columns, id, DETAIL_COLUMN);
       return {
         ...kept,
         details: [...kept.details, action.slug],
-        placement: slot
-          ? { ...kept.placement, [slot]: focused }
-          : kept.placement,
-        focused,
+        columns:
+          column === -1
+            ? kept.columns
+            : insertBefore(kept.columns, id, column, null),
+        focused: id,
       };
     }
     case 'CLOSE_DETAIL': {
-      const slug = action.slug ?? tiledDetail(state);
+      const slug = action.slug ?? currentDetail(state);
       return slug ? closeDetail(state, slug) : state;
     }
     case 'FOCUS':
@@ -141,40 +150,37 @@ export function wmReducer(state: WmState, action: WmAction): WmState {
       return { ...state, focused: action.id };
     case 'SET_WORKSPACE':
       return { ...state, workspace: action.ws };
-    case 'RESIZE_SEAM':
-      // the seam core does the clamping, this only records where it landed
-      return { ...state, splits: { ...state.splits, [action.id]: action.at } };
+    case 'RESIZE_SEAM': {
+      const moved = applySeam(
+        tiledColumns(state),
+        state.columnWeights,
+        state.rowWeights,
+        action.id,
+        action.at,
+      );
+      return { ...state, ...moved };
+    }
     case 'FLOAT_WINDOW':
       return {
         ...state,
         focused: action.id,
-        placement: withoutSlotsOf(state.placement, action.id),
         floating: {
           ...state.floating,
-          [action.id]: {
-            pos: action.pos,
-            size: action.size,
-            home: action.home,
-          },
+          [action.id]: { pos: action.pos, size: action.size },
         },
       };
-    case 'TILE_WINDOW': {
-      const home = state.floating[action.id]?.home ?? null;
-      const placement: Record<SlotId, WindowId> = {
-        ...withoutSlotsOf(state.placement, action.id),
-        [action.slot]: action.id,
-      };
-      // the window already sitting there takes the slot this one came from
-      if (action.displaced && action.displaced !== action.id && home) {
-        placement[home] = action.displaced;
-      }
+    case 'TILE_WINDOW':
       return {
         ...state,
         focused: action.id,
-        placement,
+        columns: insertBefore(
+          state.columns,
+          action.id,
+          action.column,
+          action.neighbour,
+        ),
         floating: withoutWindow(state.floating, action.id),
       };
-    }
     case 'MOVE_WINDOW': {
       const current = state.floating[action.id];
       if (!current) {

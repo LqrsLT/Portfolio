@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   initialWmState,
-  tiledDetail,
+  tiledColumns,
+  currentDetail,
   tiledWindows,
   visibleWindows,
   wmReducer,
   type WmState,
 } from './wmReducer';
+import { DEFAULT_COLUMNS } from '../wm/grid';
 import { detailId, type WindowId } from '../wm/types';
 
 const ESREAD = detailId('esread');
@@ -22,40 +24,48 @@ function float(state: WmState, id: WindowId): WmState {
     id,
     pos: { x: 10, y: 10 },
     size: { w: 300, h: 200 },
-    home: 'r1',
   });
 }
 
 describe('wmReducer', () => {
-  it('starts on workspace 1 focused on about with no project open', () => {
-    expect(initialWmState).toEqual({
-      details: [],
-      focused: 'about',
-      workspace: 1,
-      splits: {},
-      placement: {},
-      floating: {},
-    });
+  it('starts on workspace 1 with the default arrangement', () => {
+    expect(initialWmState.details).toEqual([]);
+    expect(initialWmState.focused).toBe('about');
+    expect(initialWmState.workspace).toBe(1);
+    expect(initialWmState.columns).toEqual(DEFAULT_COLUMNS);
+    expect(initialWmState.floating).toEqual({});
   });
 
-  it('opens a project and focuses it', () => {
+  it('opens a project into the third column and focuses it', () => {
     const s = open(initialWmState, 'esread');
     expect(s.details).toEqual(['esread']);
     expect(s.focused).toBe(ESREAD);
+    expect(tiledColumns(s)[2]).toEqual([ESREAD]);
   });
 
-  it('replaces the project in the grid instead of stacking', () => {
+  it('leaves the third column empty until a project opens', () => {
+    expect(tiledColumns(initialWmState)[2]).toEqual([]);
+  });
+
+  it('opens a second project next to the first instead of replacing it', () => {
     const s = open(open(initialWmState, 'esread'), 'escam');
-    expect(s.details).toEqual(['escam']);
-    expect(visibleWindows(s)).toHaveLength(6);
+    expect(s.details).toEqual(['esread', 'escam']);
+    expect(tiledColumns(s)[2]).toEqual([ESREAD, ESCAM]);
+  });
+
+  it('holds three projects and drops the oldest for a fourth', () => {
+    const three = open(open(open(initialWmState, 'a'), 'b'), 'c');
+    expect(three.details).toEqual(['a', 'b', 'c']);
+
+    const s = open(three, 'd');
+    expect(s.details).toEqual(['b', 'c', 'd']);
   });
 
   it('keeps a popped out project when another one opens', () => {
-    const floated = float(open(initialWmState, 'esread'), ESREAD);
-    const s = open(floated, 'escam');
+    const s = open(float(open(initialWmState, 'esread'), ESREAD), 'escam');
     expect(s.details).toEqual(['esread', 'escam']);
     expect(s.floating[ESREAD]).toBeDefined();
-    expect(tiledDetail(s)).toBe('escam');
+    expect(currentDetail(s)).toBe('escam');
   });
 
   it('opening a project that is already open just focuses it', () => {
@@ -65,12 +75,13 @@ describe('wmReducer', () => {
     expect(s.focused).toBe(ESREAD);
   });
 
-  it('closes the project in the grid and returns focus to the list', () => {
+  it('closes the project in the grid and empties the column again', () => {
     const s = wmReducer(open(initialWmState, 'esread'), {
       type: 'CLOSE_DETAIL',
     });
     expect(s.details).toEqual([]);
     expect(s.focused).toBe('projects');
+    expect(tiledColumns(s)[2]).toEqual([]);
   });
 
   it('closes one project by name and leaves the others', () => {
@@ -80,15 +91,20 @@ describe('wmReducer', () => {
     expect(s.floating[ESREAD]).toBeUndefined();
   });
 
+  it('lists its windows in an order that does not follow the columns', () => {
+    const moved = wmReducer(float(initialWmState, 'about'), {
+      type: 'TILE_WINDOW',
+      id: 'about',
+      column: 1,
+      neighbour: 'cv',
+    });
+    expect(visibleWindows(moved)).toEqual(visibleWindows(initialWmState));
+  });
+
   it('ignores focus on a window that is not open', () => {
     expect(wmReducer(initialWmState, { type: 'FOCUS', id: ESREAD })).toBe(
       initialWmState,
     );
-  });
-
-  it('focuses the terminal, which is always there to focus', () => {
-    const s = wmReducer(initialWmState, { type: 'FOCUS', id: 'terminal' });
-    expect(s.focused).toBe('terminal');
   });
 
   it('switches workspace', () => {
@@ -97,18 +113,13 @@ describe('wmReducer', () => {
     ).toBe(2);
   });
 
-  it('records where a seam was dragged', () => {
-    const first = wmReducer(initialWmState, {
+  it('moves weight between two columns when a seam is dragged', () => {
+    const s = wmReducer(initialWmState, {
       type: 'RESIZE_SEAM',
-      id: 'columns',
-      at: 0.62,
+      id: 'col:0',
+      at: 0.7,
     });
-    const s = wmReducer(first, {
-      type: 'RESIZE_SEAM',
-      id: 'left-top',
-      at: 0.3,
-    });
-    expect(s.splits).toEqual({ columns: 0.62, 'left-top': 0.3 });
+    expect(s.columnWeights[0] / s.columnWeights[1]).toBeCloseTo(0.7 / 0.3);
   });
 });
 
@@ -120,10 +131,14 @@ describe('floating windows', () => {
     expect(floated.floating.terminal).toEqual({
       pos: { x: 10, y: 10 },
       size: { w: 300, h: 200 },
-      home: 'r1',
     });
     expect(tiledWindows(floated)).not.toContain('terminal');
-    expect(visibleWindows(floated)).toContain('terminal');
+    expect(tiledColumns(floated)[0]).toEqual(['about', 'skills']);
+  });
+
+  it('remembers where it came from without being told', () => {
+    // its place in the columns is untouched, so putting it back needs no memory
+    expect(floated.columns).toEqual(initialWmState.columns);
   });
 
   it('moves and resizes only while it floats', () => {
@@ -150,40 +165,36 @@ describe('floating windows', () => {
     expect(s).toBe(initialWmState);
   });
 
-  it('puts a window back and swaps whoever was sitting there', () => {
+  it('puts a window back above whatever it was dropped on', () => {
     const s = wmReducer(floated, {
       type: 'TILE_WINDOW',
       id: 'terminal',
-      slot: 'r2',
-      displaced: 'cv',
+      column: 1,
+      neighbour: 'cv',
     });
     expect(s.floating.terminal).toBeUndefined();
-    expect(s.placement).toEqual({ r2: 'terminal', r1: 'cv' });
-    expect(tiledWindows(s)).toContain('terminal');
+    expect(tiledColumns(s)[1]).toEqual(['projects', 'terminal', 'cv']);
+    expect(tiledColumns(s)[0]).toEqual(['about', 'skills']);
   });
 
-  it('drops it straight in when the slot is free', () => {
+  it('appends when it was dropped below everything', () => {
     const s = wmReducer(floated, {
       type: 'TILE_WINDOW',
       id: 'terminal',
-      slot: 'l3',
+      column: 1,
+      neighbour: null,
     });
-    expect(s.placement).toEqual({ l3: 'terminal' });
+    expect(tiledColumns(s)[1]).toEqual(['projects', 'cv', 'terminal']);
   });
 
-  it('gives a new project the slot the old one was moved to', () => {
+  it('lets a window join the third column once a project opened it', () => {
     const opened = open(initialWmState, 'esread');
-    const moved = wmReducer(
-      wmReducer(opened, {
-        type: 'FLOAT_WINDOW',
-        id: ESREAD,
-        pos: { x: 0, y: 0 },
-        size: { w: 10, h: 10 },
-        home: 'r1',
-      }),
-      { type: 'TILE_WINDOW', id: ESREAD, slot: 'l1', displaced: 'about' },
-    );
-    const s = open(moved, 'escam');
-    expect(s.placement.l1).toBe(ESCAM);
+    const s = wmReducer(float(opened, 'cv'), {
+      type: 'TILE_WINDOW',
+      id: 'cv',
+      column: 2,
+      neighbour: null,
+    });
+    expect(tiledColumns(s)[2]).toEqual([ESREAD, 'cv']);
   });
 });
