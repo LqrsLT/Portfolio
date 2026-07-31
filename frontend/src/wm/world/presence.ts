@@ -90,6 +90,10 @@ export function createPresence(options: PresenceOptions): Presence {
       return;
     }
 
+    if (message.type !== 'here') {
+      return;
+    }
+
     const seen = known.has(message.id);
     known.set(message.id, {
       id: message.id,
