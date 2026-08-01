@@ -3,10 +3,10 @@
 ## Why
 
 These three sat in `.claude/dev/proposed/thoughts.md` until it was rewritten on
-2026-08-01, and `website-remake/NEXT.md` listed them as "ideas not scheduled". They
-are being kept here so rewriting that file does not silently drop them. None is a
-bug; all three are taste, and any of them can be dropped on purpose rather than by
-accident.
+2026-08-01, and the remake's `NEXT.md` listed them as "ideas not scheduled" before it
+was deleted the same day. They are kept here so clearing those two files does not
+silently drop them. None is a bug; all three are taste, and any of them can be
+dropped on purpose rather than by accident.
 
 ## The three
 

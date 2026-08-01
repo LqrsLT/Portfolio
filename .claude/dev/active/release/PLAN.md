@@ -2,12 +2,15 @@
 
 ## Why
 
-All four build phases in `DESIGN.md` are done. The last unchecked box in
-`website-remake/PLAN.md` is the release itself, and nothing in the remake has ever
-been opened in a browser. This folder carries the sequence and the checks so the
-release is not improvised.
+All four build phases are done and merged into `development`. The last unchecked box
+in the remake plan is the release itself, and nothing in the remake has ever been
+opened in a browser. This folder carries the sequence and the checks so the release
+is not improvised.
 
-Replaces the throwaway `NEXT.md` that used to sit in `website-remake/`.
+The remake folder moved to `.claude/dev/closed/website-remake/` on 2026-08-01, once
+the release was split out into here. Its durable content was promoted to
+`.claude/docs/design.md` and `.claude/docs/frontend-architecture.md`. This folder
+also replaces the throwaway `NEXT.md` that used to sit alongside it.
 
 ## State of the tree, checked 2026-08-01
 
@@ -38,9 +41,12 @@ and reconcile `main` before opening a PR into it.
 - [ ] **4. Reconcile local `main` with `origin/main`** (ahead 6, behind 3).
 - [ ] **5. Release PR `development` -> `main`.**
 - [ ] **6. Deploy to the Pi** with the compose stack.
-- [ ] **7. `git mv` `website-remake/` and `window-toss/` into `dev/closed/`**, and
-      this folder with them. Promote anything with lasting value into `.claude/docs/`
-      first.
+- [ ] **7. `git mv` `window-toss/` into `dev/closed/`**, and this folder with it.
+      Promote anything with lasting value into `.claude/docs/` first.
+      `website-remake/` is already closed. Note that
+      `.github/workflows/close-merged-plan.yml` does this automatically when a
+      `feat/<slug>` PR merges and the slug matches the folder name, which it does for
+      `window-toss` and did not for the remake's phase branches.
 
 ## The browser pass
 
@@ -55,14 +61,14 @@ window toss and the handles all have tests and review behind them and no eyes.
 
 Two things only Lars's own machine can settle:
 
-- **The Wayland coordinate tier.** T0/T1 detection is the caveat `DESIGN.md` raised
-  on 2026-07-21. Native-Wayland browsers report bogus `screenX/Y`, so aiming falls
-  back to the named-window strip. Only Hyprland can confirm which path it takes.
+- **The Wayland coordinate tier.** T0/T1 detection is the caveat the design spec
+  raised on 2026-07-21. Native-Wayland browsers report bogus `screenX/Y`, so aiming
+  falls back to the named-window strip. Only Hyprland can confirm which path it takes.
 - **Whether the handle brightness is right.** `stroke/50` and `stroke/60` are a taste
-  call, and a one-word change either way. See `website-remake/RESIZE.md`.
+  call, and a one-word change either way. See `closed/website-remake/RESIZE.md`.
 
-Record what the browser said the way `MAP.md` section 14 does. That is where the
-last four bugs came from.
+Record what the browser said the way `closed/website-remake/MAP.md` section 14 does.
+That is where the last four bugs came from.
 
 ## Blocked on Lars, not on code
 

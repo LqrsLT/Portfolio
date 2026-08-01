@@ -7,7 +7,7 @@ Lars, 2026-08-01:
 > terminal default closed, click top right button to open in a row where there is
 > place, like if row 1 already has 3 items it should go to row 2 or 3
 
-**This reverses a decision made on 2026-07-31.** `website-remake/PLAN.md` records
+**This reverses a decision made on 2026-07-31.** `closed/website-remake/PLAN.md` records
 "The terminal is permanent" as Lars's call: the terminal opens with the page and
 cannot be closed, so it reads as part of the desk rather than an optional panel. That
 work removed `terminalOpen`, `OPEN_TERMINAL` and `CLOSE_TERMINAL` from the reducer,

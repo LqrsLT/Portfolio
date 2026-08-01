@@ -31,9 +31,8 @@ write the code under review — give an independent read.
    - Off-by-one in slicing/pagination, unhandled empty DB results, race between
      route change and in-flight fetch, stale closure in hooks.
 6. **Scope discipline**
-   - The site is being remade: changes to legacy pages that aren't part of the
-     remake plan (`.claude/dev/active/website-remake/PLAN.md`) deserve a question,
-     not silent approval.
+   - UI work that drifts from the agreed look (`.claude/docs/design.md`) deserves a
+     question, not silent approval.
 
 ## Output format
 
