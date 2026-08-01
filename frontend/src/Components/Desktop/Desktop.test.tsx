@@ -491,3 +491,36 @@ describe('throwing a project out of the desktop', () => {
     expect(tosses()).toEqual([]);
   });
 });
+
+describe('the opening cascade', () => {
+  // the delay lives on the wrapper the window sits in
+  function delayOf(title: string) {
+    const section = screen.getAllByLabelText(title)[0];
+    const wrapper = section.parentElement as HTMLElement;
+    return wrapper.style.getPropertyValue('--wm-stagger');
+  }
+
+  it('cascades the windows that are up when the desktop paints', async () => {
+    render(<Desktop />);
+    await screen.findByLabelText('about');
+
+    expect(delayOf('about')).toBe('0ms');
+    expect(delayOf('projects')).toBe('120ms');
+    expect(delayOf('skills')).toBe('240ms');
+  });
+
+  it('draws a project opened later with no delay at all', async () => {
+    render(<Desktop />);
+    const row = (await screen.findAllByRole('button', { name: /ESRead/ }))[0];
+
+    fireEvent.click(row);
+
+    await waitFor(() =>
+      expect(screen.getAllByText('ESRead').length).toBeGreaterThan(1),
+    );
+    // a detail window is labelled by its slug
+    expect(delayOf('esread')).toBe('0ms');
+    // and the cascade the desktop came up with is untouched
+    expect(delayOf('skills')).toBe('240ms');
+  });
+});

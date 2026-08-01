@@ -1,6 +1,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .wm-window {
-    animation: wm-window-in 500ms ease-out both;
+    /* matches the grid's own reflow, so a tile finishes as its seat settles */
+    animation: wm-window-in 300ms ease-out both;
     animation-delay: var(--wm-stagger, 0ms);
   }
 

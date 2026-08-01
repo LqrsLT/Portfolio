@@ -133,6 +133,13 @@ function Workspace1({ world }: { world: World }) {
   const detailSectionRef = useRef<HTMLElement | null>(null);
   const projectsSectionRef = useRef<HTMLElement | null>(null);
   const isFirstRender = useRef(true);
+  // the cascade belongs to the desktop coming up, so a window opened later has
+  // nothing to wait behind. captured once per mount, never set again.
+  const [cascadeIds] = useState(windows);
+  const staggerFor = (id: WindowId) => {
+    const index = cascadeIds.indexOf(id);
+    return `${index < 0 ? 0 : index * 120}ms`;
+  };
   const sectionRef = (id: WindowId) => {
     if (detailSlugOf(id)) {
       return detailSectionRef;
@@ -408,7 +415,7 @@ function Workspace1({ world }: { world: World }) {
               className={id === 'terminal' ? 'h-72' : undefined}
               style={
                 {
-                  '--wm-stagger': `${windows.indexOf(id) * 120}ms`,
+                  '--wm-stagger': staggerFor(id),
                 } as React.CSSProperties
               }
             >
@@ -450,7 +457,7 @@ function Workspace1({ world }: { world: World }) {
                     transform: `translate(${rect.x}px, ${rect.y}px)`,
                     width: rect.w,
                     height: rect.h,
-                    '--wm-stagger': `${windows.indexOf(id) * 120}ms`,
+                    '--wm-stagger': staggerFor(id),
                   } as React.CSSProperties
                 }
               >
