@@ -146,10 +146,62 @@ Against a throwaway Postgres 16 with the real seed, and the real backend image:
 - 339 frontend tests, `npm run build` and `npm run lint` green, backend image builds,
   `nginx -t` passes.
 
+## Review round one, 2026-08-01
+
+Eight findings on the PR. Three of them are the kind that only show up once the thing
+is live, so they are written down before they are fixed.
+
+### The three that matter
+
+**The rate limit could be walked around.** The limit keyed on `X-Real-IP`, a header
+the caller writes, and compose published the backend on every interface. So the
+counter could be rotated per request and nginx skipped entirely. Two halves to the
+fix: the header is only believed when the peer really is the proxy, and the backend
+binds to loopback so nothing outside the host can reach it. The proxy's address comes
+from `TRUSTED_PROXY` and is resolved by name, because a container's address is not
+stable and a hardcoded one goes stale on the first restart. Unresolvable or unset
+means the header is ignored, which makes the limit stricter rather than looser.
+
+**Login could stall the whole site.** bcrypt at cost 12 is about a second of Pi cpu,
+and it ran inside the one mutex that guards the one connection, so an unauthenticated
+`POST /api/admin/login` froze `/api/about` for everyone. Login now reads the row under
+the shared lock, lets it go, and runs the compare on a second connection with a lock of
+its own. Public reads never wait on bcrypt, and only one bcrypt runs at a time.
+
+**Saving a project deleted its links and bullets.** The write replaced both tables
+unconditionally, from vectors the form never sends. Editing anything cost that project
+its github link, and the internship its cv bullets. An absent key now means leave the
+table alone; a key that is there, empty array included, means replace. The distinction
+lives in an `optional<vector<...>>` so it survives parsing.
+
+### The five smaller ones
+
+- A `links` element that was not an object threw out of nlohmann and past
+  `std::expected`, so bad input got a 500 instead of a 400. Same for a `kind` that was
+  not a string. Both are shape-checked now.
+- An unknown name answered faster than a known one with a wrong password, so names
+  could be probed for. That is the opposite of what the rules claim, so an unknown name
+  is now compared against a decoy hash and costs the same second.
+- `admin_login_attempts` was never pruned. Rows older than the window are deleted on
+  every attempt, and there is an index on `at` for it.
+- The whoami effect set state after unmount, and logout swallowed its failure and
+  signed the user out anyway. Both fixed the way the rules ask.
+- The skill checkboxes are `sr-only`, so keyboard focus was invisible. The visible chip
+  now takes the ring through `peer-focus-visible`.
+
+### Notes
+
+- `toBody` moved out of `Admin.tsx` into `adminDraft.ts` so the shape the form sends is
+  testable. Its test pins the absent-key contract that the delete-on-save bug broke.
+- The decoy hash is made once, lazily, on first use. That one request costs two bcrypts
+  instead of one; every one after it costs one.
+
 ## Still open
 
 - **Branched off `feat/content-model`, not `development`**, because it writes to the
   joined schema. It needs that PR merged first.
+- **Postgres is still published on every interface** in `docker-compose.yml`. Outside
+  this PR's diff, but the same mistake as the backend binding and worth its own fix.
 - **No admin tests in the frontend suite.** The reducer and terminal paths are
   covered; the window's forms are not. Worth adding if the window grows.
 - **Skills, links and bullets have no editor of their own.** A project's tags are
