@@ -2,10 +2,11 @@
 
 Personal portfolio website. React frontend, C++ API backend, Postgres for content.
 
-**We are remaking this site.** As of 2026-07-21 the current pages (Home, Projects, CV)
-are legacy; a redesign starts on the `development` branch and the look is not decided
-yet. Track that work in `.claude/dev/active/website-remake/PLAN.md`. Do not polish or
-extend legacy pages unless asked — they are getting replaced.
+**The site was remade over 2026-07.** It is now a window-manager portfolio: a tiled
+fake desktop with a floating terminal and a second synced browser window. The legacy
+pages are deleted. Read `.claude/docs/design.md` before any UI work and
+`.claude/docs/frontend-architecture.md` before touching `frontend/src/wm/`. The
+release onto the Pi is the open work, tracked in `.claude/dev/active/release/`.
 
 ## Quick context
 

@@ -9,19 +9,19 @@ Content is data, not markup: the `about`, `skills`, and `projects` tables in
 Postgres feed the pages through the C++ API, so adding a project means a DB row,
 not a code change.
 
-## Status: remake in progress (started 2026-07-21)
+## Status: built, not yet released
 
-The current site (Home with typing animation, Projects grid, CV page) is **legacy**
-and will be replaced. The remake happens on the `development` branch; nothing about
-the new look, structure, or content has been decided yet.
+The remake ran from 2026-07-21 over four phases and is merged into `development`.
+The legacy pages (Home with the typing animation, Projects grid, CV page) are gone,
+deleted in phase 2. The site is now a window-manager portfolio: see `design.md` for
+what it looks like and `frontend-architecture.md` for how it is put together.
 
-Open product questions live in `.claude/dev/active/website-remake/PLAN.md`. Until
-they're answered, treat these as undecided:
+What is left is the release itself, sequenced in `.claude/dev/active/release/`. The
+build history is in `.claude/dev/closed/website-remake/`.
 
-- Visual direction (the whole point of the remake)
-- Page structure (single-page vs. current three pages)
-- Whether the CV stays a page or becomes a PDF download
-- What of the DB schema survives the new content model
+Two content gaps are still open and visible to a visitor: `frontend/public/cv.pdf`
+does not exist, and no project has imagery. Both are tracked in
+`.claude/dev/proposed/site-assets/`.
 
 ## What "done" means
 
@@ -31,6 +31,7 @@ template-grade), fast on a phone, accessible, deployable to the Raspberry Pi wit
 
 ## Non-goals
 
-- No CMS/admin UI — content changes via SQL are fine at this scale.
+- No CMS/admin UI — content changes via SQL are fine at this scale. Being
+  revisited: see `.claude/dev/proposed/admin-console/`.
 - No user accounts, comments, or analytics platforms.
 - No blog (unless the remake decides otherwise).

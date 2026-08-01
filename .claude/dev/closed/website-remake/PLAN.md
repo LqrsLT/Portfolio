@@ -29,7 +29,8 @@ clang-format) landed on `main` on 2026-07-21; build happens on `development` +
 - [x] Phase 4 `feat/world-map` — presence/sync/popout, map graph, tiers, ws2 panel
       and CTA, spatial lines. Done 2026-07-31, see `PHASE-4-world-map.md`.
       `project_skills` turned out not to be needed, see the decision below
-- [ ] Release PR `development` → `main`, deploy to the Pi
+- [ ] Release PR `development` → `main`, deploy to the Pi. Sequenced in
+      `.claude/dev/active/release/PLAN.md`
 
 ## Decisions
 

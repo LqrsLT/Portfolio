@@ -55,6 +55,5 @@ Check both ends before calling UI work done.
 ## F8. Design work uses the frontend-design skill
 
 For any visual/UI task, load the `frontend-design` skill (via the claude-kit
-plugin) before writing markup. The remake's design direction is tracked in
-`.claude/dev/active/website-remake/PLAN.md` — read it so individual pages don't
-drift from the agreed look.
+plugin) before writing markup. The site's design direction lives in
+`.claude/docs/design.md` — read it so new work doesn't drift from the agreed look.

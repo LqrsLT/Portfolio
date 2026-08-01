@@ -1,5 +1,4 @@
-- make the website also available over ssh
-- make the individual boxes resizeable by the user
-- animations closing and oping a project when one is already open
-- better logo and animation
-- better / different accent color
+Scratch list. Drop half-formed ideas here; they become folders under `proposed/`
+once they are worth a plan.
+
+Emptied 2026-08-01: everything on it became a plan.

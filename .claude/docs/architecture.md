@@ -11,7 +11,9 @@ browser ──> frontend (nginx :3000)
 
 ## Frontend (`frontend/`)
 
-- React 18 + Vite 7 + react-router + Tailwind 3. JSX, no TypeScript (so far).
+- React 18 + Vite 7 + Tailwind 3, TypeScript. No router: the site is one route.
+  `lucide-react` is the only runtime dependency. Structure and the wm core are in
+  `frontend-architecture.md`; the visual side is in `design.md`.
 - `npm run dev` serves on :3000 with `/api` proxied to `localhost:5000`
   (`vite.config.js`), so the dev loop runs against the real backend.
 - Production: multi-stage Dockerfile — `npm run build`, then nginx serves `dist/`
@@ -24,7 +26,9 @@ browser ──> frontend (nginx :3000)
 - C++23, Crow (HTTP), libpqxx (Postgres), nlohmann_json. Deps via vcpkg manifest
   (`vcpkg.json`); CMake presets in `CMakePresets.json` (ninja-multi-vcpkg,
   build dir `builds/`; VS Code uses `build/`).
-- Routes in `src/main.cpp`: `/api/about`, `/api/projects`, `/api/resume`.
+- Routes in `src/main.cpp`: `/api/about`, `/api/projects`, `/api/skills`, `/api/cv`,
+  `/api/host`. `/api/cv` aggregates the `resume_*` tables; there is no separate `cv`
+  table and `/api/resume` is gone. Everything stays read-only `GET`.
 - DB connection config from env: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`,
   `DB_PASS` (set by compose).
 - Docker build is self-contained: the Dockerfile clones + bootstraps vcpkg, builds
@@ -37,7 +41,9 @@ browser ──> frontend (nginx :3000)
 - Postgres 16 (alpine). Schema + seed in `db/init.sql`, applied on first container
   start via the compose volume mount (a schema change needs `docker compose down -v`
   to re-run, which wipes data).
-- Tables: `about`, `skills`, `projects` — the site's content lives here.
+- Tables: `about`, `skills`, `projects`, `project_languages`, `project_links` and the
+  `resume_*` set. All the site's content lives here, so adding a project is a row,
+  not a code change.
 
 ## Build and run
 
