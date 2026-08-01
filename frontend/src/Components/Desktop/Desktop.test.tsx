@@ -492,6 +492,69 @@ describe('throwing a project out of the desktop', () => {
   });
 });
 
+describe('opening and closing a project', () => {
+  async function open(name: RegExp) {
+    const row = (await screen.findAllByRole('button', { name }))[0];
+    fireEvent.click(row);
+  }
+
+  // the wrapper the window sits in is what carries the leaving state
+  function wrapperOf(title: string) {
+    return screen.getByLabelText(title).parentElement as HTMLElement;
+  }
+
+  it('gives a second project its own window instead of swapping the content', async () => {
+    render(<Desktop />);
+    await open(/ESRead/);
+    await screen.findByLabelText('esread');
+
+    await open(/ESCam/);
+    await screen.findByLabelText('escam');
+
+    // both are up, so the second one arriving reads as a window, not an edit
+    expect(screen.getByLabelText('esread')).toBeDefined();
+  });
+
+  it('un-draws a closed project before the grid takes its space back', async () => {
+    render(<Desktop />);
+    await open(/ESRead/);
+    await screen.findByLabelText('esread');
+
+    fireEvent.click(screen.getByRole('button', { name: 'close esread' }));
+
+    // still up, on its way out, and out of reach while it leaves
+    expect(wrapperOf('esread').className).toMatch(/wm-window-closing/);
+    expect(wrapperOf('esread').className).toMatch(/pointer-events-none/);
+
+    await waitFor(() => expect(screen.queryByLabelText('esread')).toBeNull());
+  });
+
+  it('leaves the projects that stay open alone', async () => {
+    render(<Desktop />);
+    await open(/ESRead/);
+    await screen.findByLabelText('esread');
+    await open(/ESCam/);
+    await screen.findByLabelText('escam');
+
+    fireEvent.click(screen.getByRole('button', { name: 'close escam' }));
+
+    expect(wrapperOf('esread').className).not.toMatch(/wm-window-closing/);
+    await waitFor(() => expect(screen.queryByLabelText('escam')).toBeNull());
+    expect(screen.getByLabelText('esread')).toBeDefined();
+  });
+
+  it('closes on escape too, the same way', async () => {
+    render(<Desktop />);
+    await open(/ESRead/);
+    const detail = await screen.findByLabelText('esread');
+
+    fireEvent.keyDown(detail, { key: 'Escape' });
+
+    expect(wrapperOf('esread').className).toMatch(/wm-window-closing/);
+    await waitFor(() => expect(screen.queryByLabelText('esread')).toBeNull());
+  });
+});
+
 describe('the opening cascade', () => {
   // the delay lives on the wrapper the window sits in
   function delayOf(title: string) {
