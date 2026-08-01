@@ -176,7 +176,7 @@ INSERT INTO project_links (project_id, link_type, label, url) VALUES
 (1, 'github', 'ESRead/ESRead-Android', 'https://github.com/ESRead/ESRead-Android'),
 (2, 'github', 'LarsLT/ESCam', 'https://github.com/LarsLT/ESCam'),
 (3, 'github', 'LarsLT/VolumetricDisplay', 'https://github.com/LarsLT/VolumetricDisplay'),
-(4, 'github', 'LarsLT/website', 'https://github.com/LarsLT/website'),
+(4, 'github', 'LarsLT/Portfolio', 'https://github.com/LarsLT/Portfolio'),
 (5, 'github', 'LarsLT/StringArt', 'https://github.com/LarsLT/StringArt'),
 (6, 'github', 'LarsLT/WorldMap', 'https://github.com/LarsLT/WorldMap'),
 (7, 'github', 'LarsLT/copybot', 'https://github.com/LarsLT/copybot'),
