@@ -7,7 +7,10 @@
 #include <cstdlib>
 #include <format>
 #include <fstream>
+#include <functional>
+#include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -22,7 +25,17 @@ namespace
     constexpr int MAX_ATTEMPTS       = 10;
     constexpr int ATTEMPT_WINDOW_MIN = 15;
 
+    // Slow on purpose. Every extra round doubles what a guessing run costs.
+    constexpr int BCRYPT_COST = 12;
+
     constexpr const char* COOKIE_NAME = "admin_session";
+
+    // What a login needs off the row before the lock is let go.
+    struct Account
+    {
+        int id;
+        std::string hash;
+    };
 
     // The token is the only secret the browser holds, so it comes from the kernel
     // rather than from anything seeded.
@@ -85,6 +98,95 @@ namespace
             return std::unexpected(ADMIN::AUTH_ERRORS::QUERY_FAILED);
         }
     }
+
+    // bcrypt is a second of pi cpu. On the shared connection it would hold the lock
+    // every other query waits on, so it gets a connection and a lock of its own.
+    std::mutex& slow_mutex()
+    {
+        static std::mutex mtx;
+        return mtx;
+    }
+
+    // caller holds slow_mutex
+    std::expected<std::reference_wrapper<pqxx::connection>, ADMIN::AUTH_ERRORS> slow_connection()
+    {
+        static std::unique_ptr<pqxx::connection> conn;
+
+        if (conn && conn->is_open())
+        {
+            return std::ref(*conn);
+        }
+
+        try
+        {
+            conn = std::make_unique<pqxx::connection>(Database::instance().connection_string());
+            return std::ref(*conn);
+        }
+        catch (const std::exception&)
+        {
+            conn.reset();
+            return std::unexpected(ADMIN::AUTH_ERRORS::QUERY_FAILED);
+        }
+    }
+
+    // True when the password matches the hash. pgcrypto does the comparing, so no
+    // password is ever handled by the backend beyond passing it along.
+    std::expected<bool, ADMIN::AUTH_ERRORS> password_matches(const std::string& password,
+                                                             const std::string& hash)
+    {
+        std::lock_guard<std::mutex> lock(slow_mutex());
+
+        auto conn = slow_connection();
+        if (!conn)
+        {
+            return std::unexpected(conn.error());
+        }
+
+        try
+        {
+            pqxx::nontransaction txn(conn->get());
+            const pqxx::result answer = txn.exec("SELECT crypt($1::text, $2::text) = $2::text",
+                                                 pqxx::params{password, hash});
+            return answer[0][0].as<bool>();
+        }
+        catch (const std::exception&)
+        {
+            return std::unexpected(ADMIN::AUTH_ERRORS::QUERY_FAILED);
+        }
+    }
+
+    // A hash of a value nothing knows. A name that does not exist is compared against
+    // it, so a wrong name costs the same second as a wrong password.
+    std::expected<std::string, ADMIN::AUTH_ERRORS> decoy_hash()
+    {
+        static std::string cached;
+
+        std::lock_guard<std::mutex> lock(slow_mutex());
+        if (!cached.empty())
+        {
+            return cached;
+        }
+
+        auto conn = slow_connection();
+        if (!conn)
+        {
+            return std::unexpected(conn.error());
+        }
+
+        try
+        {
+            pqxx::nontransaction txn(conn->get());
+            const pqxx::result made =
+                txn.exec("SELECT crypt(gen_random_uuid()::text, gen_salt('bf', $1::integer))",
+                         pqxx::params{BCRYPT_COST});
+            cached = made[0][0].as<std::string>();
+            return cached;
+        }
+        catch (const std::exception&)
+        {
+            return std::unexpected(ADMIN::AUTH_ERRORS::QUERY_FAILED);
+        }
+    }
 }  // namespace
 
 namespace ADMIN
@@ -109,8 +211,8 @@ namespace ADMIN
                 }
 
                 txn.exec("INSERT INTO admin_users (name, password_hash) "
-                         "VALUES ($1, crypt($2, gen_salt('bf', 12)))",
-                         pqxx::params{name, password});
+                         "VALUES ($1, crypt($2, gen_salt('bf', $3::integer)))",
+                         pqxx::params{name, password, BCRYPT_COST});
                 return true;
             });
     }
@@ -130,6 +232,12 @@ namespace ADMIN
         auto allowed = in_transaction(
             [&](pqxx::work& txn) -> std::expected<bool, AUTH_ERRORS>
             {
+                // anything older than the window can never be counted again, so the
+                // table only ever holds the window rather than growing forever
+                txn.exec("DELETE FROM admin_login_attempts "
+                         "WHERE at < now() - ($1 || ' minutes')::interval",
+                         pqxx::params{ATTEMPT_WINDOW_MIN});
+
                 const pqxx::result recent =
                     txn.exec("SELECT COUNT(*) FROM admin_login_attempts "
                              "WHERE source = $1 AND at > now() - ($2 || ' minutes')::interval",
@@ -154,24 +262,61 @@ namespace ADMIN
             return std::unexpected(AUTH_ERRORS::RATE_LIMITED);
         }
 
+        // Only the row lookup runs under the shared lock. The compare below is the
+        // slow part and must not hold it.
+        auto account = in_transaction(
+            [&](pqxx::work& txn) -> std::expected<std::optional<Account>, AUTH_ERRORS>
+            {
+                const pqxx::result found =
+                    txn.exec("SELECT id, password_hash FROM admin_users WHERE name = $1",
+                             pqxx::params{name});
+                if (found.empty())
+                {
+                    return std::optional<Account>{};
+                }
+                return std::optional<Account>{
+                    Account{.id = found[0][0].as<int>(), .hash = found[0][1].as<std::string>()}
+                };
+            });
+        if (!account)
+        {
+            return std::unexpected(account.error());
+        }
+
+        // An unknown name is compared against the decoy, so it costs the same second
+        // a real one does and cannot be picked out by timing.
+        std::string hash;
+        if (*account)
+        {
+            hash = (*account)->hash;
+        }
+        else
+        {
+            auto decoy = decoy_hash();
+            if (!decoy)
+            {
+                return std::unexpected(decoy.error());
+            }
+            hash = *decoy;
+        }
+
+        auto matched = password_matches(password, hash);
+        if (!matched)
+        {
+            return std::unexpected(matched.error());
+        }
+        if (!*matched || !*account)
+        {
+            return std::unexpected(AUTH_ERRORS::BAD_CREDENTIALS);
+        }
+
         return in_transaction(
             [&](pqxx::work& txn) -> std::expected<Session, AUTH_ERRORS>
             {
-                // bcrypt compares in the database, and the query returns nothing at
-                // all when either the name or the password is wrong
-                const pqxx::result found =
-                    txn.exec("SELECT id FROM admin_users "
-                             "WHERE name = $1 AND password_hash = crypt($2, password_hash)",
-                             pqxx::params{name, password});
-                if (found.empty())
-                {
-                    return std::unexpected(AUTH_ERRORS::BAD_CREDENTIALS);
-                }
-
                 txn.exec("INSERT INTO admin_sessions (token_hash, user_id, expires_at) "
                          "VALUES (encode(digest($1, 'sha256'), 'hex'), $2, "
                          "now() + ($3 || ' seconds')::interval)",
-                         pqxx::params{*token, found[0][0].as<int>(), SESSION_SECONDS});
+                         pqxx::params{*token, (*account)->id, SESSION_SECONDS});
 
                 // a successful login clears the count, so normal use never trips it
                 txn.exec("DELETE FROM admin_login_attempts WHERE source = $1",

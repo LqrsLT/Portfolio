@@ -134,6 +134,9 @@ CREATE TABLE IF NOT EXISTS admin_login_attempts (
 
 CREATE INDEX IF NOT EXISTS admin_login_attempts_source ON admin_login_attempts (source, at);
 
+-- every attempt first deletes what has fallen out of the window, which is this index
+CREATE INDEX IF NOT EXISTS admin_login_attempts_at ON admin_login_attempts (at);
+
 -- ============================================================
 -- Seed data
 -- ============================================================
