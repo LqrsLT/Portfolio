@@ -472,7 +472,9 @@ function Workspace1({ world }: { world: World }) {
               seams={seams}
               container={size}
               containerRef={element}
-              onResize={(id, at) => dispatch({ type: 'RESIZE_SEAM', id, at })}
+              onResize={(id, at) =>
+                dispatch({ type: 'RESIZE_SEAM', id, at, container: size })
+              }
               onDragging={setSeamDragging}
             />
           )}
