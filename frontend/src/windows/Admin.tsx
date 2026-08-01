@@ -10,65 +10,14 @@ import {
   fetchSkills,
 } from '../api/client';
 import { useApi } from '../state/useApi';
-import type { Project, ProjectKind } from '../api/types';
+import { EMPTY, toBody, toDraft } from './adminDraft';
+import type { Draft } from './adminDraft';
+import type { ProjectKind } from '../api/types';
 
 const FIELD =
   'w-full border border-stroke/30 bg-transparent px-2 py-1 font-mono text-xs text-stroke focus:border-accent focus:outline-none';
 const BUTTON =
   'border border-stroke/40 px-3 py-1 font-mono text-xs transition-colors hover:border-accent focus-visible:border-accent motion-reduce:transition-none';
-
-interface Draft {
-  slug: string;
-  kind: ProjectKind;
-  company: string;
-  title: string;
-  startYear: string;
-  endYear: string;
-  shortDescription: string;
-  longDescription: string;
-  skills: string[];
-}
-
-const EMPTY: Draft = {
-  slug: '',
-  kind: 'project',
-  company: '',
-  title: '',
-  startYear: '',
-  endYear: '',
-  shortDescription: '',
-  longDescription: '',
-  skills: [],
-};
-
-function toDraft(project: Project): Draft {
-  return {
-    slug: project.slug,
-    kind: project.kind,
-    company: project.company ?? '',
-    title: project.title,
-    startYear: project.startYear === null ? '' : String(project.startYear),
-    endYear: project.endYear === null ? '' : String(project.endYear),
-    shortDescription: project.shortDescription,
-    longDescription: project.longDescription,
-    skills: project.skills.map((skill) => skill.slug),
-  };
-}
-
-// The form keeps years as text so a half-typed one is not a number yet.
-function toBody(draft: Draft) {
-  return {
-    slug: draft.slug.trim(),
-    kind: draft.kind,
-    company: draft.kind === 'work' ? draft.company.trim() : null,
-    title: draft.title.trim(),
-    startYear: draft.startYear === '' ? null : Number(draft.startYear),
-    endYear: draft.endYear === '' ? null : Number(draft.endYear),
-    shortDescription: draft.shortDescription,
-    longDescription: draft.longDescription,
-    skills: draft.skills,
-  };
-}
 
 function LogIn({ onDone }: { onDone: (name: string) => void }) {
   const [name, setName] = useState('');
@@ -134,8 +83,16 @@ export default function Admin() {
   useEffect(() => {
     const abort = new AbortController();
     adminWhoami(abort.signal)
-      .then((me) => setWho(me.name))
-      .catch(() => setWho(null))
+      .then((me) => {
+        if (!abort.signal.aborted) {
+          setWho(me.name);
+        }
+      })
+      .catch(() => {
+        if (!abort.signal.aborted) {
+          setWho(null);
+        }
+      })
       .finally(() => {
         if (!abort.signal.aborted) {
           setChecking(false);
@@ -182,9 +139,20 @@ export default function Admin() {
     }
   };
 
+  // Only sign out here once the server has actually dropped the session. Clearing
+  // the screen after a failed call would just hide a cookie that still works.
   const handleLogOut = async () => {
-    await adminLogOut().catch(() => undefined);
-    setWho(null);
+    setMessage(null);
+    try {
+      await adminLogOut();
+      setWho(null);
+    } catch (cause) {
+      setMessage(
+        cause instanceof AdminError
+          ? `Still signed in. ${cause.message}`
+          : 'Still signed in. That did not sign you out.',
+      );
+    }
   };
 
   const toggleTag = (slug: string) => {
@@ -323,21 +291,23 @@ export default function Admin() {
           <legend className="font-mono text-xs text-stroke/70">skills</legend>
           <div className="flex flex-wrap gap-2">
             {tags.map((slug) => (
-              <label
-                key={slug}
-                className={`cursor-pointer border px-2 py-1 font-mono text-xs ${
-                  draft.skills.includes(slug)
-                    ? 'border-accent text-accent'
-                    : 'border-stroke/30'
-                }`}
-              >
+              // the box itself is off screen, so the chip has to show the focus
+              <label key={slug} className="cursor-pointer">
                 <input
                   type="checkbox"
-                  className="sr-only"
+                  className="peer sr-only"
                   checked={draft.skills.includes(slug)}
                   onChange={() => toggleTag(slug)}
                 />
-                {slug}
+                <span
+                  className={`block border px-2 py-1 font-mono text-xs peer-focus-visible:border-accent peer-focus-visible:ring-1 peer-focus-visible:ring-accent ${
+                    draft.skills.includes(slug)
+                      ? 'border-accent text-accent'
+                      : 'border-stroke/30'
+                  }`}
+                >
+                  {slug}
+                </span>
               </label>
             ))}
           </div>
