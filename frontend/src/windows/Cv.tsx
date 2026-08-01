@@ -1,4 +1,5 @@
 import { Download } from 'lucide-react';
+import { yearRange } from './years';
 import { WindowError, WindowSkeleton } from '../Components/Window/WindowState';
 import { fetchCv } from '../api/client';
 import { useApi } from '../state/useApi';
@@ -18,13 +19,13 @@ export default function Cv() {
             <h2 className="font-mono text-xs lowercase tracking-wide text-stroke/60">experience</h2>
             <ol className="flex flex-col gap-3">
               {data.experience.map((job) => (
-                <li key={`${job.company}-${job.title}`} className="flex flex-col gap-1">
+                <li key={job.slug} className="flex flex-col gap-1">
                   <div className="flex flex-wrap items-baseline gap-2">
                     <span className="font-mono text-xs text-stroke/60">
-                      {job.startYear}-{job.endYear}
+                      {yearRange(job.startYear, job.endYear)}
                     </span>
                     <span className="text-sm">
-                      {job.title}, {job.company}
+                      {job.company ? `${job.title}, ${job.company}` : job.title}
                     </span>
                   </div>
                   <p className="max-w-prose text-sm text-stroke/70">{job.description}</p>
@@ -46,7 +47,7 @@ export default function Cv() {
               {data.education.map((school) => (
                 <li key={`${school.school}-${school.degree}`} className="flex flex-wrap gap-2">
                   <span className="font-mono text-xs text-stroke/60">
-                    {school.startYear}-{school.endYear}
+                    {yearRange(school.startYear, school.endYear)}
                   </span>
                   <span className="text-sm">
                     {school.degree}, {school.school}

@@ -9,17 +9,27 @@ import {
   placeLabel,
 } from './mapRender';
 
-function project(slug: string, title: string, languages: string[]): Project {
+const SLUGS: Record<string, string> = {
+  'C++': 'cpp',
+  'ESP-IDF': 'esp-idf',
+  Python: 'python',
+};
+
+function project(slug: string, title: string, skills: string[]): Project {
   return {
     slug,
+    kind: 'project',
+    company: null,
     title,
     startYear: 2026,
     endYear: null,
     shortDescription: 's',
     longDescription: 'l',
-    imagePath: '',
-    altImage: '',
-    languages,
+    skills: skills.map((name) => ({
+      slug: SLUGS[name],
+      name,
+      kind: 'tool' as const,
+    })),
     links: [],
   };
 }

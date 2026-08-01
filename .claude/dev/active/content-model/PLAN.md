@@ -100,19 +100,19 @@ which tags are real skills, which are project detail, and what each one is calle
 
 ## Steps
 
-- [ ] **0. Settle the taxonomy.** Write the canonical skill list with kinds, decide
+- [x] **0. Settle the taxonomy.** Write the canonical skill list with kinds, decide
       what happens to Rust / Java / Git / Linux (skills with no project), and decide
       whether PostgreSQL and SQL are one row or two. Everything below is mechanical
       once this is answered.
-- [ ] **1. Schema.** New `skills`, `project_skills`, `projects.kind` / `company`,
+- [x] **1. Schema.** New `skills`, `project_skills`, `projects.kind` / `company`,
       bullets repointed, `project_languages` and `resume_experience` /
       `resume_expertise` dropped. Rewrite the seed against the step 0 list.
-- [ ] **2. Backend.** `QUERIES::skills` joins for the count, `QUERIES::projects`
+- [x] **2. Backend.** `QUERIES::skills` joins for the count, `QUERIES::projects`
       returns skills and the work fields, `QUERIES::cv` reads experience from
       projects. Still `std::expected`, still parameterized.
-- [ ] **3. Frontend.** Types, then Skills, Projects, Cv, the map graph and the
+- [x] **3. Frontend.** Types, then Skills, Projects, Cv, the map graph and the
       terminal `skills` / `cv` / `search` commands.
-- [ ] **4. Verify.** `npm run build` and `npm run lint` green, backend builds, and the
+- [x] **4. Verify.** `npm run build` and `npm run lint` green, backend builds, and the
       stack comes up on a re-seeded database. Check the map with a work node in it.
 
 ## Decisions
@@ -138,3 +138,90 @@ which tags are real skills, which are project detail, and what each one is calle
   re-seeds, which is fine while the content lives in the file. The Pi release
   (`active/release`) needs to know the schema changed, and the moment content becomes
   editable live this stops being free.
+
+## Step 0, settled by Lars 2026-08-01
+
+- **Skills with no project stay, unmarked.** Rust, Git, Linux and Bash/Shell are real
+  and the window orders by usage anyway, so they sink to the bottom without being
+  pointed at.
+- **A job does not appear in the projects window.** It is a project row, so it reaches
+  the cv and the map through the same join, but the projects list stays projects. That
+  answers the plan's first open question with the alternative it described.
+- **PostgreSQL and SQL are one row**, `postgresql`. The generic claim added nothing
+  next to the specific one.
+- **The intro stops naming the employer.** The job is a row now, and a hand-typed copy
+  of it in prose is exactly the thing that drifts.
+
+## Taxonomy as built
+
+24 skills: 8 languages (C++, Rust, Go, Python, Kotlin, Java, TypeScript, Bash/Shell),
+13 tools (ESP-IDF, LVGL, ESP-NOW, Matter, Jetpack Compose, React, WebAssembly, gRPC,
+Protobuf, PostgreSQL, Docker, Linux, Git) and 3 domains (Embedded C++, Systems
+programming, Full-stack web).
+
+Two calls worth flagging:
+
+- **`Docker and Linux` was dropped from the old expertise list.** Docker and Linux
+  both exist as tool rows and are tagged, so keeping a domain that names them again is
+  the exact duplication this plan removes. The other three expertise entries carried
+  over unchanged.
+- **Docker was added as a tag to Flux and StringArt**, which their own descriptions
+  already claim ("shipped in a container"). Nothing else was invented: the rest of the
+  join is the old `project_languages` list with PostgreSQL kept and SQL gone.
+
+## What was built
+
+Schema, in `db/init.sql`:
+
+- `skills` is canonical: `slug UNIQUE`, `name`, `kind` with a CHECK constraint,
+  `sort_order`. `project_skills` is the composite-key join, so a tag that is not a
+  skill row cannot be inserted.
+- `projects` gains `kind` (CHECK `project` or `work`) and a nullable `company`, and
+  loses `image_path` and `alt_image`. Dropping those closes steps 3 and 4 of
+  `site-assets`, which Lars answered separately: no imagery for now, add it back later.
+- `resume_experience` is gone; Digitect is `projects` row 9 with `kind = 'work'`.
+  `resume_experience_bullets` becomes `project_bullets`, pointed at `projects(id)`.
+- `resume_expertise` is gone, folded into `skills` as `kind = 'domain'`.
+- Years are `INT NULL` everywhere, including education. The literal string `present`
+  is gone, and `yearRange()` renders an ongoing row as `2024-`.
+
+Backend, `queries.cpp`, still `std::expected` and still parameterized:
+
+- `skills` LEFT JOINs the count and orders by it, which is what makes the window
+  derived rather than declared.
+- `projects` returns `kind`, `company` and a `skills` array of `{slug, name, kind}`.
+- `cv` builds `experience` from `projects WHERE kind = 'work'` and reads `expertise`
+  from `skills WHERE kind = 'domain'`.
+
+Frontend:
+
+- `api/types.ts` grew `SkillKind`, `ProjectSkill` and `ProjectKind`; typecheck found
+  every consumer from there.
+- `Skills.tsx` groups by kind and shows the project count next to each skill.
+- `Projects.tsx` and the terminal's `projects` command filter `kind === 'work'`.
+- `Cv.tsx` and the terminal's `cv` use `yearRange` and treat `company` as optional.
+- **`techId()` is deleted.** It existed to invent a stable key from a display name;
+  the slug is that key now, so `graph.ts` reads `skill.slug` directly. This is the
+  payoff the plan predicted: the map and the skills window cannot drift, because they
+  are the same rows.
+- The map gained a `work` node kind, labelled `title, company`. Selection still treats
+  it as a project, because it is one.
+- `search.ts` keeps aliases only for genuine shorthand (cplusplus, js, ts, py, sh).
+  `cpp` is not an alias any more, it is the slug.
+
+## Verification
+
+- 334 frontend tests, `npm run build` and `npm run lint` green. New tests cover a work
+  node in the graph and filtering projects by skill slug.
+- The schema was applied to a throwaway Postgres 16 container rather than by wiping
+  the dev volume: the seed loads clean, the derived ordering comes out
+  C++ 5, ESP-IDF 3, Docker 3, Python 2, React 2, and there are no orphan tags.
+- Backend image builds.
+
+## Still open
+
+- **`db/init.sql` only runs on a fresh volume.** The dev database is still on the old
+  schema; `/db reset` or `docker compose down -v` picks this up. The release plan
+  needs to know the schema changed.
+- **`proposed/admin-console` should be written against this schema**, not the old one.
+  That was the plan's own note and it still holds.

@@ -73,7 +73,7 @@ function projectRows(found: Project[]): Line[] {
       text('  '),
       cmd(`open ${p.slug}`, p.title),
       text(
-        `${' '.repeat(width - p.title.length + 2)}${p.languages.join(', ')}`,
+        `${' '.repeat(width - p.title.length + 2)}${p.skills.map((s) => s.name).join(', ')}`,
       ),
     ),
   );
@@ -83,7 +83,10 @@ const projects: Command = {
   name: 'projects',
   summary: 'what Lars has built, --lang filters',
   run: async ({ api, args, signal }) => {
-    const data = await api.fetchProjects(signal);
+    // the jobs live in the same table, and `cv` is where they belong
+    const data = (await api.fetchProjects(signal)).filter(
+      (p) => p.kind !== 'work',
+    );
     if (data.length === 0) {
       return { lines: [line(text('No projects to show yet.'))] };
     }
@@ -249,7 +252,9 @@ const cv: Command = {
         ...data.experience.map((job) =>
           line(
             text(
-              `  ${job.startYear}-${job.endYear}  ${job.title}, ${job.company}`,
+              `  ${yearRange(job.startYear, job.endYear)}  ${
+                job.company ? `${job.title}, ${job.company}` : job.title
+              }`,
             ),
           ),
         ),
@@ -257,7 +262,7 @@ const cv: Command = {
         ...data.education.map((school) =>
           line(
             text(
-              `  ${school.startYear}-${school.endYear}  ${school.degree}, ${school.school}`,
+              `  ${yearRange(school.startYear, school.endYear)}  ${school.degree}, ${school.school}`,
             ),
           ),
         ),

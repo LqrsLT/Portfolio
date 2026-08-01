@@ -30,6 +30,9 @@ export default function Projects({
   popped,
 }: ProjectsProps) {
   const { data, error, loading, retry } = useApi(fetchProjects);
+  // a job is a project row so the cv and the map can share it, but this list is
+  // projects
+  const projects = data?.filter((project) => project.kind !== 'work');
 
   if (loading) {
     return <WindowSkeleton lines={4} />;
@@ -42,7 +45,7 @@ export default function Projects({
     <div className="flex flex-col gap-2">
       {hint}
       <ul className="flex flex-col gap-2">
-      {data?.map((project) => (
+      {projects?.map((project) => (
         <li
           key={project.slug}
           className="flex items-stretch border border-stroke/30 transition-colors focus-within:border-accent hover:border-accent motion-reduce:transition-none"
