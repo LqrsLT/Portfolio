@@ -1,1 +1,0 @@
-opening a proj first makes space, waits a second and then it animates, this is just to long and feels bad ui ux
