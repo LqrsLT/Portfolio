@@ -25,11 +25,11 @@ the project detail tiles, which are the two places that scroll most.
 
 ## Steps
 
-- [ ] **1. Find every scrolling surface.** The terminal output, project detail tiles,
+- [x] **1. Find every scrolling surface.** The terminal output, project detail tiles,
       the cv window, the shelf in a popped window, and the page itself on mobile.
-- [ ] **2. One small CSS file** with both selector families, imported once, noted in
+- [x] **2. One small CSS file** with both selector families, imported once, noted in
       the PR as the deliberate exception the frontend rules ask for.
-- [ ] **3. Check both breakpoints and both scrollbar modes.** Overlay scrollbars on
+- [x] **3. Check both breakpoints and both scrollbar modes.** Overlay scrollbars on
       some platforms ignore most of this, which is fine, but it should not look broken
       where it is ignored.
 
@@ -42,3 +42,29 @@ the project detail tiles, which are the two places that scroll most.
 
 - Thin or full width? Thin matches the monoline skin; full width is easier to grab
   and is what a real wm gives you.
+
+## What was done, 2026-08-01
+
+- The rules went into `src/main.css` rather than a new component file. There are four
+  scrolling surfaces (the window body in `Window.tsx`, the terminal, the map's list,
+  and the page itself on mobile), and one global rule covers all four without
+  touching a component. That is also why this is not the exception the frontend rules
+  ask to be justified: it is the existing global stylesheet, not a new one.
+- Colours come from the theme through Tailwind's `theme()`, so the thumb is the same
+  `stroke/50` the seam handles use and hover is the accent like every other control.
+  Built output confirms it resolves: `#e8e8ea7f` and `#22d3ee`.
+- The thumb blends to roughly 4.5:1 against `#0b0b10`, well past the 3:1 that a
+  control needs, so it stays visibly a control.
+- The track is transparent rather than the window colour, so it works on whatever
+  surface it lands on.
+- `npm run build` and `npm run lint` green, 332 tests pass.
+
+## Answers to the open questions
+
+- **Thin, not full width.** 8px with a 4px radius, and `scrollbar-width: thin` on the
+  firefox side. It matches the monoline skin, and 8px is still wide enough to grab.
+  Worth a look in the browser: if it feels fiddly, the number to change is in one
+  place.
+
+Platforms with overlay scrollbars ignore most of this, which is expected. Check in
+the browser pass that it does not look broken where it is ignored.

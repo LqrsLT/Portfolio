@@ -35,3 +35,31 @@
 body {
   @apply bg-bg font-sans text-stroke antialiased;
 }
+
+/* A default scrollbar is the one thing left on the page that reads as a browser, so
+   it gets the same thin stroke as the rest of the chrome. Both selector families:
+   the first pair is firefox and inherits, the rest is chromium and webkit. */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: theme('colors.stroke / 50%') transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+/* transparent rather than the window colour, so it sits on whatever is under it */
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: theme('colors.stroke / 50%');
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: theme('colors.accent');
+}
