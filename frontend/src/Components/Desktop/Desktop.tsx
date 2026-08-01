@@ -6,6 +6,7 @@ import SpatialLines from './SpatialLines';
 import Terminal from '../Terminal/Terminal';
 import Window from '../Window/Window';
 import About from '../../windows/About';
+import Admin from '../../windows/Admin';
 import Cv from '../../windows/Cv';
 import MapWindow from '../../windows/Map';
 import ProjectDetail from '../../windows/ProjectDetail';
@@ -99,6 +100,8 @@ function windowContent(
           popped={poppedProjects}
         />
       );
+    case 'admin':
+      return <Admin />;
     case 'skills':
       return <Skills />;
     case 'cv':
@@ -145,6 +148,7 @@ function Workspace1({ world }: { world: World }) {
     () => ({
       openProject: (slug: string) => dispatch({ type: 'OPEN_DETAIL', slug }),
       setWorkspace: (ws) => dispatch({ type: 'SET_WORKSPACE', ws }),
+      openAdmin: () => dispatch({ type: 'OPEN_ADMIN' }),
     }),
     [dispatch],
   );
@@ -387,7 +391,12 @@ function Workspace1({ world }: { world: World }) {
       focused: state.focused === id,
       onFocus,
       onClose: meta?.closable
-        ? () => dispatch({ type: 'CLOSE_DETAIL', slug: slug ?? undefined })
+        ? () =>
+            dispatch(
+              id === 'admin'
+                ? { type: 'CLOSE_ADMIN' }
+                : { type: 'CLOSE_DETAIL', slug: slug ?? undefined },
+            )
         : undefined,
       onPopOut:
         meta?.poppable && isDesktop && !alreadyOpen.has(id)
@@ -696,7 +705,7 @@ function PopMode({ id }: { id: WindowId }) {
   }, [world, catchable]);
 
   const actions: CommandActions = useMemo(
-    () => ({ openProject: () => {}, setWorkspace: () => {} }),
+    () => ({ openProject: () => {}, setWorkspace: () => {}, openAdmin: () => {} }),
     [],
   );
 

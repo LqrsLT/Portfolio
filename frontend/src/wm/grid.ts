@@ -69,7 +69,8 @@ export function canHold(
   column: number,
   id: WindowId,
 ): boolean {
-  return columns[column].length > 0 || isDetail(id);
+  // a window that arrives on demand may start a column, the fixed ones may not
+  return columns[column].length > 0 || isDetail(id) || id === 'admin';
 }
 
 function roomIn(columns: Columns, column: number, id: WindowId): boolean {

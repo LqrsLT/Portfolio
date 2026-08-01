@@ -64,3 +64,81 @@ export function fetchCv(signal?: AbortSignal): Promise<Cv> {
 export function fetchHost(signal?: AbortSignal): Promise<Host> {
   return request<Host>('/api/host', signal);
 }
+
+// Admin calls carry the session cookie and, unlike the read side, say what went
+// wrong: the person using this is the one who can fix the input.
+export class AdminError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = 'AdminError';
+    this.status = status;
+  }
+}
+
+const ADMIN_MESSAGES: Record<number, string> = {
+  400: 'Something in that form is not valid.',
+  401: 'Those details did not work.',
+  429: 'Too many attempts. Wait a few minutes.',
+};
+
+async function adminRequest<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
+  let response: Response;
+
+  try {
+    response = await fetch(path, {
+      ...init,
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json', ...(init.headers ?? {}) },
+    });
+  } catch (cause) {
+    if (isAbort(cause)) {
+      throw cause;
+    }
+    throw new AdminError(0, 'The server did not answer.');
+  }
+
+  if (!response.ok) {
+    throw new AdminError(
+      response.status,
+      ADMIN_MESSAGES[response.status] ?? 'That did not work.',
+    );
+  }
+
+  return (await response.json()) as T;
+}
+
+function sendJson<T>(path: string, body: unknown): Promise<T> {
+  return adminRequest<T>(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+export function adminLogIn(name: string, password: string): Promise<void> {
+  return sendJson('/api/admin/login', { name, password });
+}
+
+export function adminLogOut(): Promise<void> {
+  return sendJson('/api/admin/logout', {});
+}
+
+export function adminWhoami(signal?: AbortSignal): Promise<{ name: string }> {
+  return adminRequest<{ name: string }>('/api/admin/me', { signal });
+}
+
+export function adminSaveProject(project: unknown): Promise<{ slug: string }> {
+  return sendJson('/api/admin/projects', project);
+}
+
+export function adminDeleteProject(slug: string): Promise<{ slug: string }> {
+  return adminRequest<{ slug: string }>(
+    `/api/admin/projects/${encodeURIComponent(slug)}`,
+    { method: 'DELETE' },
+  );
+}

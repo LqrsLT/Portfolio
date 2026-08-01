@@ -296,6 +296,17 @@ const map: Command = {
   },
 };
 
+// Deliberately absent from help and from ORDER. It is not a feature of the site,
+// it is the door Lars uses, and everything behind it needs a password anyway.
+const admin: Command = {
+  name: 'admin',
+  summary: 'the editing window',
+  run: ({ actions }) => {
+    actions.openAdmin();
+    return { lines: [line(text('Opened the admin window.'))] };
+  },
+};
+
 const host: Command = {
   name: 'host',
   summary: 'the machine serving this page',
@@ -401,6 +412,7 @@ export const COMMANDS: Record<string, Command> = {
   host,
   clear,
   open,
+  admin,
   ls,
   grep,
   cat,

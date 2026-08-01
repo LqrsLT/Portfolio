@@ -29,6 +29,7 @@ export interface CommandApi {
 export interface CommandActions {
   openProject: (slug: string) => void;
   setWorkspace: (ws: WorkspaceId) => void;
+  openAdmin: () => void;
 }
 
 export interface CommandContext {

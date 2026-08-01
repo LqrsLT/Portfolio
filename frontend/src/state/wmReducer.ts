@@ -31,6 +31,7 @@ export interface Floating {
 export interface WmState {
   // open project slugs, in the order they were opened
   details: readonly string[];
+  adminOpen: boolean;
   focused: WindowId;
   workspace: WorkspaceId;
   columns: Columns;
@@ -42,6 +43,8 @@ export interface WmState {
 export type WmAction =
   | { type: 'OPEN_DETAIL'; slug: string }
   | { type: 'CLOSE_DETAIL'; slug?: string }
+  | { type: 'OPEN_ADMIN' }
+  | { type: 'CLOSE_ADMIN' }
   | { type: 'FOCUS'; id: WindowId }
   | { type: 'SET_WORKSPACE'; ws: WorkspaceId }
   | { type: 'RESIZE_SEAM'; id: string; at: number }
@@ -57,6 +60,7 @@ export type WmAction =
 
 export const initialWmState: WmState = {
   details: [],
+  adminOpen: false,
   focused: 'about',
   workspace: 1,
   columns: DEFAULT_COLUMNS,
@@ -76,7 +80,9 @@ const ORDER: readonly WindowId[] = [
 ];
 
 export function visibleWindows(state: WmState): readonly WindowId[] {
-  return [...ORDER, ...state.details.map(detailId)];
+  // admin is not part of the desk, it arrives when it is asked for
+  const admin: readonly WindowId[] = state.adminOpen ? ['admin'] : [];
+  return [...ORDER, ...admin, ...state.details.map(detailId)];
 }
 
 export function tiledWindows(state: WmState): readonly WindowId[] {
@@ -143,6 +149,29 @@ export function wmReducer(state: WmState, action: WmAction): WmState {
       const slug = action.slug ?? currentDetail(state);
       return slug ? closeDetail(state, slug) : state;
     }
+    case 'OPEN_ADMIN': {
+      if (state.adminOpen) {
+        return { ...state, focused: 'admin' };
+      }
+      const column = seatIn(state.columns, 'admin', DETAIL_COLUMN);
+      return {
+        ...state,
+        adminOpen: true,
+        columns:
+          column === -1
+            ? state.columns
+            : insertBefore(state.columns, 'admin', column, null),
+        focused: 'admin',
+      };
+    }
+    case 'CLOSE_ADMIN':
+      return {
+        ...state,
+        adminOpen: false,
+        focused: state.focused === 'admin' ? 'about' : state.focused,
+        columns: removeWindow(state.columns, 'admin'),
+        floating: withoutWindow(state.floating, 'admin'),
+      };
     case 'FOCUS':
       if (!visibleWindows(state).includes(action.id)) {
         return state;

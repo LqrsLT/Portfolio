@@ -60,3 +60,26 @@ of crashing the handler. Error responses stay neutral (see error-handling E6).
   (`package-lock.json`) are committed — review diffs to them like code.
 - Docker images build from official base images (`node`, `nginx`, `ubuntu`,
   `postgres`) with pinned major versions.
+
+## S9. The admin surface
+
+The site is read-only except for `/api/admin/*`. That is the only place it writes,
+and it is the only place worth attacking.
+
+- **Nothing behind `/api/admin/` runs without a valid session.** The check happens
+  before any work, and a missing or expired session is a plain `401`.
+- **Passwords are bcrypt at cost 12, hashed by pgcrypto in the database.** No password
+  is ever stored, logged, or compared in the backend. A wrong name and a wrong
+  password return the same `401`, so neither can be probed for.
+- **Session tokens come from `/dev/urandom`** and only their sha256 digest is stored,
+  so a dump of `admin_sessions` cannot be replayed as a login. The cookie is
+  `HttpOnly`, `SameSite=Strict` and `Secure`.
+- **Login is rate limited twice**: in nginx per address, and in the database per
+  source over a 15 minute window. The attempt is recorded in its own committed
+  transaction, or a failed login would roll its own record back and limit nothing.
+- **The first account comes from `ADMIN_USER` and `ADMIN_PASSWORD`** and only when no
+  account exists. Those belong in `.env` on the Pi, never in the compose file.
+- Every write validates types, lengths and enums before touching the database, caps
+  list sizes, and only accepts `http://` or `https://` link urls so nothing can
+  smuggle a `javascript:` url into the page. A tag that is not a real skill is a
+  `400`, not a silent drop.

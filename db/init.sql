@@ -5,6 +5,9 @@
 -- with kind = 'work'. Nothing is spelled two ways in two tables.
 -- ============================================================
 
+-- bcrypt lives in the database, so the backend needs no crypto library of its own
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
 -- About / profile info shown on the home page
 CREATE TABLE IF NOT EXISTS about (
     id          SERIAL PRIMARY KEY,
@@ -94,6 +97,42 @@ CREATE TABLE IF NOT EXISTS resume_references (
     name    VARCHAR(255) NOT NULL,
     title   VARCHAR(255) NOT NULL
 );
+
+-- ============================================================
+-- Admin
+--
+-- The only part of the site that writes. No account is seeded: the backend makes
+-- one from ADMIN_USER and ADMIN_PASSWORD on first start if the table is empty, so
+-- the password lives in the environment and never in this file.
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS admin_users (
+    id             SERIAL PRIMARY KEY,
+    name           VARCHAR(100) NOT NULL UNIQUE,
+    password_hash  TEXT NOT NULL,
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- The token itself is never stored, only its digest, so a dump of this table
+-- cannot be replayed as a login.
+CREATE TABLE IF NOT EXISTS admin_sessions (
+    id          SERIAL PRIMARY KEY,
+    token_hash  TEXT NOT NULL UNIQUE,
+    user_id     INT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    expires_at  TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS admin_sessions_expires ON admin_sessions (expires_at);
+
+-- Every attempt, good or bad, so a burst from one address can be counted
+CREATE TABLE IF NOT EXISTS admin_login_attempts (
+    id          SERIAL PRIMARY KEY,
+    source      VARCHAR(64) NOT NULL,
+    at          TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS admin_login_attempts_source ON admin_login_attempts (source, at);
 
 -- ============================================================
 -- Seed data

@@ -17,6 +17,8 @@ set(
     src/database/database.cpp
     src/database/queries.cpp
     src/host/host.cpp
+    src/admin/auth.cpp
+    src/admin/content.cpp
 )
 
 add_executable(main ${CPP_TEMPLATE_SOURCES})

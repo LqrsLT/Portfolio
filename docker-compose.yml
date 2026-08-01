@@ -28,6 +28,10 @@ services:
       DB_NAME: portfolio
       DB_USER: portfolio
       DB_PASS: portfolio
+      # the first admin account is made from these on first start, and only when
+      # no account exists yet. Set them in .env on the Pi, never here.
+      ADMIN_USER: ${ADMIN_USER:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     depends_on:
       website-db:
         condition: service_healthy
