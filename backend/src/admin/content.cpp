@@ -62,6 +62,26 @@ namespace
         return value.size() <= max ? std::optional{std::move(value)} : std::nullopt;
     }
 
+    // A list the caller either sent or left out. Leaving it out means that table is
+    // not part of this edit; sending it replaces the table, an empty array included.
+    template <typename T>
+    struct ListEdit
+    {
+        bool sent = false;
+        std::vector<T> values;
+    };
+
+    // Reads one of the short enum words. Absent leaves the fallback, present but not
+    // a string is a refusal rather than a throw out of the json library.
+    std::optional<std::string> word(const json& body, const char* key, const char* fallback)
+    {
+        if (!body.contains(key))
+        {
+            return std::string(fallback);
+        }
+        return text(body, key, MAX_SLUG);
+    }
+
     // null is a real value here: an ongoing project has no end year.
     bool year_ok(const json& value)
     {
@@ -123,8 +143,8 @@ namespace ADMIN
             return std::unexpected(CONTENT_ERRORS::INVALID_INPUT);
         }
 
-        const std::string kind = body.value("kind", "project");
-        if (kind != "project" && kind != "work")
+        const auto kind = word(body, "kind", "project");
+        if (!kind || (*kind != "project" && *kind != "work"))
         {
             return std::unexpected(CONTENT_ERRORS::INVALID_INPUT);
         }
@@ -148,36 +168,44 @@ namespace ADMIN
 
         // tags are skill slugs, so a tag that is not a skill is rejected here rather
         // than silently dropped by the join
-        std::vector<std::string> tags;
+        ListEdit<std::string> tags;
         if (body.contains("skills"))
         {
             if (!body["skills"].is_array() || body["skills"].size() > MAX_TAGS)
             {
                 return std::unexpected(CONTENT_ERRORS::INVALID_INPUT);
             }
+            tags.sent = true;
             for (const auto& tag : body["skills"])
             {
                 if (!tag.is_string() || !is_slug(tag.get<std::string>()))
                 {
                     return std::unexpected(CONTENT_ERRORS::INVALID_INPUT);
                 }
-                tags.push_back(tag.get<std::string>());
+                tags.values.push_back(tag.get<std::string>());
             }
         }
 
-        std::vector<std::array<std::string, 3>> links;
+        ListEdit<std::array<std::string, 3>> links;
         if (body.contains("links"))
         {
             if (!body["links"].is_array() || body["links"].size() > MAX_LINKS)
             {
                 return std::unexpected(CONTENT_ERRORS::INVALID_INPUT);
             }
+            links.sent = true;
             for (const auto& link : body["links"])
             {
-                const auto label       = text(link, "label", MAX_LABEL);
-                const auto url         = text(link, "url", MAX_URL);
-                const std::string type = link.value("type", "link");
-                if (!label || !url || (type != "link" && type != "github"))
+                // an element that is not an object is bad input, not a crash
+                if (!link.is_object())
+                {
+                    return std::unexpected(CONTENT_ERRORS::INVALID_INPUT);
+                }
+
+                const auto label = text(link, "label", MAX_LABEL);
+                const auto url   = text(link, "url", MAX_URL);
+                const auto type  = word(link, "type", "link");
+                if (!label || !url || !type || (*type != "link" && *type != "github"))
                 {
                     return std::unexpected(CONTENT_ERRORS::INVALID_INPUT);
                 }
@@ -186,24 +214,25 @@ namespace ADMIN
                 {
                     return std::unexpected(CONTENT_ERRORS::INVALID_INPUT);
                 }
-                links.push_back({type, *label, *url});
+                links.values.push_back({*type, *label, *url});
             }
         }
 
-        std::vector<std::string> bullets;
+        ListEdit<std::string> bullets;
         if (body.contains("bullets"))
         {
             if (!body["bullets"].is_array() || body["bullets"].size() > MAX_BULLETS)
             {
                 return std::unexpected(CONTENT_ERRORS::INVALID_INPUT);
             }
+            bullets.sent = true;
             for (const auto& bullet : body["bullets"])
             {
                 if (!bullet.is_string() || bullet.get<std::string>().size() > MAX_BULLET)
                 {
                     return std::unexpected(CONTENT_ERRORS::INVALID_INPUT);
                 }
-                bullets.push_back(bullet.get<std::string>());
+                bullets.values.push_back(bullet.get<std::string>());
             }
         }
 
@@ -222,7 +251,7 @@ namespace ADMIN
                     "RETURNING id",
                     pqxx::params{
                         *slug,
-                        kind,
+                        *kind,
                         company,
                         start.is_null() ? std::optional<int>{} : std::optional{start.get<int>()},
                         end.is_null() ? std::optional<int>{} : std::optional{end.get<int>()},
@@ -232,36 +261,45 @@ namespace ADMIN
 
                 const int id = saved[0][0].as<int>();
 
-                // the whole project is saved at once, so its lists are replaced
-                // rather than merged
-                txn.exec("DELETE FROM project_skills WHERE project_id = $1", pqxx::params{id});
-                for (const auto& tag : tags)
+                // A list is only touched when the caller sent it. The form posts no
+                // links and no bullets, and an edit must not wipe what it never saw.
+                if (tags.sent)
                 {
-                    const pqxx::result joined =
-                        txn.exec("INSERT INTO project_skills (project_id, skill_id) "
-                                 "SELECT $1, id FROM skills WHERE slug = $2 "
-                                 "ON CONFLICT DO NOTHING RETURNING skill_id",
-                                 pqxx::params{id, tag});
-                    if (joined.empty())
+                    txn.exec("DELETE FROM project_skills WHERE project_id = $1", pqxx::params{id});
+                    for (const auto& tag : tags.values)
                     {
-                        return std::unexpected(CONTENT_ERRORS::INVALID_INPUT);
+                        const pqxx::result joined =
+                            txn.exec("INSERT INTO project_skills (project_id, skill_id) "
+                                     "SELECT $1, id FROM skills WHERE slug = $2 "
+                                     "ON CONFLICT DO NOTHING RETURNING skill_id",
+                                     pqxx::params{id, tag});
+                        if (joined.empty())
+                        {
+                            return std::unexpected(CONTENT_ERRORS::INVALID_INPUT);
+                        }
                     }
                 }
 
-                txn.exec("DELETE FROM project_links WHERE project_id = $1", pqxx::params{id});
-                for (const auto& link : links)
+                if (links.sent)
                 {
-                    txn.exec("INSERT INTO project_links (project_id, link_type, label, url) "
-                             "VALUES ($1, $2, $3, $4)",
-                             pqxx::params{id, link[0], link[1], link[2]});
+                    txn.exec("DELETE FROM project_links WHERE project_id = $1", pqxx::params{id});
+                    for (const auto& link : links.values)
+                    {
+                        txn.exec("INSERT INTO project_links (project_id, link_type, label, url) "
+                                 "VALUES ($1, $2, $3, $4)",
+                                 pqxx::params{id, link[0], link[1], link[2]});
+                    }
                 }
 
-                txn.exec("DELETE FROM project_bullets WHERE project_id = $1", pqxx::params{id});
-                for (std::size_t at = 0; at < bullets.size(); at += 1)
+                if (bullets.sent)
                 {
-                    txn.exec("INSERT INTO project_bullets (project_id, bullet, sort_order) "
-                             "VALUES ($1, $2, $3)",
-                             pqxx::params{id, bullets[at], static_cast<int>(at)});
+                    txn.exec("DELETE FROM project_bullets WHERE project_id = $1", pqxx::params{id});
+                    for (std::size_t at = 0; at < bullets.values.size(); at += 1)
+                    {
+                        txn.exec("INSERT INTO project_bullets (project_id, bullet, sort_order) "
+                                 "VALUES ($1, $2, $3)",
+                                 pqxx::params{id, bullets.values[at], static_cast<int>(at)});
+                    }
                 }
 
                 return json{
