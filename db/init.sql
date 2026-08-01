@@ -32,8 +32,8 @@ CREATE TABLE IF NOT EXISTS projects (
     start_year          INT,
     end_year            INT,
     title               VARCHAR(255) NOT NULL,
-    short_description   TEXT,
-    long_description    TEXT,
+    short_description   TEXT NOT NULL,
+    long_description    TEXT NOT NULL,
     sort_order          INT NOT NULL DEFAULT 0
 );
 
