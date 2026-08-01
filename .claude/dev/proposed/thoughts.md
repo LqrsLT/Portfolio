@@ -1,1 +1,0 @@
-- fix the database, like make it all connected a skill for a project should automatically be in the skill list current work place should be in the projects and in cv
