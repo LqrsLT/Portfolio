@@ -195,7 +195,7 @@ export default function Terminal({ actions, focusInput }: TerminalProps) {
           aria-label="terminal input"
           autoComplete="off"
           spellCheck={false}
-          className="min-w-0 flex-1 bg-transparent caret-accent outline-none placeholder:text-stroke/50"
+          className="min-w-0 flex-1 bg-transparent caret-accent outline-none placeholder:text-stroke/70"
           placeholder="help"
         />
       </div>

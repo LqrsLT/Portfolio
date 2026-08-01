@@ -18,7 +18,7 @@ function name({ held }: Peer): string {
 export default function DropTargets({ peers }: { peers: Peer[] }) {
   return (
     <div className="pointer-events-none fixed right-0 top-1/2 z-40 flex -translate-y-1/2 flex-col gap-2 p-2">
-      <p className="text-right font-mono text-xs text-stroke/50">throw to</p>
+      <p className="text-right font-mono text-xs text-stroke/70">throw to</p>
       {peers.map((peer) => (
         <div
           key={peer.id}

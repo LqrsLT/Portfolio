@@ -27,7 +27,7 @@ cumulative layout shift.
 
 - [ ] **1. Baseline.** Three runs against the Pi over the real network, median
       recorded in this folder.
-- [ ] **2. Turn on gzip.** `nginx:1.27-alpine` ships with `#gzip on;` commented out
+- [x] **2. Turn on gzip.** `nginx:1.27-alpine` ships with `#gzip on;` commented out
       and `frontend/nginx.conf` never turns it on, so the Pi serves the 206 kB bundle
       uncompressed when it could send 67 kB. Single biggest and cheapest win.
 
@@ -40,19 +40,19 @@ cumulative layout shift.
 
       `gzip on` alone only covers html. The `gzip_types` line is the part that
       matters. Fonts are woff2 and already compressed, so leave them out.
-- [ ] **3. Cache headers.** None exist today. Vite fingerprints every asset filename,
+- [x] **3. Cache headers.** None exist today. Vite fingerprints every asset filename,
       so hashed files under `/assets/` can take
       `Cache-Control: public, max-age=31536000, immutable`, while `index.html` must
       stay `no-cache` or a deploy never reaches anyone.
-- [ ] **4. Contrast on the quiet text.** `text-stroke/50` is `#e8e8ea` at half
+- [x] **4. Contrast on the quiet text.** `text-stroke/50` is `#e8e8ea` at half
       opacity over `#0b0b10`, which lands near 4.3:1. AA wants 4.5:1 for normal text,
       so the hint lines and the "no second window yet" type of text are the likely
       complaints. `stroke/70` fixes it without changing the look much.
-- [ ] **5. Meta description**, the one seo checklist item the page fails.
+- [x] **5. Meta description**, the one seo checklist item the page fails.
       `index.html` has a title, a lang and the icons, no description. Add og tags at
       the same time for when the link gets shared, even though Lighthouse does not
       score those.
-- [ ] **6. Pin the nginx base image.** `frontend/Dockerfile` uses `nginx:alpine`
+- [x] **6. Pin the nginx base image.** `frontend/Dockerfile` uses `nginx:alpine`
       rather than a pinned major, which the security rules ask for. Compose pulled
       `1.27-alpine` in practice.
 - [ ] **7. Re-measure** and record the delta next to the baseline.
@@ -67,3 +67,36 @@ cumulative layout shift.
 - **LCP may be gated by the api, not the bundle.** Every window fetches after the app
   mounts, so the largest paint on a cold Pi waits on Postgres plus Crow. If the
   performance number is bad, look there before looking at the javascript.
+
+## What was done before the deploy, 2026-08-01
+
+Everything that does not need the Pi is done. Steps 1 and 7, the baseline and the
+re-measure, still wait on `active/release/` reaching the deploy.
+
+- **gzip is on**, with the `gzip_types` list, and it was checked against the real
+  image rather than read off the config: the bundle goes out as 78,919 bytes instead
+  of 207,547. Fonts stay out of the list because woff2 is already compressed.
+- **Cache headers** in two new locations. `/assets/` is
+  `public, max-age=31536000, immutable`, which is safe because vite fingerprints every
+  filename there. `= /index.html` is `no-cache`, so a deploy is never stranded behind
+  a cached entry point. The SPA fallback rewrites to `/index.html` internally and
+  picks up that block, so the fallback route is covered too.
+- Both new blocks repeat the three security headers, because `add_header` in a
+  location drops whatever the server block set. That was already the reason for the
+  note at the top of the file.
+- **Contrast.** All ten `text-stroke/50` uses are `text-stroke/70` now. The measured
+  ratio at half opacity is about 4.5:1 against `#0b0b10`, right on the AA line and
+  close enough to fail on rounding; 70 percent is roughly 7.8:1. This is a visible
+  change to every quiet line on the site, so look at it in the browser pass.
+- **Meta description plus og:title, og:description and og:type**, and a twitter card
+  type. No image tag: there is no share image, and pointing at one that does not
+  exist is worse than leaving it out. Revisit if `proposed/site-assets/` produces one.
+- **`nginx:1.27-alpine`** pinned in `frontend/Dockerfile`, which is what compose was
+  pulling anyway.
+- Verified: `nginx -t` passes, and the built image serves the headers above. Frontend
+  `npm run build` and `npm run lint` green, 332 tests pass.
+
+## Still open
+
+- Steps 1 and 7, which need the Pi.
+- The LCP question below is unanswered and stays that way until there is a number.
