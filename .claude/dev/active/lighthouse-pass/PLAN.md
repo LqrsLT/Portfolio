@@ -45,9 +45,10 @@ cumulative layout shift.
       `Cache-Control: public, max-age=31536000, immutable`, while `index.html` must
       stay `no-cache` or a deploy never reaches anyone.
 - [x] **4. Contrast on the quiet text.** `text-stroke/50` is `#e8e8ea` at half
-      opacity over `#0b0b10`, which lands near 4.3:1. AA wants 4.5:1 for normal text,
-      so the hint lines and the "no second window yet" type of text are the likely
-      complaints. `stroke/70` fixes it without changing the look much.
+      opacity over `#0b0b10`. This was written up as an AA failure near 4.3:1. It
+      is not: composited and measured it is 4.56:1, which clears the 4.5:1 AA bar
+      for normal text. `stroke/70` went in anyway, at 8.06:1, because the hint
+      lines read better for it. A readability change, not an accessibility fix.
 - [x] **5. Meta description**, the one seo checklist item the page fails.
       `index.html` has a title, a lang and the icons, no description. Add og tags at
       the same time for when the link gets shared, even though Lighthouse does not
@@ -84,10 +85,14 @@ re-measure, still wait on `active/release/` reaching the deploy.
 - Both new blocks repeat the three security headers, because `add_header` in a
   location drops whatever the server block set. That was already the reason for the
   note at the top of the file.
-- **Contrast.** All ten `text-stroke/50` uses are `text-stroke/70` now. The measured
-  ratio at half opacity is about 4.5:1 against `#0b0b10`, right on the AA line and
-  close enough to fail on rounding; 70 percent is roughly 7.8:1. This is a visible
-  change to every quiet line on the site, so look at it in the browser pass.
+- **Contrast.** All ten `text-stroke/50` uses are `text-stroke/70` now. Half opacity
+  composites to `#7a7a7d` and measures 4.56:1 against `#0b0b10`, so it already passed
+  AA and there was no failure to fix; 70 percent is 8.06:1. Keep the change for
+  readability, not for compliance. This is a visible change to every quiet line on
+  the site, so look at it in the browser pass.
+- The one colour on the site under 4.5:1 is `text-accent/60` at 4.42:1, and it is
+  only used on the icon-only hint dismiss button, where the 3:1 bar for non-text
+  applies. Nothing to do, noted so the next pass does not rediscover it.
 - **Meta description plus og:title, og:description and og:type**, and a twitter card
   type. No image tag: there is no share image, and pointing at one that does not
   exist is worse than leaving it out. Revisit if `proposed/site-assets/` produces one.

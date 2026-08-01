@@ -96,9 +96,10 @@ the database calls them.
   the bar is `nav`. A screen reader gets a normal portfolio.
 - Tab walks windows in logical order and the accent border is the focus indicator.
 - Terminal output is an `aria-live="polite"` region and the terminal is skippable.
-- Contrast is AA everywhere. Note the open item in
-  `dev/proposed/lighthouse-pass/`: `text-stroke/50` lands near 4.3:1 and needs
-  nudging.
+- Contrast is AA everywhere, measured, with no open item. Quiet text is
+  `text-stroke/70` at 8.06:1 on `#0b0b10`. It was raised from `text-stroke/50`
+  for readability, not to fix a failure: that measured 4.56:1 and already
+  cleared AA.
 - No unix knowledge is assumed anywhere in the primary UI. The wm metaphor is
   decorative, never a prerequisite for finding content.
 
