@@ -296,22 +296,22 @@ export function seams(
 
     // between this column and the next one that has anything in it
     if (n < live.length - 1) {
-      const floors = live.map((of) => minColumn(of));
+      const columnFloors = live.map((of) => minColumn(of));
       out.push({
         id: `col:${column}`,
         axis: 'x',
         at: x + w,
         from: 0,
         to: 1,
-        min: x + w - slack(widths, floors, 0, n + 1),
-        max: x + w + slack(widths, floors, n + 1, widths.length),
+        min: x + w - slack(widths, columnFloors, 0, n + 1),
+        max: x + w + slack(widths, columnFloors, n + 1, widths.length),
         label: `width of column ${n + 1}`,
       });
     }
 
-    const floors = ids.map((id) => minRow(id));
+    const rowFloors = ids.map((id) => minRow(id));
     let y = 0;
-    ids.forEach((id, i) => {
+    ids.forEach((_, i) => {
       y += heights[i];
       if (i < ids.length - 1) {
         out.push({
@@ -320,8 +320,8 @@ export function seams(
           at: y,
           from: x,
           to: x + w,
-          min: y - slack(heights, floors, 0, i + 1),
-          max: y + slack(heights, floors, i + 1, heights.length),
+          min: y - slack(heights, rowFloors, 0, i + 1),
+          max: y + slack(heights, rowFloors, i + 1, heights.length),
           label: `height of window ${i + 1} in column ${n + 1}`,
         });
       }
