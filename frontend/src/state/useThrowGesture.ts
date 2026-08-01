@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Point } from '../wm/types';
 import { isThrow, movedEnough, velocity, type Sample } from '../wm/world/throw';
 
@@ -75,6 +75,17 @@ export function useThrowGesture(
     }
     clear.current = setTimeout(() => setFlying(null), after);
   }, []);
+
+  // a card can still be in flight when the list goes away, and the timer that
+  // ends it must not land on a component that is no longer there
+  useEffect(
+    () => () => {
+      if (clear.current) {
+        clearTimeout(clear.current);
+      }
+    },
+    [],
+  );
 
   const handlersFor = useCallback(
     (slug: string, title: string) => ({

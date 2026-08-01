@@ -48,3 +48,32 @@ the sort of thing that is cheap now and annoying later.
 Manual is fine. The pin is one line and a rebuild proves it, so a bot to bump it
 would be more machinery than a personal site needs. Revisit if the pin ever goes
 stale enough to break a build.
+
+## A timer leak the bump uncovered, 2026-08-01
+
+CI went red on this branch with every test passing: vitest caught one unhandled
+`ReferenceError: window is not defined` from `useThrowGesture`, so the run exited 1
+on 332 green tests.
+
+`useThrowGesture` starts a timeout to clear the flying card and never cleared it on
+unmount. When the component goes away with a card still in flight, the timer still
+fires and calls `setFlying` into React. In a test run the jsdom environment is gone
+by then and React's `getCurrentEventPriority` reads `window`, hence the error. In a
+browser it is the same leak wearing a quieter face: a state update on a component
+that is no longer mounted.
+
+Two things worth writing down:
+
+- **It is not this branch's bug.** `useThrowGesture.ts` is byte identical to
+  `development`, and the test stack did not move at all: vitest 4.1.10, jsdom 29.1.1,
+  react-dom 18.3.1, `@testing-library/react` 16.3.2 are unchanged in the lockfile.
+  What moved was the transform pipeline, vite 7.3.1 to 7.3.6, rollup 4.57.0 to
+  4.62.4, babel 7.29.0 to 7.29.7, postcss 8.5.6 to 8.5.25. That changed run timing,
+  and the leak is a race between the pending timer and environment teardown, so the
+  timing shift is what made it show.
+- **It is a race, so a green run proves nothing.** It does not reproduce locally,
+  where the suite takes 6s against CI's 26s. The regression tests therefore assert
+  the invariant rather than the symptom: after unmount, `vi.getTimerCount()` is 0.
+  That fails deterministically without the fix.
+
+Fixed with an unmount cleanup that clears the pending timeout.
