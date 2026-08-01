@@ -170,10 +170,34 @@ describe('parseLayout', () => {
     expect(layout.rowWeights).toEqual(initialWmState.rowWeights);
   });
 
+  it('closes a terminal that was left open with nowhere to sit', () => {
+    const layout = parseLayout(
+      stored({
+        terminalOpen: true,
+        columns: [['about', 'skills'], ['projects', 'cv'], []] as never,
+        floating: {
+          terminal: { pos: { x: 1, y: 2 }, size: { w: 300, h: 200 } },
+        } as never,
+      }),
+    )!;
+    expect(layout.terminalOpen).toBe(false);
+    expect(layout.columns.flat()).not.toContain('terminal');
+    expect(layout.floating.terminal).toBeUndefined();
+    // the rest of the layout survives, only the flag was wrong
+    expect(layout.columns.flat().sort()).toEqual(
+      initialWmState.columns.flat().sort(),
+    );
+  });
+
   it('drops a floating window with a position it cannot use', () => {
     const layout = parseLayout(
       stored({
-        terminalOpen: true as never,
+        terminalOpen: true,
+        columns: [
+          ['about', 'skills', 'terminal'],
+          ['projects', 'cv'],
+          [],
+        ] as never,
         floating: {
           terminal: { pos: { x: 1, y: 2 }, size: { w: 300, h: 200 } },
           cv: { pos: { x: NaN, y: 2 }, size: { w: 300, h: 200 } },

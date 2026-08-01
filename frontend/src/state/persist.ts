@@ -168,8 +168,8 @@ export function parseLayout(raw: string): StoredLayout | null {
 
   const stored = value as Record<string, unknown>;
   const details = asDetails(stored.details);
-  const terminalOpen = stored.terminalOpen === true;
-  const columns = asColumns(stored.columns, details, terminalOpen);
+  const storedTerminalOpen = stored.terminalOpen === true;
+  const columns = asColumns(stored.columns, details, storedTerminalOpen);
   if (!columns) {
     return null;
   }
@@ -182,6 +182,11 @@ export function parseLayout(raw: string): StoredLayout | null {
       cleaned = removeWindow(cleaned, id);
     }
   }
+
+  // an open terminal always sits in a column, so a flag with no seat behind it comes
+  // back closed. The rest of the layout is still good, only the flag was wrong.
+  const terminalOpen =
+    storedTerminalOpen && cleaned.flat().includes('terminal');
 
   return {
     details,
