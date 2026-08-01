@@ -3,6 +3,7 @@
 #include "crow.h"
 #include "database/queries.hpp"
 #include "host/host.hpp"
+#include "http/proxy.hpp"
 
 namespace
 {
@@ -137,13 +138,10 @@ int main()
                     return json_response(HTTP_BAD_REQUEST, R"({"error":"invalid input"})");
                 }
 
-                // the proxy's forwarded address when there is one, so the limit
-                // counts callers rather than the proxy
-                std::string source = req.get_header_value("X-Real-IP");
-                if (source.empty())
-                {
-                    source = req.remote_ip_address;
-                }
+                // the forwarded address only when the proxy is the one that sent it,
+                // or the limit could be walked around by rotating the header
+                const std::string source =
+                    PROXY::client_address(req.remote_ip_address, req.get_header_value("X-Real-IP"));
 
                 auto session = ADMIN::log_in(body["name"].get<std::string>(),
                                              body["password"].get<std::string>(),
@@ -182,7 +180,11 @@ int main()
             {
                 return admin_error(who.error());
             }
-            return json_response(HTTP_OK, nlohmann::json{{"name", *who}}.dump());
+            return json_response(HTTP_OK,
+                                 nlohmann::json{
+                                     {"name", *who}
+            }
+                                     .dump());
         });
 
     CROW_ROUTE(app, "/api/admin/projects")

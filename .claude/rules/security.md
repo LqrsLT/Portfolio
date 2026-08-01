@@ -77,6 +77,10 @@ and it is the only place worth attacking.
 - **Login is rate limited twice**: in nginx per address, and in the database per
   source over a 15 minute window. The attempt is recorded in its own committed
   transaction, or a failed login would roll its own record back and limit nothing.
+- **The forwarded address is only believed from the proxy.** `X-Real-IP` is written by
+  the caller, so the source the limit counts comes from the header only when the peer
+  is `TRUSTED_PROXY`, and from the peer's own address otherwise. The backend is
+  published on loopback so there is no way to reach it without going through nginx.
 - **The first account comes from `ADMIN_USER` and `ADMIN_PASSWORD`** and only when no
   account exists. Those belong in `.env` on the Pi, never in the compose file.
 - Every write validates types, lengths and enums before touching the database, caps

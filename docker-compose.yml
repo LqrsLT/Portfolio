@@ -20,14 +20,19 @@ services:
   website-backend:
     build: ./backend
     restart: unless-stopped
+    # loopback only. nginx reaches it by service name over the compose network, and
+    # nothing outside the host has any business talking to the api directly.
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     environment:
       DB_HOST: website-db
       DB_PORT: "5432"
       DB_NAME: portfolio
       DB_USER: portfolio
       DB_PASS: portfolio
+      # whose X-Real-IP the login limit believes. Anyone else is counted by the
+      # address they connected from.
+      TRUSTED_PROXY: website-frontend
       # the first admin account is made from these on first start, and only when
       # no account exists yet. Set them in .env on the Pi, never here.
       ADMIN_USER: ${ADMIN_USER:-}
