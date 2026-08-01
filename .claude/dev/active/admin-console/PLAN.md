@@ -148,7 +148,7 @@ Against a throwaway Postgres 16 with the real seed, and the real backend image:
 
 ## Review round one, 2026-08-01
 
-Eight findings on the PR. Three of them are the kind that only show up once the thing
+Nine findings on the PR. Three of them are the kind that only show up once the thing
 is live, so they are written down before they are fixed.
 
 ### The three that matter
@@ -174,7 +174,7 @@ its github link, and the internship its cv bullets. An absent key now means leav
 table alone; a key that is there, empty array included, means replace. The distinction
 lives in an `optional<vector<...>>` so it survives parsing.
 
-### The five smaller ones
+### The six smaller ones
 
 - A `links` element that was not an object threw out of nlohmann and past
   `std::expected`, so bad input got a 500 instead of a 400. Same for a `kind` that was
