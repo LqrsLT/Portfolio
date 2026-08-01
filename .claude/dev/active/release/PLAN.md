@@ -72,7 +72,7 @@ That is where the last four bugs came from.
 
 ## Blocked on Lars, not on code
 
-Tracked in `proposed/site-assets/`: `frontend/public/cv.pdf` does not exist, and
+Tracked in `active/site-assets/`: `frontend/public/cv.pdf` does not exist, and
 `image_path` is empty for every project. Neither blocks the deploy, but both are
 visible gaps on a released site.
 

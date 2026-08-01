@@ -44,7 +44,7 @@ desktop-only enhancement.
 | projects | tiled, ws1       | `GET /api/projects`| click a row to open its detail tile    |
 | detail   | tiled, transient | from the list      | up to `MAX_PROJECTS` (3) at once       |
 | skills   | tiled, ws1       | `GET /api/skills`  |                                        |
-| cv       | tiled, ws1       | `GET /api/cv`      | prominent PDF download button          |
+| cv       | tiled, ws1       | `GET /api/cv`      | pdf button, hidden until the file lands|
 | terminal | floating, ws1    | commands           | permanent, draggable, poppable         |
 | map      | maximized, ws2   | projects + skills  | poppable to a real window              |
 
