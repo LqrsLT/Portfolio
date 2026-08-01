@@ -297,6 +297,22 @@ they have), they cost ~7x, and dynamic workflows cover the useful case with caps
 - The parallelism ceiling is lower than it sounds: 4-8 worktrees, and this backlog
   only has 4 genuinely independent items.
 
+## Decision, 2026-08-01: not being built
+
+Asked and answered the same day this was written. Nothing here gets built for now.
+
+What settled it is that the backlog it was designed to parallelise got cleared by hand
+first. Nine plans were dispatched as branches and reviewed by review agents in one
+sitting, which is the thing steps 1 and 2 were meant to automate, so the tooling would
+have arrived after the work it was for. The four questions below are still the right
+questions, and the research above still holds. They are worth re-reading when the next
+backlog is big enough to be worth a pipeline rather than a morning.
+
+Two things stay true regardless and are cheap if they are ever wanted on their own:
+the `Stop` build-gate hook in step 2, which makes hard rule 8 mechanical instead of
+aspirational, and the `concurrency:` groups in step 3, which cap the Actions bill on a
+wide fan-out. Neither needs the rest of the plan.
+
 ## Decisions needed from Lars
 
 1. **C1** — may a CI/routine agent push `claude/*` branches and open PRs? Without a

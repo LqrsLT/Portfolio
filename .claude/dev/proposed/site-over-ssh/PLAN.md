@@ -62,6 +62,12 @@ HTTP, and an ssh port on a home Raspberry Pi is a real target.
 - **Anonymous only.** A portfolio has nothing to authenticate and every credential is
   a liability.
 - **Same API for both clients.** Two content sources would drift within a month.
+- **Deferred on 2026-08-01**, when the rest of the backlog was cleared. It stays in
+  `proposed/` rather than being dropped. Three reasons, in order: it is the only item
+  that opens an inbound port on the Pi, it needs a new dependency whichever shape wins,
+  and step 1 cannot be answered from inside the repo. The last open question below is
+  about the house and the ISP, not about code, so no agent can settle it. Revisit once
+  the release has actually deployed and the domain question has an answer.
 
 ## Open questions
 
