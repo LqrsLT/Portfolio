@@ -263,6 +263,24 @@ describe('applySeam', () => {
     expect(f.get('terminal')!.h).toBeCloseTo(floor);
   });
 
+  it('cascades upwards past a window that cannot give', () => {
+    const floor = floorOf(MIN_WINDOW.h, TALL.h);
+    const aboutFloor = floorOf(MIN_ABOUT.h, TALL.h);
+    const moved = applySeam(
+      TWO,
+      DEFAULT_COLUMN_WEIGHTS,
+      PINNED,
+      'row:0:1',
+      0.25,
+      TALL,
+    );
+    const f = frames(TWO, moved.columnWeights, moved.rowWeights, TALL);
+    // skills sits right above the seam with nothing to give, so about pays for it
+    expect(f.get('about')!.h).toBeCloseTo(aboutFloor);
+    expect(f.get('skills')!.h).toBeCloseTo(floor);
+    expect(f.get('terminal')!.h).toBeCloseTo(1 - aboutFloor - floor);
+  });
+
   it('cascades the column axis the same way', () => {
     const floor = floorOf(MIN_WINDOW.w, TALL.w);
     const moved = applySeam(
