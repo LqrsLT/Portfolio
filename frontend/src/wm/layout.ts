@@ -24,7 +24,12 @@ export function tileLayout(
   rowWeights?: readonly Weights[],
 ): Map<WindowId, Rect> {
   const rects = new Map<WindowId, Rect>();
-  for (const [id, frac] of frames(columns, columnWeights, rowWeights)) {
+  for (const [id, frac] of frames(
+    columns,
+    columnWeights,
+    rowWeights,
+    container,
+  )) {
     rects.set(id, toRect(frac, container));
   }
   return rects;

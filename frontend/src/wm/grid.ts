@@ -119,23 +119,109 @@ function floorShare(
   return Math.max(proportional, wanted);
 }
 
+// Lift whatever sits under its floor and take the difference from the ones with
+// room to give, so the shares still add up to the whole desktop.
+function withFloors(
+  raw: readonly number[],
+  floors: readonly number[],
+): number[] {
+  const held = raw.map(() => false);
+  let out = [...raw];
+
+  for (let pass = 0; pass < raw.length; pass += 1) {
+    const short = out.findIndex((share, i) => !held[i] && share < floors[i]);
+    if (short === -1) {
+      break;
+    }
+    held[short] = true;
+
+    const taken = held.reduce((sum, at, i) => (at ? sum + floors[i] : sum), 0);
+    const loose = raw.reduce(
+      (sum, share, i) => (held[i] ? sum : sum + share),
+      0,
+    );
+    const room = Math.max(1 - taken, 0);
+    const giving = held.filter((at) => !at).length;
+    out = out.map((_, i) => {
+      if (held[i]) {
+        return floors[i];
+      }
+      return loose > 0 ? (raw[i] / loose) * room : room / giving;
+    });
+  }
+  return out;
+}
+
+// a column is as wide as the widest floor in it, a row answers to its own window
+function columnFloor(
+  columns: Columns,
+  column: number,
+  count: number,
+  container?: Size,
+): number {
+  return floorShare(
+    Math.max(...columns[column].map((id) => minWindow(id).w)),
+    container?.w,
+    count,
+    MIN_COLUMN,
+  );
+}
+
+function rowFloor(id: WindowId, count: number, container?: Size): number {
+  return floorShare(minWindow(id).h, container?.h, count, MIN_ROW);
+}
+
+// A window minimum is pixels, so only a grid with a desktop under it can hold to
+// one. Shares worked out on their own stay proportional.
+function columnShares(
+  columns: Columns,
+  columnWeights: Weights,
+  live: readonly number[],
+  container?: Size,
+): number[] {
+  const raw = shares(columnWeights, live);
+  if (!container) {
+    return raw;
+  }
+  return withFloors(
+    raw,
+    live.map((column) => columnFloor(columns, column, live.length, container)),
+  );
+}
+
+function rowShares(
+  ids: readonly WindowId[],
+  weights: Weights,
+  container?: Size,
+): number[] {
+  const raw = shares(
+    weights,
+    ids.map((_, i) => i),
+  );
+  if (!container) {
+    return raw;
+  }
+  return withFloors(
+    raw,
+    ids.map((id) => rowFloor(id, ids.length, container)),
+  );
+}
+
 export function frames(
   columns: Columns,
   columnWeights: Weights = DEFAULT_COLUMN_WEIGHTS,
   rowWeights: readonly Weights[] = DEFAULT_ROW_WEIGHTS,
+  container?: Size,
 ): Map<WindowId, Frac> {
   const out = new Map<WindowId, Frac>();
   const live = occupied(columns);
-  const widths = shares(columnWeights, live);
+  const widths = columnShares(columns, columnWeights, live, container);
 
   let x = 0;
   live.forEach((column, n) => {
     const w = widths[n];
     const ids = columns[column];
-    const heights = shares(
-      rowWeights[column] ?? [],
-      ids.map((_, i) => i),
-    );
+    const heights = rowShares(ids, rowWeights[column] ?? [], container);
 
     let y = 0;
     ids.forEach((id, i) => {
@@ -155,27 +241,17 @@ export function seams(
 ): Seam[] {
   const out: Seam[] = [];
   const live = occupied(columns);
-  const widths = shares(columnWeights, live);
-
-  // a column is as wide as the widest floor in it, a row answers to its own window
-  const minColumn = (column: number) =>
-    floorShare(
-      Math.max(...columns[column].map((id) => minWindow(id).w)),
-      container?.w,
-      live.length,
-      MIN_COLUMN,
-    );
+  // the same shares the tiles are laid out with, so a handle sits on its own edge
+  const widths = columnShares(columns, columnWeights, live, container);
 
   let x = 0;
   live.forEach((column, n) => {
     const w = widths[n];
     const ids = columns[column];
-    const heights = shares(
-      rowWeights[column] ?? [],
-      ids.map((_, i) => i),
-    );
-    const minRow = (id: WindowId) =>
-      floorShare(minWindow(id).h, container?.h, ids.length, MIN_ROW);
+    const heights = rowShares(ids, rowWeights[column] ?? [], container);
+    const minColumn = (of: number) =>
+      columnFloor(columns, of, live.length, container);
+    const minRow = (id: WindowId) => rowFloor(id, ids.length, container);
 
     // between this column and the next one that has anything in it
     if (n < live.length - 1) {

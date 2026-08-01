@@ -76,6 +76,44 @@ describe('frames', () => {
   it('lays out a column of one as the whole height', () => {
     expect(frames(THREE).get(ESREAD)).toMatchObject({ y: 0, h: 1 });
   });
+
+  // a layout saved before a window had a floor, or a desktop that got shorter
+  it('lifts a window a stored layout squashed under its minimum', () => {
+    const container = { w: 1200, h: 900 };
+    const squashed = [
+      [0.1, 5, 3],
+      [1, 1, 1],
+      [1, 1, 1],
+    ];
+    const f = frames(TWO, DEFAULT_COLUMN_WEIGHTS, squashed, container);
+    expect(f.get('about')!.h * container.h - GRID_GAP).toBeCloseTo(MIN_ABOUT.h);
+  });
+
+  it('pays for the lift out of the windows with room to give', () => {
+    const container = { w: 1200, h: 900 };
+    const squashed = [
+      [0.1, 5, 3],
+      [1, 1, 1],
+      [1, 1, 1],
+    ];
+    const f = frames(TWO, DEFAULT_COLUMN_WEIGHTS, squashed, container);
+    const column = ['about', 'skills', 'terminal'] as const;
+    const total = column.reduce((sum, id) => sum + f.get(id)!.h, 0);
+    expect(total).toBeCloseTo(1);
+    // the two that gave keep their share of what is left, and stay above the floor
+    expect(f.get('skills')!.h).toBeGreaterThan(f.get('terminal')!.h);
+    expect(f.get('terminal')!.h * container.h - GRID_GAP).toBeGreaterThan(
+      MIN_WINDOW.h,
+    );
+  });
+
+  it('leaves a layout that already fits alone', () => {
+    const f = frames(TWO, DEFAULT_COLUMN_WEIGHTS, DEFAULT_ROW_WEIGHTS, {
+      w: 1200,
+      h: 900,
+    });
+    expect(f.get('about')!.h).toBeCloseTo(1 / 3);
+  });
 });
 
 describe('seams', () => {
