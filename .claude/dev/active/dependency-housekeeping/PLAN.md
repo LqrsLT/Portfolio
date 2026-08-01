@@ -30,15 +30,22 @@ the sort of thing that is cheap now and annoying later.
 ## What was done, 2026-08-01
 
 - **`npm audit fix` cleared all six advisories** and nothing survived. It stayed
-  inside the current majors: vite 7.3.6, rollup 4.58.1, postcss 8.5.25, so no
+  inside the current majors: vite 7.3.6, rollup 4.62.4, postcss 8.5.25, so no
   breaking bump to argue about. `package.json` is untouched, the change is entirely
-  in `package-lock.json`.
+  in `package-lock.json`. Rollup went five minors, not to the advisory's minimum
+  4.58.1, which is the largest single move in the lockfile diff.
+- **One package is new rather than bumped**: `@napi-rs/lzma-linux-x64-gnu`, which
+  rollup 4.62.4 declares as an optional dependency. It is dev only, so it never
+  reaches the browser bundle, and it is gated on linux x64, so the Pi's arm64 build
+  skips it. Called out because the supply chain rule asks about new dependencies and
+  it is the one line in the diff that is not a version bump.
 - **vcpkg is pinned** to tag `2026.07.29`, which is what an unpinned clone was
   resolving to anyway, so the pin freezes today's toolchain rather than moving it.
   The clone is shallow and single-branch now, which also makes the image build
   faster. The commit behind the tag is in a comment next to it.
-- **`update-browserslist-db` had nothing left to do**: caniuse-lite came along with
-  the audit fix, and it reported "no target browser changes".
+- **`update-browserslist-db` had nothing left to do**: caniuse-lite was already
+  current at 1.0.30001806, unchanged by the audit fix, and the tool reported "no
+  target browser changes".
 - Verified: `docker compose build website-backend` succeeds against the pinned
   toolchain, frontend `npm run build` and `npm run lint` are green, and all 332 tests
   pass on the updated dependencies.
@@ -68,7 +75,8 @@ Two things worth writing down:
   `development`, and the test stack did not move at all: vitest 4.1.10, jsdom 29.1.1,
   react-dom 18.3.1, `@testing-library/react` 16.3.2 are unchanged in the lockfile.
   What moved was the transform pipeline, vite 7.3.1 to 7.3.6, rollup 4.57.0 to
-  4.62.4, babel 7.29.0 to 7.29.7, postcss 8.5.6 to 8.5.25. That changed run timing,
+  4.62.4, babel core 7.29.0 to 7.29.7 and the parser packages to 7.29.8, postcss
+  8.5.6 to 8.5.25. That changed run timing,
   and the leak is a race between the pending timer and environment teardown, so the
   timing shift is what made it show.
 - **It is a race, so a green run proves nothing.** It does not reproduce locally,
