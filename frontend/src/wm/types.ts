@@ -34,7 +34,7 @@ export interface WmWindow {
   id: WindowId;
   title: string;
   closable: boolean;
-  // only the two windows that stand on their own can become a real browser window
+  // a window that fetches its own content can become a real browser window
   poppable: boolean;
 }
 
@@ -71,10 +71,20 @@ const FIXED: Record<string, WmWindow> = {
   map: { id: 'map', title: 'map', closable: false, poppable: true },
 };
 
-export function windowMeta(id: WindowId): WmWindow {
+// Slugs come from the database, but this one can also arrive from the url bar, so
+// the shape is checked before anything is built out of it.
+const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
+
+export function isSlug(value: string): boolean {
+  return SLUG.test(value);
+}
+
+export function windowMeta(id: WindowId): WmWindow | undefined {
   const slug = detailSlugOf(id);
   if (slug) {
-    return { id, title: slug, closable: true, poppable: false };
+    return isSlug(slug)
+      ? { id, title: slug, closable: true, poppable: true }
+      : undefined;
   }
   return FIXED[id];
 }

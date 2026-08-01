@@ -7,6 +7,7 @@ import {
   DEFAULT_ROW_WEIGHTS,
   dropAt,
   frames,
+  GRID_GAP,
   insertBefore,
   MAX_PER_COLUMN,
   reconcile,
@@ -15,7 +16,8 @@ import {
   spotOf,
   type Columns,
 } from './grid';
-import { detailId, type WindowId } from './types';
+import { MIN_ABOUT, MIN_WINDOW } from './drag';
+import { detailId, type Size, type WindowId } from './types';
 
 const ESREAD = detailId('esread');
 
@@ -29,6 +31,15 @@ const THREE: Columns = [
 
 function widthOf(columns: Columns, id: WindowId): number {
   return frames(columns).get(id)!.w;
+}
+
+function seamAt(id: string, container: Size) {
+  return seams(
+    TWO,
+    DEFAULT_COLUMN_WEIGHTS,
+    DEFAULT_ROW_WEIGHTS,
+    container,
+  ).find((s) => s.id === id)!;
 }
 
 describe('frames', () => {
@@ -65,6 +76,44 @@ describe('frames', () => {
   it('lays out a column of one as the whole height', () => {
     expect(frames(THREE).get(ESREAD)).toMatchObject({ y: 0, h: 1 });
   });
+
+  // a layout saved before a window had a floor, or a desktop that got shorter
+  it('lifts a window a stored layout squashed under its minimum', () => {
+    const container = { w: 1200, h: 900 };
+    const squashed = [
+      [0.1, 5, 3],
+      [1, 1, 1],
+      [1, 1, 1],
+    ];
+    const f = frames(TWO, DEFAULT_COLUMN_WEIGHTS, squashed, container);
+    expect(f.get('about')!.h * container.h - GRID_GAP).toBeCloseTo(MIN_ABOUT.h);
+  });
+
+  it('pays for the lift out of the windows with room to give', () => {
+    const container = { w: 1200, h: 900 };
+    const squashed = [
+      [0.1, 5, 3],
+      [1, 1, 1],
+      [1, 1, 1],
+    ];
+    const f = frames(TWO, DEFAULT_COLUMN_WEIGHTS, squashed, container);
+    const column = ['about', 'skills', 'terminal'] as const;
+    const total = column.reduce((sum, id) => sum + f.get(id)!.h, 0);
+    expect(total).toBeCloseTo(1);
+    // the two that gave keep their share of what is left, and stay above the floor
+    expect(f.get('skills')!.h).toBeGreaterThan(f.get('terminal')!.h);
+    expect(f.get('terminal')!.h * container.h - GRID_GAP).toBeGreaterThan(
+      MIN_WINDOW.h,
+    );
+  });
+
+  it('leaves a layout that already fits alone', () => {
+    const f = frames(TWO, DEFAULT_COLUMN_WEIGHTS, DEFAULT_ROW_WEIGHTS, {
+      w: 1200,
+      h: 900,
+    });
+    expect(f.get('about')!.h).toBeCloseTo(1 / 3);
+  });
 });
 
 describe('seams', () => {
@@ -87,6 +136,25 @@ describe('seams', () => {
     const row = seams(TWO).find((s) => s.id === 'row:0:0')!;
     expect(row.min).toBeGreaterThan(0);
     expect(row.max).toBeLessThan(row.at + 1 / 3);
+  });
+
+  it('holds a row open for the smallest that window may be', () => {
+    const container = { w: 1200, h: 900 };
+    const row = seamAt('row:0:0', container);
+    // about sits above this seam, and keeps its logo and greeting whole
+    expect(row.min * container.h - GRID_GAP).toBeCloseTo(MIN_ABOUT.h);
+    expect(row.max).toBeGreaterThan(row.min);
+  });
+
+  it('holds a column open for the smallest a window may be', () => {
+    const container = { w: 900, h: 800 };
+    const col = seamAt('col:0', container);
+    expect(col.min * container.w - GRID_GAP).toBeCloseTo(MIN_WINDOW.w);
+  });
+
+  it('splits evenly when the desktop cannot give everyone that much', () => {
+    const row = seamAt('row:0:0', { w: 1200, h: 300 });
+    expect(row.min).toBeCloseTo(1 / 3);
   });
 });
 

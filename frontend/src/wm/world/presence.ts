@@ -1,4 +1,4 @@
-import type { Rect } from '../types';
+import { windowMeta, type Rect, type WindowId } from '../types';
 
 export const CHANNEL_NAME = 'wm-world';
 export const HEARTBEAT_MS = 250;
@@ -10,20 +10,52 @@ export interface Peer {
   id: string;
   kind: PeerKind;
   rect: Rect;
+  // every window this peer is showing, so the others can name it, aim at it, and
+  // tell whether something is already open over there
+  held: WindowId[];
   // when this window last heard from the peer, on its own clock, so a peer with a
   // skewed clock is never pruned for it
   seen: number;
 }
 
 type PresenceMessage =
-  | { type: 'here'; id: string; kind: PeerKind; rect: Rect }
+  | {
+      type: 'here';
+      id: string;
+      kind: PeerKind;
+      rect: Rect;
+      held: WindowId[];
+    }
   | { type: 'leave'; id: string };
+
+// A peer's claim about itself, so an old or hand-made message cannot put window
+// ids nobody knows into the ui, or an unbounded list of them.
+const MAX_HELD = 8;
+
+function asHeld(value: unknown): WindowId[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value
+    .filter(
+      (id): id is WindowId =>
+        typeof id === 'string' && !!windowMeta(id as WindowId),
+    )
+    .slice(0, MAX_HELD);
+}
+
+// Everything open in another window right now, so this one can stop offering to
+// open it again.
+export function heldElsewhere(peers: Peer[]): Set<WindowId> {
+  return new Set(peers.flatMap((peer) => peer.held));
+}
 
 export interface Presence {
   readonly supported: boolean;
   peers: () => Peer[];
   subscribe: (listener: (peers: Peer[]) => void) => () => void;
   setRect: (rect: Rect) => void;
+  setHeld: (held: WindowId[]) => void;
   stop: () => void;
 }
 
@@ -31,6 +63,7 @@ export interface PresenceOptions {
   id: string;
   kind: PeerKind;
   rect: Rect;
+  held?: WindowId[];
   channelName?: string;
   now?: () => number;
 }
@@ -43,6 +76,7 @@ function unsupportedPresence(): Presence {
     peers: () => [],
     subscribe: () => () => {},
     setRect: () => {},
+    setHeld: () => {},
     stop: () => {},
   };
 }
@@ -57,6 +91,7 @@ export function createPresence(options: PresenceOptions): Presence {
   const known = new Map<string, Peer>();
   const listeners = new Set<(peers: Peer[]) => void>();
   let rect = options.rect ?? EMPTY_RECT;
+  let held = options.held ?? [];
   let stopped = false;
 
   const snapshot = () => [...known.values()];
@@ -67,7 +102,8 @@ export function createPresence(options: PresenceOptions): Presence {
     }
   };
 
-  const announce = () => channel.postMessage({ type: 'here', id, kind, rect });
+  const announce = () =>
+    channel.postMessage({ type: 'here', id, kind, rect, held });
 
   const prune = () => {
     const cutoff = now() - HEARTBEAT_MS * MISSED_BEATS;
@@ -99,6 +135,7 @@ export function createPresence(options: PresenceOptions): Presence {
       id: message.id,
       kind: message.kind,
       rect: message.rect,
+      held: asHeld(message.held),
       seen: now(),
     });
     // a window that just joined has not heard of us yet
@@ -140,6 +177,12 @@ export function createPresence(options: PresenceOptions): Presence {
     },
     setRect: (next) => {
       rect = next;
+      if (!stopped) {
+        announce();
+      }
+    },
+    setHeld: (next) => {
+      held = next;
       if (!stopped) {
         announce();
       }

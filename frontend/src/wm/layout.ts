@@ -1,12 +1,11 @@
 import {
   frames,
+  GRID_GAP,
   type Columns,
   type Frac,
   type Weights,
 } from './grid';
 import type { Rect, Size, WindowId } from './types';
-
-export const GRID_GAP = 16;
 
 function toRect(frac: Frac, container: Size): Rect {
   const half = GRID_GAP / 2;
@@ -25,7 +24,12 @@ export function tileLayout(
   rowWeights?: readonly Weights[],
 ): Map<WindowId, Rect> {
   const rects = new Map<WindowId, Rect>();
-  for (const [id, frac] of frames(columns, columnWeights, rowWeights)) {
+  for (const [id, frac] of frames(
+    columns,
+    columnWeights,
+    rowWeights,
+    container,
+  )) {
     rects.set(id, toRect(frac, container));
   }
   return rects;

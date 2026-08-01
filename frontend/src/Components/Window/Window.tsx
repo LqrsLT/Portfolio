@@ -125,11 +125,13 @@ const Window = forwardRef<HTMLElement, WindowProps>(function Window(
         </span>
       </header>
       <div className="min-h-0 flex-1 overflow-auto p-4">{children}</div>
+      {/* two nested corner brackets, which reads as a grip from across the page */}
       {resizeGrip && (
         <div
           {...resizeGrip}
           aria-hidden="true"
-          className="absolute bottom-0 right-0 h-4 w-4 cursor-nwse-resize touch-none border-b-2 border-r-2 border-stroke/40 hover:border-accent"
+          title="drag to resize"
+          className="absolute bottom-0 right-0 h-5 w-5 cursor-nwse-resize touch-none border-b-2 border-r-2 border-current text-stroke/60 transition-colors after:absolute after:bottom-1 after:right-1 after:h-2 after:w-2 after:border-b-2 after:border-r-2 after:border-current after:content-[''] hover:text-accent motion-reduce:transition-none"
         />
       )}
     </section>

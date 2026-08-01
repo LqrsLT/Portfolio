@@ -134,3 +134,86 @@ describe('createPresence', () => {
     a.stop();
   });
 });
+
+describe('what a window holds', () => {
+  const heldBy = (presence: ReturnType<typeof open>, id: string) =>
+    presence.peers().find((p) => p.id === id)?.held;
+
+  it('tells the others which projects it is showing', () => {
+    const main = open('a');
+    open('b', 'pop').setHeld(['detail:esread', 'detail:escam']);
+
+    expect(heldBy(main, 'b')).toEqual(['detail:esread', 'detail:escam']);
+  });
+
+  it('holds nothing until it says otherwise', () => {
+    const main = open('a');
+    open('b', 'pop');
+
+    expect(heldBy(main, 'b')).toEqual([]);
+  });
+
+  it('announces what it holds as soon as it joins', () => {
+    const main = createPresence({
+      id: 'a',
+      kind: 'main',
+      rect: RECT,
+      channelName: 'test',
+    });
+    createPresence({
+      id: 'b',
+      kind: 'pop',
+      rect: RECT,
+      held: ['detail:flux'],
+      channelName: 'test',
+    });
+
+    expect(main.peers().find((p) => p.id === 'b')?.held).toEqual([
+      'detail:flux',
+    ]);
+  });
+
+  it('follows a window as its shelf changes', () => {
+    const main = open('a');
+    const pop = open('b', 'pop');
+
+    pop.setHeld(['detail:esread']);
+    pop.setHeld(['detail:esread', 'detail:escam']);
+
+    expect(heldBy(main, 'b')).toEqual(['detail:esread', 'detail:escam']);
+  });
+
+  it('ignores window ids that mean nothing here', () => {
+    const main = open('a');
+    open('b', 'pop').setHeld([
+      'detail:../etc/passwd',
+      'detail:escam',
+    ] as never);
+
+    expect(heldBy(main, 'b')).toEqual(['detail:escam']);
+  });
+
+  it('refuses a list that is not a list, or is absurdly long', () => {
+    const main = open('a');
+    const noise = new FakeChannel('test');
+    noise.postMessage({
+      type: 'here',
+      id: 'c',
+      kind: 'pop',
+      rect: RECT,
+      held: 'detail:escam',
+    });
+    expect(main.peers().find((p) => p.id === 'c')?.held).toEqual([]);
+
+    noise.postMessage({
+      type: 'here',
+      id: 'd',
+      kind: 'pop',
+      rect: RECT,
+      held: Array(50).fill('detail:escam'),
+    });
+    expect(
+      main.peers().find((p) => p.id === 'd')?.held.length,
+    ).toBeLessThanOrEqual(8);
+  });
+});

@@ -12,7 +12,7 @@ export function popUrl(
   id: WindowId,
   location: Location = window.location,
 ): string {
-  return `${location.pathname}?${POP_PARAM}=${id}`;
+  return `${location.pathname}?${POP_PARAM}=${encodeURIComponent(id)}`;
 }
 
 // window.open returns null when the popup blocker eats it, which the ui says out

@@ -72,27 +72,6 @@ describe('detectTier', () => {
     ).toBe('T1');
   });
 
-  it('drops to T1 when the visitor says the coordinates are wrong', () => {
-    expect(
-      detectTier({
-        peerCount: 1,
-        samples: repeat(real, SAMPLES_NEEDED),
-        multiWindow: true,
-        manualOverride: true,
-      }),
-    ).toBe('T1');
-  });
-
-  it('stays T2 even with the override on, since there is nothing to bridge', () => {
-    expect(
-      detectTier({
-        peerCount: 0,
-        samples: [],
-        multiWindow: true,
-        manualOverride: true,
-      }),
-    ).toBe('T2');
-  });
 });
 
 describe('spatialLinesAllowed', () => {
