@@ -1,7 +1,7 @@
 # Product — what this site is
 
 Lars's personal portfolio website. It exists to show who Lars is and what he has
-built: projects (ESRead, ESCam, Buddy, trading experiments, ...), skills, a CV,
+built: projects (ESRead, ESCam, the Terberg double stack detection, ...), skills, a CV,
 and a way to get in contact. Audience: recruiters, collaborators, curious people
 who got the link.
 
