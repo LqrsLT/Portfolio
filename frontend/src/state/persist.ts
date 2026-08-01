@@ -15,11 +15,16 @@ import { initialWmState, type Floating, type WmState } from './wmReducer';
 
 // Bumped when the shape below changes, so an old layout is dropped rather than
 // half understood.
-const KEY = 'wm.layout.v1';
+const KEY = 'wm.layout.v2';
 
 export type StoredLayout = Pick<
   WmState,
-  'columns' | 'columnWeights' | 'rowWeights' | 'floating' | 'details'
+  | 'columns'
+  | 'columnWeights'
+  | 'rowWeights'
+  | 'floating'
+  | 'details'
+  | 'terminalOpen'
 >;
 
 // Storage is not code we wrote: it survives deploys, and a person can edit it. Every
@@ -31,6 +36,7 @@ function isFinitePositive(value: unknown): value is number {
 function asWindowId(
   value: unknown,
   details: readonly string[],
+  terminalOpen: boolean,
 ): WindowId | null {
   if (typeof value !== 'string') {
     return null;
@@ -38,6 +44,10 @@ function asWindowId(
   const slug = detailSlugOf(value as WindowId);
   if (slug) {
     return details.includes(slug) ? (value as WindowId) : null;
+  }
+  // the terminal is only somewhere if it was left open
+  if (value === 'terminal') {
+    return terminalOpen ? 'terminal' : null;
   }
   return initialWmState.columns.flat().includes(value as WindowId)
     ? (value as WindowId)
@@ -53,7 +63,11 @@ function asDetails(value: unknown): string[] {
   );
 }
 
-function asColumns(value: unknown, details: readonly string[]): Columns | null {
+function asColumns(
+  value: unknown,
+  details: readonly string[],
+  terminalOpen: boolean,
+): Columns | null {
   if (!Array.isArray(value) || value.length !== COLUMN_COUNT) {
     return null;
   }
@@ -64,7 +78,7 @@ function asColumns(value: unknown, details: readonly string[]): Columns | null {
       return [];
     }
     return column
-      .map((id) => asWindowId(id, details))
+      .map((id) => asWindowId(id, details, terminalOpen))
       .filter((id): id is WindowId => {
         if (!id || seen.has(id)) {
           return false;
@@ -122,6 +136,7 @@ function asSize(value: unknown): Size | null {
 function asFloating(
   value: unknown,
   details: readonly string[],
+  terminalOpen: boolean,
 ): Partial<Record<WindowId, Floating>> {
   if (!value || typeof value !== 'object') {
     return {};
@@ -129,7 +144,7 @@ function asFloating(
 
   const out: Partial<Record<WindowId, Floating>> = {};
   for (const [key, held] of Object.entries(value)) {
-    const id = asWindowId(key, details);
+    const id = asWindowId(key, details, terminalOpen);
     const pos = asPoint((held as Floating | undefined)?.pos);
     const size = asSize((held as Floating | undefined)?.size);
     if (id && pos && size) {
@@ -153,7 +168,8 @@ export function parseLayout(raw: string): StoredLayout | null {
 
   const stored = value as Record<string, unknown>;
   const details = asDetails(stored.details);
-  const columns = asColumns(stored.columns, details);
+  const terminalOpen = stored.terminalOpen === true;
+  const columns = asColumns(stored.columns, details, terminalOpen);
   if (!columns) {
     return null;
   }
@@ -169,12 +185,13 @@ export function parseLayout(raw: string): StoredLayout | null {
 
   return {
     details,
+    terminalOpen,
     columns: cleaned,
     columnWeights:
       asWeights(stored.columnWeights, COLUMN_COUNT) ??
       initialWmState.columnWeights,
     rowWeights: asRowWeights(stored.rowWeights) ?? initialWmState.rowWeights,
-    floating: asFloating(stored.floating, details),
+    floating: asFloating(stored.floating, details, terminalOpen),
   };
 }
 
@@ -191,6 +208,7 @@ export function saveLayout(
 ): void {
   const layout: StoredLayout = {
     details: state.details,
+    terminalOpen: state.terminalOpen,
     columns: state.columns,
     columnWeights: state.columnWeights,
     rowWeights: state.rowWeights,

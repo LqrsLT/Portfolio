@@ -31,6 +31,7 @@ export interface Floating {
 export interface WmState {
   // open project slugs, in the order they were opened
   details: readonly string[];
+  terminalOpen: boolean;
   focused: WindowId;
   workspace: WorkspaceId;
   columns: Columns;
@@ -42,6 +43,8 @@ export interface WmState {
 export type WmAction =
   | { type: 'OPEN_DETAIL'; slug: string }
   | { type: 'CLOSE_DETAIL'; slug?: string }
+  | { type: 'OPEN_TERMINAL' }
+  | { type: 'CLOSE_TERMINAL' }
   | { type: 'FOCUS'; id: WindowId }
   | { type: 'SET_WORKSPACE'; ws: WorkspaceId }
   | { type: 'RESIZE_SEAM'; id: string; at: number }
@@ -57,6 +60,7 @@ export type WmAction =
 
 export const initialWmState: WmState = {
   details: [],
+  terminalOpen: false,
   focused: 'about',
   workspace: 1,
   columns: DEFAULT_COLUMNS,
@@ -76,7 +80,8 @@ const ORDER: readonly WindowId[] = [
 ];
 
 export function visibleWindows(state: WmState): readonly WindowId[] {
-  return [...ORDER, ...state.details.map(detailId)];
+  const fixed = ORDER.filter((id) => id !== 'terminal' || state.terminalOpen);
+  return [...fixed, ...state.details.map(detailId)];
 }
 
 export function tiledWindows(state: WmState): readonly WindowId[] {
@@ -143,6 +148,30 @@ export function wmReducer(state: WmState, action: WmAction): WmState {
       const slug = action.slug ?? currentDetail(state);
       return slug ? closeDetail(state, slug) : state;
     }
+    case 'OPEN_TERMINAL': {
+      if (state.terminalOpen) {
+        return { ...state, focused: 'terminal' };
+      }
+      // the first column with a free seat, the next one when that is full
+      const column = seatIn(state.columns, 'terminal', 0);
+      return {
+        ...state,
+        terminalOpen: true,
+        columns:
+          column === -1
+            ? state.columns
+            : insertBefore(state.columns, 'terminal', column, null),
+        focused: 'terminal',
+      };
+    }
+    case 'CLOSE_TERMINAL':
+      return {
+        ...state,
+        terminalOpen: false,
+        focused: state.focused === 'terminal' ? 'about' : state.focused,
+        columns: removeWindow(state.columns, 'terminal'),
+        floating: withoutWindow(state.floating, 'terminal'),
+      };
     case 'FOCUS':
       if (!visibleWindows(state).includes(action.id)) {
         return state;

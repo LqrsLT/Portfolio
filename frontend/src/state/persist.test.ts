@@ -39,12 +39,15 @@ function stored(over: Partial<StoredLayout> = {}): string {
 describe('saveLayout and loadLayout', () => {
   it('brings a rearranged desktop back', () => {
     const moved: WmState = wmReducer(
-      wmReducer(initialWmState, {
-        type: 'FLOAT_WINDOW',
-        id: 'terminal',
-        pos: { x: 40, y: 60 },
-        size: { w: 320, h: 240 },
-      }),
+      wmReducer(
+        wmReducer(initialWmState, { type: 'OPEN_TERMINAL' }),
+        {
+          type: 'FLOAT_WINDOW',
+          id: 'terminal',
+          pos: { x: 40, y: 60 },
+          size: { w: 320, h: 240 },
+        },
+      ),
       { type: 'RESIZE_SEAM', id: 'col:0', at: 0.7 },
     );
 
@@ -80,6 +83,15 @@ describe('saveLayout and loadLayout', () => {
   it('does not throw when there is no storage to use', () => {
     expect(loadLayout(null)).toBeNull();
     expect(() => saveLayout(initialWmState, null)).not.toThrow();
+  });
+  it('remembers whether the terminal was left open', () => {
+    const opened = wmReducer(initialWmState, { type: 'OPEN_TERMINAL' });
+    const storage = fakeStorage();
+    saveLayout(opened, storage);
+    const back = loadLayout(storage)!;
+
+    expect(back.terminalOpen).toBe(true);
+    expect(back.columns.flat()).toContain('terminal');
   });
 });
 
@@ -120,6 +132,14 @@ describe('parseLayout', () => {
     );
   });
 
+  it('forgets a terminal that was left closed', () => {
+    const layout = parseLayout(
+      stored({ columns: [['about', 'skills', 'terminal'], [], []] as never }),
+    )!;
+    expect(layout.terminalOpen).toBe(false);
+    expect(layout.columns.flat()).not.toContain('terminal');
+  });
+
   it('never lets a column hold more than it should', () => {
     const layout = parseLayout(
       stored({
@@ -153,6 +173,7 @@ describe('parseLayout', () => {
   it('drops a floating window with a position it cannot use', () => {
     const layout = parseLayout(
       stored({
+        terminalOpen: true as never,
         floating: {
           terminal: { pos: { x: 1, y: 2 }, size: { w: 300, h: 200 } },
           cv: { pos: { x: NaN, y: 2 }, size: { w: 300, h: 200 } },

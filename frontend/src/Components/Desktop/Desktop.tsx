@@ -387,7 +387,12 @@ function Workspace1({ world }: { world: World }) {
       focused: state.focused === id,
       onFocus,
       onClose: meta?.closable
-        ? () => dispatch({ type: 'CLOSE_DETAIL', slug: slug ?? undefined })
+        ? () =>
+            dispatch(
+              id === 'terminal'
+                ? { type: 'CLOSE_TERMINAL' }
+                : { type: 'CLOSE_DETAIL', slug: slug ?? undefined },
+            )
         : undefined,
       onPopOut:
         meta?.poppable && isDesktop && !alreadyOpen.has(id)
@@ -643,8 +648,10 @@ function DesktopInner() {
       <Bar
         workspace={state.workspace}
         onWorkspace={(ws) => dispatch({ type: 'SET_WORKSPACE', ws })}
-        terminalFocused={state.focused === 'terminal'}
-        onTerminal={() => dispatch({ type: 'FOCUS', id: 'terminal' })}
+        terminalOpen={state.terminalOpen}
+        onTerminal={() =>
+          dispatch({ type: state.terminalOpen ? 'CLOSE_TERMINAL' : 'OPEN_TERMINAL' })
+        }
       />
       {state.workspace === 1 ? (
         <Workspace1 world={world} />
