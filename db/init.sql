@@ -167,9 +167,9 @@ INSERT INTO projects (id, slug, start_year, end_year, title, short_description, 
  'A mirror that shows the day ahead before I have had coffee.',
  'A smart mirror served by a small Rust binary. It authenticates against Google over OAuth to pull my calendar and mail, fetches the forecast, and renders the clock and the day ahead on the display behind the glass. Runs in a container.',
  '', '', 11),
-(12, 'buddy', 2025, 2025, 'Buddy',
- 'A desk companion that knows which language I am writing.',
- 'A VS Code extension notices which file I switch to, posts the language to a small Rust service running on my machine, and an ESP32 desk companion asks that service what I am working on. The extension and the server do their jobs; the firmware on the device is still the unfinished half.',
+(12, 'buddy', 2025, 2026, 'Buddy',
+ 'A desk companion with eyes, watching my music, my mail and the air.',
+ 'An ESP32-S3 that sits under the monitor and shows the things I would otherwise switch windows for: the track playing, unread mail, the next thing in the calendar, open tasks, the forecast, the room CO2, and which file I have open in the editor. Every source is its own ESP-IDF component behind a shared OAuth and HTTPS layer, with refresh tokens kept on the SD card, and a producer that publishes onto an event bus. A director turns conditions into expressions, so the animated eyes on the AMOLED react when the air goes stale.',
  '', '', 12),
 (13, 'logo', 2026, 2026, 'Logo',
  'Draws my logo as one continuous line that never doubles back.',
@@ -192,7 +192,7 @@ INSERT INTO project_languages (project_id, name) VALUES
 (9, 'C++'), (9, 'gRPC'), (9, 'Protobuf'),
 (10, 'C#'), (10, 'Unity'), (10, 'AR Foundation'),
 (11, 'Rust'), (11, 'OAuth'), (11, 'Docker'),
-(12, 'TypeScript'), (12, 'Rust'), (12, 'C++'),
+(12, 'C++'), (12, 'ESP-IDF'), (12, 'OAuth'), (12, 'Rust'), (12, 'TypeScript'),
 (13, 'Python'), (13, 'SVG');
 
 -- Project links
