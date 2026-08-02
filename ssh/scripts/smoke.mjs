@@ -122,9 +122,8 @@ for (const [command, expected] of STEPS) {
   }
 }
 
-// Line editing. Each step types keys, checks what the redrawn line says, then
-// runs it. Seed the history with real commands first: the steps above end on
-// deliberately unknown ones, so recalling those would prove nothing.
+// Line editing: type keys, check the redrawn line, run it. History is seeded with
+// real commands first, because the steps above end on deliberately unknown ones.
 const UP = '\x1b[A';
 const LEFT = '\x1b[D';
 const CTRL_U = '\x15';
@@ -139,7 +138,11 @@ const EDITS = [
   { keys: [UP, UP], expect: 'help', label: 'history walks back' },
   // 'hep', left once, then 'l' lands between p and its left neighbour
   { keys: ['hep', LEFT, 'l'], expect: 'help', label: 'insert at cursor' },
-  { keys: ['garbage', CTRL_U, 'about'], expect: 'about', label: 'ctrl-u clears' },
+  {
+    keys: ['garbage', CTRL_U, 'about'],
+    expect: 'about',
+    label: 'ctrl-u clears',
+  },
 ];
 
 // The editor redraws with a carriage return, so the live line is whatever came
@@ -166,6 +169,61 @@ for (const { keys, expect, label } of EDITS) {
   }
 }
 
+// Two sessions in one room. This is the only check that proves the feature, the
+// rest of the file only ever talks to itself.
+const otherClient = await connect();
+const otherStream = await openShell(otherClient);
+const otherOut = [];
+otherStream.on('data', (chunk) => otherOut.push(chunk.toString('utf8')));
+
+async function waitFor(condition, label) {
+  const deadline = Date.now() + STEP_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    if (condition()) {
+      return true;
+    }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  failures.push(`chat: ${label}`);
+  return false;
+}
+
+// both sockets need a moment to reach the room before anyone speaks
+await new Promise((r) => setTimeout(r, 1000));
+
+const MESSAGE = `smoke ${Date.now()}`;
+otherStream.write(`send ${MESSAGE}\r`);
+
+await waitFor(
+  () => transcript.join('').includes(MESSAGE),
+  'the first session never heard what the second one said',
+);
+await waitFor(
+  () => otherOut.join('').includes(MESSAGE),
+  'the sender never saw its own message come back',
+);
+
+// The room counts both of them, and an ssh session is counted like any browser.
+take();
+stream.write('who\r');
+const roster = (await waitForPrompt()).replace(/\r/g, '');
+if (!/\d+ connected/.test(roster)) {
+  failures.push(
+    `chat: who did not report a count, got ${JSON.stringify(roster.slice(-80))}`,
+  );
+}
+
+// The same message twice in a row is refused, so a flood cannot echo forever.
+take();
+otherStream.write(`send ${MESSAGE}\r`);
+await new Promise((r) => setTimeout(r, 500));
+if (!otherOut.join('').includes('you just said that')) {
+  failures.push('chat: a repeated message was not refused');
+}
+
+otherStream.write('\x04');
+otherClient.end();
+
 stream.write('\x04');
 client.end();
 
@@ -186,4 +244,6 @@ if (failures.length > 0) {
   console.error(`FAIL\n  ${failures.join('\n  ')}`);
   process.exit(1);
 }
-console.log(`OK, ${STEPS.length} commands and ${EDITS.length} edits`);
+console.log(
+  `OK, ${STEPS.length} commands, ${EDITS.length} edits, and two sessions in one room`,
+);

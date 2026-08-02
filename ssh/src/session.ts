@@ -1,11 +1,14 @@
 import type { Session } from 'ssh2';
+import { connectChat, type ChatClient } from '../../frontend/src/chat/client';
 import { isAbort } from '../../frontend/src/terminal/abort';
 import { runInput } from '../../frontend/src/terminal/run';
-import { actions } from './actions';
+import { line, text } from '../../frontend/src/terminal/types';
+import { makeActions } from './actions';
 import { renderLines } from './ansi';
 import { api } from './api';
 import { banner } from './banner';
 import {
+  CHAT_URL,
   DEFAULT_WIDTH,
   IDLE_TIMEOUT_MS,
   MAX_HISTORY,
@@ -17,6 +20,9 @@ import { SSH_COMMANDS } from './registry';
 import { detectDepth, makeTheme, type Theme } from './theme';
 
 const PROMPT = '> ';
+
+// the longest colour and animal pair, so messages line up in a column
+const HANDLE_WIDTH = 12;
 
 // Handled by the session rather than the registry, because a command cannot hang
 // up on its own caller.
@@ -99,6 +105,7 @@ function runShell(term: Terminal, channel: NodeJS.ReadWriteStream): void {
   let buffer = '';
   let closed = false;
   let running: AbortController | null = null;
+  let chat: ChatClient | null = null;
 
   const writePrompt = (): void => term.write(term.theme.accent(PROMPT));
 
@@ -115,6 +122,7 @@ function runShell(term: Terminal, channel: NodeJS.ReadWriteStream): void {
     clearTimeout(hardStop);
     clearTimeout(idle);
     running?.abort();
+    chat?.close();
     term.end();
   };
 
@@ -136,7 +144,7 @@ function runShell(term: Terminal, channel: NodeJS.ReadWriteStream): void {
     try {
       const result = await runInput(input, {
         api,
-        actions,
+        actions: sessionActions,
         signal: controller.signal,
         registry: SSH_COMMANDS,
       });
@@ -161,6 +169,7 @@ function runShell(term: Terminal, channel: NodeJS.ReadWriteStream): void {
       running = null;
       if (!closed) {
         writePrompt();
+        flushIncoming();
       }
     }
   }
@@ -214,6 +223,54 @@ function runShell(term: Terminal, channel: NodeJS.ReadWriteStream): void {
     historyAt = history.length;
     draft = '';
   };
+
+  const pendingIncoming: string[] = [];
+
+  // A message landing while someone is mid-word would smear their input, so the
+  // line is erased, the message printed, and the prompt and buffer put back.
+  function printIncoming(rendered: string): void {
+    term.write('\r\x1b[K');
+    term.write(rendered);
+    redraw();
+  }
+
+  function showIncoming(rendered: string): void {
+    if (closed) {
+      return;
+    }
+    // output from a command in flight would interleave, so it waits for the prompt
+    if (running) {
+      pendingIncoming.push(rendered);
+      return;
+    }
+    printIncoming(rendered);
+  }
+
+  function flushIncoming(): void {
+    if (closed || pendingIncoming.length === 0) {
+      return;
+    }
+    const held = pendingIncoming.join('');
+    pendingIncoming.length = 0;
+    printIncoming(held);
+  }
+
+  function said(handle: string, message: string, mine: boolean): string {
+    const label = (mine ? 'you' : handle).padEnd(HANDLE_WIDTH);
+    const coloured = mine ? term.theme.accent(label) : term.theme.muted(label);
+    return renderLines([line(text(`${coloured}  ${message}`))], {
+      theme: term.theme,
+      width: term.width,
+    });
+  }
+
+  chat = connectChat(CHAT_URL, {
+    onSaid: (handle, message, mine) =>
+      showIncoming(said(handle, message, mine)),
+    onNotice: (message) => showIncoming(said('room', message, false)),
+    onPresence: () => {},
+  });
+  const sessionActions = makeActions(chat);
 
   term.write(banner(term.width, term.theme));
   writePrompt();

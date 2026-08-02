@@ -19,6 +19,13 @@ export const SSH_HOST = str('SSH_HOST', '0.0.0.0');
 // In compose this is the backend service. Locally it is the published port.
 export const API_BASE = str('API_BASE', 'http://localhost:5000');
 
+// Same backend, websocket scheme. Every ssh session opens its own, so the room
+// counts and rate limits an ssh visitor exactly like a browser one.
+export const CHAT_URL = str(
+  'CHAT_URL',
+  `${API_BASE.replace(/^http/, 'ws')}/api/chat`,
+);
+
 export const HOST_KEY_PATH = str('HOST_KEY_PATH', '.keys/host_ed25519');
 
 // A visitor reading every command still fits in ten minutes.

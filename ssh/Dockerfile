@@ -8,6 +8,9 @@ RUN npm ci --omit=optional
 COPY ssh/tsconfig.json ./
 COPY ssh/src ./src
 COPY frontend/src/terminal /build/frontend/src/terminal
+# only the two chat files with no react in them, the provider stays in the browser
+COPY frontend/src/chat/client.ts /build/frontend/src/chat/client.ts
+COPY frontend/src/chat/protocol.ts /build/frontend/src/chat/protocol.ts
 COPY frontend/src/api/types.ts /build/frontend/src/api/types.ts
 COPY frontend/src/windows/years.ts /build/frontend/src/windows/years.ts
 COPY frontend/src/wm/types.ts /build/frontend/src/wm/types.ts
