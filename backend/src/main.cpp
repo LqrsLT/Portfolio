@@ -1,13 +1,20 @@
+#include "chat/room.hpp"
 #include "crow.h"
 #include "database/queries.hpp"
 #include "host/host.hpp"
 
 namespace
 {
-    constexpr int PORT              = 5000;
-    constexpr int HTTP_OK           = 200;
-    constexpr int HTTP_NOT_FOUND    = 404;
-    constexpr int HTTP_SERVER_ERROR = 500;
+    constexpr int PORT = 5000;
+
+    // A message caps at 200 characters, so this only has to hold that plus the
+    // json around it. Anything larger is not a message from our own clients.
+    constexpr std::uint64_t MAX_CHAT_FRAME = 1024;
+
+    constexpr const char* CLOSED_BODY = R"({"type":"notice","text":"the room is closed."})";
+    constexpr int HTTP_OK             = 200;
+    constexpr int HTTP_NOT_FOUND      = 404;
+    constexpr int HTTP_SERVER_ERROR   = 500;
 
     constexpr const char* ERROR_BODY = R"({"error":"request failed"})";
 
@@ -75,6 +82,32 @@ int main()
     CROW_ROUTE(app, "/api/cv")([]() { return to_response(QUERIES::cv()); });
 
     CROW_ROUTE(app, "/api/host")([]() { return to_response(HOST::stats()); });
+
+    // One room, shared by the browser terminal and every ssh session. Each of
+    // them is just another socket here.
+    CROW_WEBSOCKET_ROUTE(app, "/api/chat")
+        .max_payload(MAX_CHAT_FRAME)
+        .onopen(
+            [](crow::websocket::connection& conn)
+            {
+                if (!CHAT::enabled())
+                {
+                    conn.send_text(CLOSED_BODY);
+                    conn.close("chat disabled");
+                    return;
+                }
+                CHAT::Room::instance().join(conn);
+            })
+        .onmessage(
+            [](crow::websocket::connection& conn, const std::string& data, bool is_binary)
+            {
+                if (!is_binary)
+                {
+                    CHAT::Room::instance().say(conn, data);
+                }
+            })
+        .onclose([](crow::websocket::connection& conn, const std::string&, uint16_t)
+                 { CHAT::Room::instance().leave(conn); });
 
     app.port(PORT).multithreaded().run();
 }

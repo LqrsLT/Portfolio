@@ -30,15 +30,17 @@ RUN git clone https://github.com/microsoft/vcpkg.git && cd vcpkg && ./bootstrap-
 
 COPY vcpkg.json CMakeLists.txt CMakePresets.json ./
 
-# Copy source code
+# Copy source code. The tests are copied because cmake needs their sources to
+# exist to configure, but the image only ever builds the server.
 COPY src/ src/
+COPY tests/ tests/
 
 # Build the project
 RUN cmake -B build \
     -DCMAKE_TOOLCHAIN_FILE=/app/vcpkg/scripts/buildsystems/vcpkg.cmake \
     -DCMAKE_BUILD_TYPE=Release \
     -G "Unix Makefiles" \
-    && cmake --build build --config Release
+    && cmake --build build --config Release --target main
 
 # Runtime stage
 FROM ubuntu:24.04

@@ -4,6 +4,7 @@
   "dependencies": [
     "crow",
     "nlohmann-json",
-    "libpqxx"
+    "libpqxx",
+    "catch2"
   ]
 }
