@@ -73,10 +73,12 @@ reviewing closely.
 `send` and `who` go in `frontend/src/terminal/registry.ts`, so both clients inherit
 them like every other command. Two changes to shared code:
 
-- **`CommandContext` gains `raw: string`.** `run.ts` lowercases input before splitting,
-  so `send Hi There` currently arrives as `['hi','there']`. Commands carrying prose need
-  the untouched string. Additive, nothing existing changes.
-- **`CommandActions` gains `send_message` and `presence`.** The browser wires them to the
+- **`CommandContext` gains `rest: string`.** `run.ts` lowercases input before splitting,
+  so `send Hi There` would arrive as `['hi','there']`. Commands carrying prose need the
+  untouched string. Named `rest`, not `raw` as first written here: what a command wants
+  is the input after the command word, and deriving that from the full line at every
+  call site is worse than parsing it once.
+- **`CommandActions` gains `sendMessage` and `presence`.** The browser wires them to the
   app-level socket, ssh to its per-session socket. Same seam site-over-ssh already used.
 
 ## Steps
@@ -125,6 +127,30 @@ All settled with Lars on 2026-08-02.
 
 `feat/site-over-ssh`. The `ssh/` directory does not exist on `development` yet, so this
 branches off site-over-ssh rather than development and has to merge after it.
+
+## What the build taught us that the plan did not predict
+
+- **A room cap was missing.** `Guard` limits one connection and the breaker limits the
+  whole room, but nothing bounded how many sockets the room would hold. `MAX_MEMBERS`
+  is 200. A per-IP cap would be the better tool and is not usable here: behind nginx,
+  Crow's `get_remote_ip()` returns nginx's address, so every browser looks like one host.
+  The breaker remains the real answer to a flood.
+- **Turning a connection away has to happen outside the lock.** Crow's `close()` uses
+  `asio::dispatch`, which runs inline when called from the io thread, and the close
+  handler wants the same mutex `join()` holds. It does not deadlock today only because
+  that path needs `has_recv_close_`. Too sharp to rely on, so the refusal is sent after
+  the lock is released.
+- **The ssh image needed two more files.** `tsconfig.json` and the Dockerfile list the
+  shared sources one by one, so `chat/client.ts` and `chat/protocol.ts` had to be added
+  to both. Only those two: `context.ts` and `ChatProvider.tsx` import React and must not
+  reach the ssh build.
+- **The backend image built the new test target and failed**, because the Dockerfile
+  copies `src/` and not `tests/`, and cmake needs the sources present to configure. It
+  now copies `tests/` and builds `--target main`, so the image still ships only a server.
+- **The frontend lint caught the context file exporting a component and a hook**, which
+  breaks fast refresh. Split into `chat/context.ts` and `chat/ChatProvider.tsx`.
+- **The local cmake build tree was stale from the rename.** `backend/builds/` still
+  pointed at `~/Projects/Zelf/website`, so every configure failed until `--fresh`.
 
 ## Open questions
 
