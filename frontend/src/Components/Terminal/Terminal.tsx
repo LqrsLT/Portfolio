@@ -6,11 +6,25 @@ import {
   fetchProjects,
   fetchSkills,
 } from '../../api/client';
+import { useChat, type ChatLine } from '../../chat/context';
 import { WELCOME } from '../../terminal/registry';
 import { runInput } from '../../terminal/run';
-import type { CommandActions, Line, Segment } from '../../terminal/types';
+import {
+  line,
+  text,
+  type CommandActions,
+  type Line,
+  type Segment,
+} from '../../terminal/types';
 
 const API = { fetchAbout, fetchSkills, fetchProjects, fetchCv, fetchHost };
+
+// the longest colour and animal pair, so the messages line up in a column
+const HANDLE_WIDTH = 12;
+
+function chatLine(entry: ChatLine): Line {
+  return line(text(`${entry.handle.padEnd(HANDLE_WIDTH)}  ${entry.text}`));
+}
 
 interface Block {
   // the command the visitor ran, echoed above its output
@@ -77,6 +91,24 @@ export default function Terminal({ actions, focusInput }: TerminalProps) {
 
   // a command that runs while the terminal is going away must not land anywhere
   useEffect(() => () => controllerRef.current?.abort(), []);
+
+  // Anything said while this terminal was closed is still unread, so the first
+  // render after opening catches up before live messages start arriving.
+  const chat = useChat();
+  const seenRef = useRef<number | null>(null);
+  if (seenRef.current === null) {
+    seenRef.current = chat.readThrough;
+  }
+
+  useEffect(() => {
+    const fresh = chat.log.filter((entry) => entry.seq > (seenRef.current ?? 0));
+    if (fresh.length === 0) {
+      return;
+    }
+    seenRef.current = fresh[fresh.length - 1].seq;
+    setBlocks((b) => [...b, { lines: fresh.map(chatLine) }]);
+    chat.markRead();
+  }, [chat]);
 
   useEffect(() => {
     const box = scrollRef.current;

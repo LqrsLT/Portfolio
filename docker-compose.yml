@@ -28,6 +28,8 @@ services:
       DB_NAME: portfolio
       DB_USER: portfolio
       DB_PASS: portfolio
+      # set to "false" to close the chat room without touching anything else
+      CHAT_ENABLED: "true"
     depends_on:
       website-db:
         condition: service_healthy

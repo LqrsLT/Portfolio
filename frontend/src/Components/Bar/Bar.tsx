@@ -11,6 +11,8 @@ interface BarProps {
   onWorkspace: (ws: WorkspaceId) => void;
   terminalFocused: boolean;
   onTerminal: () => void;
+  // something arrived in the room while the terminal was not being looked at
+  unread?: boolean;
 }
 
 const WORKSPACES: readonly WorkspaceId[] = [1, 2];
@@ -21,6 +23,7 @@ export default function Bar({
   onWorkspace,
   terminalFocused,
   onTerminal,
+  unread = false,
 }: BarProps) {
   const [now, setNow] = useState(() => new Date());
   // the address lives in the database, the bar just shows what is there
@@ -60,13 +63,23 @@ export default function Bar({
         {/* the terminal is always there, so this puts the caret in it */}
         <button
           type="button"
-          aria-label="focus the terminal"
+          aria-label={
+            unread
+              ? 'focus the terminal, unread messages'
+              : 'focus the terminal'
+          }
           onClick={onTerminal}
-          className={`transition-colors hover:text-accent focus-visible:text-accent motion-reduce:transition-none ${
+          className={`relative transition-colors hover:text-accent focus-visible:text-accent motion-reduce:transition-none ${
             terminalFocused ? 'text-accent' : ''
           }`}
         >
           <SquareTerminal size={16} strokeWidth={1.5} aria-hidden="true" />
+          {unread && (
+            <span
+              aria-hidden="true"
+              className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-accent"
+            />
+          )}
         </button>
         {data && (
           <a

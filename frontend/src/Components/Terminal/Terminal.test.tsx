@@ -44,7 +44,12 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 function actions() {
-  return { openProject: vi.fn(), setWorkspace: vi.fn() };
+  return {
+    openProject: vi.fn(),
+    setWorkspace: vi.fn(),
+    sendMessage: vi.fn(() => true),
+    presence: vi.fn(() => null),
+  };
 }
 
 function type(value: string) {
