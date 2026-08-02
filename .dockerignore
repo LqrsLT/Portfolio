@@ -1,0 +1,14 @@
+# Only the ssh service builds from the repo root. The frontend and backend builds
+# use their own folders as context and are not affected by this file.
+.git
+.github
+.claude
+**/node_modules
+**/dist
+ssh/.keys
+backend/build
+backend/builds
+backend/vcpkg_installed
+db
+docs
+*.md

@@ -40,5 +40,22 @@ services:
     depends_on:
       - website-backend
 
+  # The portfolio as an ssh session. Builds from the repo root because it shares
+  # the browser terminal's command core.
+  website-ssh:
+    build:
+      context: .
+      dockerfile: ssh/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "2222:2222"
+    environment:
+      API_BASE: http://website-backend:5000
+    volumes:
+      - sshkeys:/keys
+    depends_on:
+      - website-backend
+
 volumes:
   pgdata:
+  sshkeys:

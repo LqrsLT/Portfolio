@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "node16",
+    "moduleResolution": "node16",
+    "rootDir": "..",
+    "outDir": "dist",
+    "strict": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": [
+    "src/**/*.ts",
+    "../frontend/src/terminal/**/*.ts",
+    "../frontend/src/api/types.ts",
+    "../frontend/src/windows/years.ts",
+    "../frontend/src/wm/types.ts"
+  ],
+  "exclude": ["**/*.test.ts", "../frontend/src/**/*.test.ts", "dist"]
+}
