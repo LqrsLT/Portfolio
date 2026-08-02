@@ -28,6 +28,9 @@ export const IDLE_TIMEOUT_MS = num('IDLE_TIMEOUT_MS', 2 * 60 * 1000);
 // Nothing the terminal understands is longer than this, so a longer line is noise.
 export const MAX_LINE_LENGTH = num('MAX_LINE_LENGTH', 256);
 
+// Long enough to scroll back through a whole visit, short enough to stay bounded.
+export const MAX_HISTORY = num('MAX_HISTORY', 50);
+
 export const MAX_SESSIONS = num('MAX_SESSIONS', 32);
 export const MAX_SESSIONS_PER_IP = num('MAX_SESSIONS_PER_IP', 4);
 

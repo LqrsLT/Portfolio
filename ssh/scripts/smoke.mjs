@@ -61,52 +61,108 @@ function openShell(client) {
   });
 }
 
-// Resolves once the stream has gone quiet at a prompt.
-function waitForPrompt(stream, sink) {
-  return new Promise((resolve, reject) => {
-    let seen = '';
-    const timer = setTimeout(() => {
-      stream.off('data', onData);
-      reject(
-        new Error(
-          `timed out waiting for a prompt, got: ${JSON.stringify(seen.slice(-120))}`,
-        ),
-      );
-    }, STEP_TIMEOUT_MS);
-
-    function onData(chunk) {
-      const text = chunk.toString('utf8');
-      seen += text;
-      sink.push(text);
-      // the prompt is coloured, so it ends with a reset rather than the space
-      if (seen.replace(INVISIBLE, '').endsWith(PROMPT)) {
-        clearTimeout(timer);
-        stream.off('data', onData);
-        resolve(seen);
-      }
-    }
-
-    stream.on('data', onData);
-  });
-}
-
 const transcript = [];
 const failures = [];
 
 const client = await connect();
 const stream = await openShell(client);
 
-await waitForPrompt(stream, transcript);
+// One listener for the whole session. Attaching per step would drop anything that
+// arrived between them, which is exactly where the editing keys land.
+let pending = '';
+let waiter = null;
+
+stream.on('data', (chunk) => {
+  const text = chunk.toString('utf8');
+  transcript.push(text);
+  pending += text;
+  if (waiter && pending.replace(INVISIBLE, '').endsWith(PROMPT)) {
+    const settle = waiter;
+    waiter = null;
+    settle(take());
+  }
+});
+
+function take() {
+  const out = pending;
+  pending = '';
+  return out;
+}
+
+function waitForPrompt() {
+  if (pending.replace(INVISIBLE, '').endsWith(PROMPT)) {
+    return Promise.resolve(take());
+  }
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      waiter = null;
+      reject(
+        new Error(
+          `timed out waiting for a prompt, got: ${JSON.stringify(pending.slice(-120))}`,
+        ),
+      );
+    }, STEP_TIMEOUT_MS);
+    waiter = (value) => {
+      clearTimeout(timer);
+      resolve(value);
+    };
+  });
+}
+
+await waitForPrompt();
 
 for (const [command, expected] of STEPS) {
   stream.write(`${command}\r`);
-  const output = await waitForPrompt(stream, transcript);
-  const body = output.replace(/\r/g, '');
+  const body = (await waitForPrompt()).replace(/\r/g, '');
   if (expected && !body.includes(expected)) {
     failures.push(`${command}: expected ${JSON.stringify(expected)}`);
   }
   if (/Something went wrong|Could not load/.test(body)) {
     failures.push(`${command}: the command failed at runtime`);
+  }
+}
+
+// Line editing. Each step types keys, checks what the redrawn line says, then
+// runs it. Seed the history with real commands first: the steps above end on
+// deliberately unknown ones, so recalling those would prove nothing.
+const UP = '\x1b[A';
+const LEFT = '\x1b[D';
+const CTRL_U = '\x15';
+
+for (const seed of ['help', 'about']) {
+  stream.write(`${seed}\r`);
+  await waitForPrompt();
+}
+
+const EDITS = [
+  { keys: [UP], expect: 'about', label: 'history recall' },
+  { keys: [UP, UP], expect: 'help', label: 'history walks back' },
+  // 'hep', left once, then 'l' lands between p and its left neighbour
+  { keys: ['hep', LEFT, 'l'], expect: 'help', label: 'insert at cursor' },
+  { keys: ['garbage', CTRL_U, 'about'], expect: 'about', label: 'ctrl-u clears' },
+];
+
+// The editor redraws with a carriage return, so the live line is whatever came
+// after the last CR or LF.
+function currentLine() {
+  const all = transcript.join('');
+  const cut = Math.max(all.lastIndexOf('\r'), all.lastIndexOf('\n'));
+  return all.slice(cut + 1).replace(INVISIBLE, '');
+}
+
+for (const { keys, expect, label } of EDITS) {
+  for (const key of keys) {
+    stream.write(key);
+  }
+  await new Promise((r) => setTimeout(r, 300));
+  const shown = currentLine();
+  if (!shown.includes(expect)) {
+    failures.push(`${label}: line showed ${JSON.stringify(shown.slice(-40))}`);
+  }
+  stream.write('\r');
+  const output = await waitForPrompt();
+  if (/I do not know/.test(output)) {
+    failures.push(`${label}: ran something the terminal did not recognise`);
   }
 }
 
@@ -130,4 +186,4 @@ if (failures.length > 0) {
   console.error(`FAIL\n  ${failures.join('\n  ')}`);
   process.exit(1);
 }
-console.log(`OK, ${STEPS.length} commands`);
+console.log(`OK, ${STEPS.length} commands and ${EDITS.length} edits`);

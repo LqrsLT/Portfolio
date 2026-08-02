@@ -8,6 +8,7 @@ import { banner } from './banner';
 import {
   DEFAULT_WIDTH,
   IDLE_TIMEOUT_MS,
+  MAX_HISTORY,
   MAX_LINE_LENGTH,
   MAX_WIDTH,
   SESSION_TIMEOUT_MS,
@@ -22,8 +23,11 @@ const PROMPT = '> ';
 const LEAVING = new Set(['exit', 'quit', 'logout', 'bye']);
 const CLEAR_SCREEN = '\x1b[2J\x1b[H';
 
+const CTRL_A = 0x01;
 const CTRL_C = 0x03;
 const CTRL_D = 0x04;
+const CTRL_E = 0x05;
+const CTRL_U = 0x15;
 const BACKSPACE = 0x08;
 const DELETE = 0x7f;
 const CR = 0x0d;
@@ -156,24 +160,129 @@ function runShell(term: Terminal, channel: NodeJS.ReadWriteStream): void {
     } finally {
       running = null;
       if (!closed) {
-        term.write(PROMPT);
+        writePrompt();
       }
     }
   }
 
+  // Line editing state. A cursor, because arrow keys have to land somewhere.
+  let cursor = 0;
+  const history: string[] = [];
+  let historyAt = 0;
+  let draft = '';
+
+  // \r to column 0, erase the line, then reprint. Correct while the input fits on
+  // one screen row, which every command here does.
+  const redraw = (): void => {
+    term.write('\r\x1b[K');
+    writePrompt();
+    term.write(buffer);
+    const back = buffer.length - cursor;
+    if (back > 0) {
+      term.write(`\x1b[${back}D`);
+    }
+  };
+
+  const setLine = (next: string): void => {
+    buffer = next;
+    cursor = next.length;
+    redraw();
+  };
+
+  const recall = (delta: number): void => {
+    if (history.length === 0) {
+      return;
+    }
+    if (historyAt === history.length) {
+      draft = buffer;
+    }
+    const next = Math.min(history.length, Math.max(0, historyAt + delta));
+    if (next === historyAt) {
+      return;
+    }
+    historyAt = next;
+    setLine(next === history.length ? draft : (history[next] as string));
+  };
+
+  const remember = (input: string): void => {
+    if (input !== history[history.length - 1]) {
+      history.push(input);
+      if (history.length > MAX_HISTORY) {
+        history.shift();
+      }
+    }
+    historyAt = history.length;
+    draft = '';
+  };
+
   term.write(banner(term.width, term.theme));
   writePrompt();
+
+  // Escape sequences arrive as separate bytes and can split across chunks, so the
+  // parser holds its state between them.
+  let escape: 'none' | 'esc' | 'csi' = 'none';
+  let csi = '';
+
+  const onCsi = (final: string, params: string): void => {
+    if (final === 'A') {
+      recall(-1);
+    } else if (final === 'B') {
+      recall(1);
+    } else if (final === 'C') {
+      if (cursor < buffer.length) {
+        cursor += 1;
+        term.write('\x1b[C');
+      }
+    } else if (final === 'D') {
+      if (cursor > 0) {
+        cursor -= 1;
+        term.write('\x1b[D');
+      }
+    } else if (final === 'H' || params === '1') {
+      cursor = 0;
+      redraw();
+    } else if (final === 'F' || params === '4') {
+      cursor = buffer.length;
+      redraw();
+    } else if (params === '3') {
+      // delete key removes forwards
+      if (cursor < buffer.length) {
+        buffer = buffer.slice(0, cursor) + buffer.slice(cursor + 1);
+        redraw();
+      }
+    }
+  };
 
   channel.on('data', (chunk: Buffer) => {
     touch();
 
     for (const byte of chunk) {
+      if (escape === 'esc') {
+        escape = byte === 0x5b ? 'csi' : 'none';
+        csi = '';
+        continue;
+      }
+
+      if (escape === 'csi') {
+        const char = String.fromCharCode(byte);
+        if (byte >= 0x40 && byte <= 0x7e) {
+          escape = 'none';
+          if (!running) {
+            onCsi(char, csi.replace(/[^0-9]/g, ''));
+          }
+        } else {
+          csi += char;
+        }
+        continue;
+      }
+
       // A shell would clear the line here. This has to work for someone who has
       // never used a shell, and they expect ctrl-c to get them out.
       if (byte === CTRL_C) {
         if (running) {
           running.abort();
           buffer = '';
+          cursor = 0;
           continue;
         }
         goodbye();
@@ -185,6 +294,11 @@ function runShell(term: Terminal, channel: NodeJS.ReadWriteStream): void {
         return;
       }
 
+      if (byte === ESC) {
+        escape = 'esc';
+        continue;
+      }
+
       // Input typed while a command is in flight would interleave with its output.
       if (running) {
         continue;
@@ -193,11 +307,13 @@ function runShell(term: Terminal, channel: NodeJS.ReadWriteStream): void {
       if (byte === CR || byte === LF) {
         const input = buffer;
         buffer = '';
+        cursor = 0;
         term.write('\n');
         if (!input.trim()) {
           writePrompt();
           continue;
         }
+        remember(input);
         if (LEAVING.has(input.trim().toLowerCase())) {
           goodbye();
           return;
@@ -207,17 +323,32 @@ function runShell(term: Terminal, channel: NodeJS.ReadWriteStream): void {
       }
 
       if (byte === BACKSPACE || byte === DELETE) {
-        if (buffer.length > 0) {
-          buffer = buffer.slice(0, -1);
-          // back up, overwrite with a space, back up again
-          term.write('\b \b');
+        if (cursor > 0) {
+          buffer = buffer.slice(0, cursor - 1) + buffer.slice(cursor);
+          cursor -= 1;
+          redraw();
         }
         continue;
       }
 
-      // Arrow keys and the rest of the escape sequences are not handled yet, and
-      // printing their bytes would corrupt the line.
-      if (byte === ESC || byte < FIRST_PRINTABLE) {
+      if (byte === CTRL_A) {
+        cursor = 0;
+        redraw();
+        continue;
+      }
+
+      if (byte === CTRL_E) {
+        cursor = buffer.length;
+        redraw();
+        continue;
+      }
+
+      if (byte === CTRL_U) {
+        setLine('');
+        continue;
+      }
+
+      if (byte < FIRST_PRINTABLE) {
         continue;
       }
 
@@ -226,8 +357,15 @@ function runShell(term: Terminal, channel: NodeJS.ReadWriteStream): void {
       }
 
       const char = String.fromCharCode(byte);
-      buffer += char;
-      term.write(char);
+      if (cursor === buffer.length) {
+        buffer += char;
+        cursor += 1;
+        term.write(char);
+      } else {
+        buffer = buffer.slice(0, cursor) + char + buffer.slice(cursor);
+        cursor += 1;
+        redraw();
+      }
     }
   });
 

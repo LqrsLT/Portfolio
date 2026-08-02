@@ -172,13 +172,29 @@ work, and the banner says so.
 hang up on its own caller, but `help` still lists it. An escape hatch nobody is told
 about is not an escape hatch.
 
+## Line editing
+
+Arrow keys work. Up and down walk a 50 entry history, left and right move a real
+cursor, and typing inserts where the cursor is rather than only at the end.
+Ctrl-a, ctrl-e and ctrl-u are there because they cost nothing once a cursor exists.
+Home, End and Delete are parsed too.
+
+Escape sequences arrive a byte at a time and can split across packets, so the parser
+holds its state between chunks rather than assuming a whole sequence per read.
+
+Redraw is `\r`, erase line, reprint, then step the cursor back. That is correct while
+the input fits one screen row, which every command here does. A line long enough to
+wrap would redraw wrongly, and `MAX_LINE_LENGTH` is 256, so it is reachable by
+someone determined. Not worth a full-screen editor for a portfolio.
+
+## Tables in a narrow terminal
+
+Fixed. One row too wide now makes the **whole group** hang its detail underneath, so
+a table never shows two row shapes at once. Verified at 46, 52 and 80 columns.
+
 ## Still rough
 
-- **A narrow terminal mixes two row shapes.** Rows that fit stay in two columns while
-  a long one hangs its detail underneath, so a table can show both. It never overflows,
-  but it is not tidy. Taste call, needs eyes.
-- **No arrow keys or history.** Escape sequences are swallowed so they cannot corrupt
-  the line. Up-arrow for the last command is the obvious next thing.
+Nothing known. The remaining item is not code: see `EXPOSURE.md`.
 
 ## Segment rendering
 

@@ -116,7 +116,12 @@ function asRow(line: Line): Row | null {
 
 const HANGING_INDENT = 4;
 
-function renderRow(row: Row, column: number, options: RenderOptions): string[] {
+function renderRow(
+  row: Row,
+  column: number,
+  hanging: boolean,
+  options: RenderOptions,
+): string[] {
   const { theme } = options;
   const head = row.prefix + renderSegment(row.command, theme);
   // The trailing column is detail behind the thing you type, so it sits back.
@@ -132,15 +137,26 @@ function renderRow(row: Row, column: number, options: RenderOptions): string[] {
     return [head];
   }
 
-  const typed = row.prefix.length + row.command.run.length;
-  const padded = head + ' '.repeat(Math.max(2, column - typed)) + rest;
-  if (visibleLength(padded) <= options.width) {
-    return [padded];
+  if (!hanging) {
+    const typed = row.prefix.length + row.command.run.length;
+    return [head + ' '.repeat(Math.max(2, column - typed)) + rest];
   }
 
-  // Too narrow for two columns, so the detail hangs under what you type.
   const indent = ' '.repeat(Math.min(column, HANGING_INDENT));
   return [head, ...wrap(indent + rest, options.width)];
+}
+
+function rowFits(row: Row, column: number, options: RenderOptions): boolean {
+  const typed = row.prefix.length + row.command.run.length;
+  const rest = row.rest
+    .map((segment) => renderSegment(segment, options.theme))
+    .join('');
+  if (rest === '') {
+    return true;
+  }
+  return (
+    typed + Math.max(2, column - typed) + visibleLength(rest) <= options.width
+  );
 }
 
 export function renderLines(lines: Line[], options: RenderOptions): string {
@@ -179,10 +195,19 @@ export function renderLines(lines: Line[], options: RenderOptions): string {
         );
       }
     }
+    // One row too wide makes the whole group hang, so a table never shows two
+    // shapes at once.
+    let hanging = false;
+    for (let j = i; j <= end; j += 1) {
+      const group = rows[j];
+      if (group && !rowFits(group, column, options)) {
+        hanging = true;
+      }
+    }
     for (let j = i; j <= end; j += 1) {
       const group = rows[j];
       if (group) {
-        out.push(...renderRow(group, column, options));
+        out.push(...renderRow(group, column, hanging, options));
       }
     }
     i = end;
