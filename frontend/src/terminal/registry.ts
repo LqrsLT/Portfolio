@@ -114,7 +114,7 @@ const projects: Command = {
     return {
       lines: [
         line(
-          text('click a project to open it, or filter with '),
+          text('open a project by name, or filter with '),
           cmd('projects --lang c++'),
         ),
         blank(),
@@ -402,9 +402,9 @@ export const COMMANDS: Record<string, Command> = {
   neofetch,
 };
 
-// help prints in this order, not the object's: the content commands first, then
-// the unix forms and the joke
-const ORDER: readonly string[] = [
+// help prints in this order, not the object's: content commands first, then the
+// unix forms and the joke. Exported so a client that drops one can reuse it.
+export const ORDER: readonly string[] = [
   'help',
   'about',
   'projects',

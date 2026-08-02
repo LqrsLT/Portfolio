@@ -26,15 +26,24 @@ export function parse(input: string): ParsedInput | null {
   return { name: words[0], args: words.slice(1) };
 }
 
-export function resolve(name: string): Command | undefined {
-  return COMMANDS[name];
+// The registry is an argument so a non-browser client can swap the commands that
+// drive windows. The web terminal never passes one.
+export function resolve(
+  name: string,
+  registry: Record<string, Command> = COMMANDS,
+): Command | undefined {
+  return registry[name];
 }
 
 function unknown(name: string): CommandResult {
   return {
     lines: [
       line(text(`I do not know "${name}".`)),
-      line(text('Try '), cmd('help'), text(' to see what this terminal understands.')),
+      line(
+        text('Try '),
+        cmd('help'),
+        text(' to see what this terminal understands.'),
+      ),
     ],
   };
 }
@@ -43,19 +52,20 @@ export interface RunDeps {
   api: CommandApi;
   actions: CommandActions;
   signal?: AbortSignal;
+  registry?: Record<string, Command>;
 }
 
 // Returns null for empty input so the shell can echo the prompt and stop there.
 export async function runInput(
   input: string,
-  { api, actions, signal }: RunDeps,
+  { api, actions, signal, registry }: RunDeps,
 ): Promise<CommandResult | null> {
   const parsed = parse(input);
   if (!parsed) {
     return null;
   }
 
-  const command = resolve(parsed.name);
+  const command = resolve(parsed.name, registry);
   if (!command) {
     return unknown(parsed.name);
   }
@@ -68,6 +78,8 @@ export async function runInput(
       throw cause;
     }
     const message = cause instanceof Error ? cause.message : FAILURE_MESSAGE;
-    return { lines: [line(text(message)), line(text('Try that again in a moment.'))] };
+    return {
+      lines: [line(text(message)), line(text('Try that again in a moment.'))],
+    };
   }
 }
