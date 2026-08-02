@@ -77,7 +77,10 @@ const HOST: Host = {
   cpuCelsius: 47.25,
 };
 
-function deps(overrides: Partial<RunDeps['api']> = {}): RunDeps {
+function deps(
+  overrides: Partial<RunDeps['api']> = {},
+  actionOverrides: Partial<RunDeps['actions']> = {},
+): RunDeps {
   return {
     api: {
       fetchAbout: vi.fn(async () => ABOUT),
@@ -87,7 +90,13 @@ function deps(overrides: Partial<RunDeps['api']> = {}): RunDeps {
       fetchHost: vi.fn(async () => HOST),
       ...overrides,
     },
-    actions: { openProject: vi.fn(), setWorkspace: vi.fn() },
+    actions: {
+      openProject: vi.fn(),
+      setWorkspace: vi.fn(),
+      sendMessage: vi.fn(() => true),
+      presence: vi.fn(() => null),
+      ...actionOverrides,
+    },
   };
 }
 
@@ -106,7 +115,20 @@ describe('parse', () => {
     expect(parse('  OPEN   esread ')).toEqual({
       name: 'open',
       args: ['esread'],
+      rest: 'esread',
     });
+  });
+
+  // args are lowercased for lookups, a message is prose and must survive intact
+  it('keeps the case and spacing of everything after the command', () => {
+    expect(parse('send Hi There, Everyone')).toMatchObject({
+      name: 'send',
+      rest: 'Hi There, Everyone',
+    });
+  });
+
+  it('has no rest when the command stands alone', () => {
+    expect(parse('who')).toMatchObject({ name: 'who', rest: '' });
   });
 
   it('returns null for empty input', () => {
@@ -170,6 +192,8 @@ describe('runInput', () => {
       'contact',
       'map',
       'host',
+      'send',
+      'who',
       'clear',
       'open',
       'ls',
@@ -316,6 +340,44 @@ describe('runInput', () => {
       ),
     );
     expect(out).toContain('Could not load this right now.');
+  });
+
+  it('sends a message with its case and spacing intact', async () => {
+    const d = deps();
+    const out = await runInput('send Hi There, Everyone', d);
+
+    expect(d.actions.sendMessage).toHaveBeenCalledWith('Hi There, Everyone');
+    // the echo arrives back over the socket, so the command itself says nothing
+    expect(out?.lines).toHaveLength(0);
+  });
+
+  it('asks what to say when send has nothing after it', async () => {
+    const d = deps();
+    expect(flatten(await runInput('send', d))).toContain('Say what?');
+    expect(d.actions.sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('says so when the room cannot be reached', async () => {
+    const d = deps({}, { sendMessage: vi.fn(() => false) });
+    expect(flatten(await runInput('send hello', d))).toContain(
+      'Not connected to the room',
+    );
+  });
+
+  it('reports an empty room and a busy one', async () => {
+    expect(
+      flatten(await runInput('who', deps({}, { presence: () => 1 }))),
+    ).toContain('Just you so far.');
+
+    expect(
+      flatten(await runInput('who', deps({}, { presence: () => 4 }))),
+    ).toContain('4 connected, you included.');
+  });
+
+  it('reports not being connected to the room', async () => {
+    expect(
+      flatten(await runInput('who', deps({}, { presence: () => null }))),
+    ).toContain('Not connected to the room');
   });
 
   it('clears the screen', async () => {

@@ -15,15 +15,23 @@ const FAILURE_MESSAGE = 'Could not load this right now.';
 export interface ParsedInput {
   name: string;
   args: string[];
+  rest: string;
 }
 
-// Input is split and looked up, never evaluated.
+// Input is split and looked up, never evaluated. `args` is lowercased because
+// every lookup wants it that way; `rest` is not, because a message is prose.
 export function parse(input: string): ParsedInput | null {
-  const words = input.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const trimmed = input.trim();
+  const words = trimmed.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) {
     return null;
   }
-  return { name: words[0], args: words.slice(1) };
+  const gap = trimmed.search(/\s/);
+  return {
+    name: words[0],
+    args: words.slice(1),
+    rest: gap === -1 ? '' : trimmed.slice(gap + 1).trim(),
+  };
 }
 
 // The registry is an argument so a non-browser client can swap the commands that
@@ -71,7 +79,13 @@ export async function runInput(
   }
 
   try {
-    return await command.run({ api, actions, args: parsed.args, signal });
+    return await command.run({
+      api,
+      actions,
+      args: parsed.args,
+      rest: parsed.rest,
+      signal,
+    });
   } catch (cause) {
     // an abort is the terminal going away, not something to print
     if (isAbort(cause)) {
