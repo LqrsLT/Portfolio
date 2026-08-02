@@ -1,24 +1,27 @@
 import type { Theme } from './theme';
 
-// Lars's monoline mark, rasterised from the path in Logo.tsx. ASCII only, and no
-// draw-in: reduced motion cannot be detected over ssh, so nothing animates.
+// Downsampled from the rendered artwork in ../Logo rather than redrawn, so it keeps
+// the ring's gap at the bottom right. Nothing animates, see the note in PLAN.md.
 const LOGO = [
-  '          ------         ',
-  '     ------    ------    ',
-  '   /\\\\--          ----\\  ',
-  '  // \\\\----    ----// \\\\ ',
-  ' //   \\\\  ------  //   \\\\',
-  ' |     \\\\ ///\\\\\\ //     \\',
-  ' |      \\\\\\    \\\\\\      |',
-  ' \\     // \\\\\\/// \\\\     |',
-  ' \\\\   //  ------  \\\\    /',
-  '  \\\\ //----    ----\\\\    ',
-  '   \\\\---          ----   ',
-  '     ------    ------    ',
-  '          ------         ',
+  '         #############         ',
+  '      ####           ####      ',
+  '    ####               ####    ',
+  '  #########         #########  ',
+  ' ##   ##  ####   ####  ##  ### ',
+  ' ##    ##    #####    ##    ## ',
+  '##      ##  #######  ##      ##',
+  '##       ####     ####       ##',
+  '##       ####     ####       ##',
+  '##      ##  #######  ##      ##',
+  ' ##    ##    #####    ##     # ',
+  ' ###  ##  ####   ####  ##      ',
+  '  #########         ######     ',
+  '    ####               ####    ',
+  '      ####           ####      ',
+  '         #############         ',
 ];
 
-const LOGO_WIDTH = 25;
+const LOGO_WIDTH = 31;
 const GUTTER = 4;
 const NAME = 'LARS TOKKIE';
 const TAGLINE = 'the portfolio, in a terminal';
