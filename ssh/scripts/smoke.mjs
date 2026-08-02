@@ -4,6 +4,7 @@ import { Client } from 'ssh2';
 
 const PORT = Number(process.argv[2] ?? 2222);
 const PROMPT = '> ';
+const INVISIBLE = /\x1b\[[0-9;]*m|\x1b\]8;;.*?\x1b\\/g;
 const STEP_TIMEOUT_MS = 8000;
 
 // Each step is a command and something its output must contain.
@@ -28,7 +29,6 @@ const STEPS = [
 ];
 
 const COLS = Number(process.env.COLS ?? 80);
-const INVISIBLE = /\x1b\[[0-9;]*m|\x1b\]8;;.*?\x1b\\/g;
 
 function connect() {
   return new Promise((resolve, reject) => {
@@ -78,7 +78,8 @@ function waitForPrompt(stream, sink) {
       const text = chunk.toString('utf8');
       seen += text;
       sink.push(text);
-      if (seen.endsWith(PROMPT)) {
+      // the prompt is coloured, so it ends with a reset rather than the space
+      if (seen.replace(INVISIBLE, '').endsWith(PROMPT)) {
         clearTimeout(timer);
         stream.off('data', onData);
         resolve(seen);

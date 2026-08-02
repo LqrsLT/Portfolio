@@ -4,6 +4,7 @@ import { runInput } from '../../frontend/src/terminal/run';
 import { actions } from './actions';
 import { renderLines } from './ansi';
 import { api } from './api';
+import { banner } from './banner';
 import {
   DEFAULT_WIDTH,
   IDLE_TIMEOUT_MS,
@@ -12,8 +13,13 @@ import {
   SESSION_TIMEOUT_MS,
 } from './config';
 import { SSH_COMMANDS } from './registry';
+import { detectDepth, makeTheme, type Theme } from './theme';
 
 const PROMPT = '> ';
+
+// Handled by the session rather than the registry, because a command cannot hang
+// up on its own caller.
+const LEAVING = new Set(['exit', 'quit', 'logout', 'bye']);
 const CLEAR_SCREEN = '\x1b[2J\x1b[H';
 
 const CTRL_C = 0x03;
@@ -29,20 +35,28 @@ interface Terminal {
   write: (text: string) => void;
   end: () => void;
   readonly width: number;
-  readonly colour: boolean;
+  readonly theme: Theme;
 }
 
 // A session is one visitor typing lines. It never touches a shell or a file, so
 // everything below is about reading characters and printing text back.
 export function startSession(session: Session): void {
   let width = DEFAULT_WIDTH;
-  let colour = false;
+  let termName = '';
+  let colorterm = '';
+
+  // Clients that forward COLORTERM tell us truecolor is safe. Most do not.
+  session.on('env', (accept, _reject, info) => {
+    if (info.key === 'COLORTERM') {
+      colorterm = info.val;
+    }
+    accept?.();
+  });
 
   session.on('pty', (accept, _reject, info) => {
     width = clampWidth(info.cols);
     // ssh2 sends the term name but its type definitions leave it out
-    const term = (info as typeof info & { term?: string }).term ?? '';
-    colour = /color|xterm|screen|tmux|rxvt|alacritty|kitty|ghostty/i.test(term);
+    termName = (info as typeof info & { term?: string }).term ?? '';
     accept?.();
   });
 
@@ -53,6 +67,7 @@ export function startSession(session: Session): void {
 
   session.on('shell', (accept) => {
     const channel = accept();
+    const theme = makeTheme(detectDepth(termName, colorterm));
 
     const term: Terminal = {
       write: (text) => channel.write(text.replace(/\n/g, '\r\n')),
@@ -60,8 +75,8 @@ export function startSession(session: Session): void {
       get width() {
         return width;
       },
-      get colour() {
-        return colour;
+      get theme() {
+        return theme;
       },
     };
 
@@ -80,6 +95,13 @@ function runShell(term: Terminal, channel: NodeJS.ReadWriteStream): void {
   let buffer = '';
   let closed = false;
   let running: AbortController | null = null;
+
+  const writePrompt = (): void => term.write(term.theme.accent(PROMPT));
+
+  const goodbye = (): void => {
+    term.write(`\n${term.theme.muted('thanks for stopping by.')}\n`);
+    close();
+  };
 
   const close = (): void => {
     if (closed) {
@@ -123,7 +145,7 @@ function runShell(term: Terminal, channel: NodeJS.ReadWriteStream): void {
         term.write(CLEAR_SCREEN);
       } else if (result) {
         term.write(
-          renderLines(result.lines, { colour: term.colour, width: term.width }),
+          renderLines(result.lines, { theme: term.theme, width: term.width }),
         );
       }
     } catch (cause) {
@@ -139,24 +161,27 @@ function runShell(term: Terminal, channel: NodeJS.ReadWriteStream): void {
     }
   }
 
-  term.write(banner(term.width));
-  term.write(PROMPT);
+  term.write(banner(term.width, term.theme));
+  writePrompt();
 
   channel.on('data', (chunk: Buffer) => {
     touch();
 
     for (const byte of chunk) {
+      // A shell would clear the line here. This has to work for someone who has
+      // never used a shell, and they expect ctrl-c to get them out.
       if (byte === CTRL_C) {
-        // cancels the running command if there is one, the half-typed line if not
-        running?.abort();
-        buffer = '';
-        term.write('\n' + PROMPT);
-        continue;
+        if (running) {
+          running.abort();
+          buffer = '';
+          continue;
+        }
+        goodbye();
+        return;
       }
 
       if (byte === CTRL_D) {
-        term.write('\n');
-        close();
+        goodbye();
         return;
       }
 
@@ -169,11 +194,15 @@ function runShell(term: Terminal, channel: NodeJS.ReadWriteStream): void {
         const input = buffer;
         buffer = '';
         term.write('\n');
-        if (input.trim()) {
-          void submit(input);
-        } else {
-          term.write(PROMPT);
+        if (!input.trim()) {
+          writePrompt();
+          continue;
         }
+        if (LEAVING.has(input.trim().toLowerCase())) {
+          goodbye();
+          return;
+        }
+        void submit(input);
         continue;
       }
 
@@ -204,9 +233,4 @@ function runShell(term: Terminal, channel: NodeJS.ReadWriteStream): void {
 
   channel.on('error', close);
   channel.on('close', close);
-}
-
-function banner(width: number): string {
-  const rule = '-'.repeat(Math.min(width, 46));
-  return `\n${rule}\n  Lars Tokkie, in a terminal\n${rule}\n\nType help to see what this understands.\n\n`;
 }

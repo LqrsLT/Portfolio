@@ -1,11 +1,8 @@
 import type { Line, Segment } from '../../frontend/src/terminal/types';
-
-const RESET = '\x1b[0m';
-const DIM = '\x1b[2m';
-const UNDERLINE = '\x1b[4m';
+import type { Theme } from './theme';
 
 export interface RenderOptions {
-  colour: boolean;
+  theme: Theme;
   width: number;
 }
 
@@ -48,8 +45,8 @@ export function wrap(rendered: string, width: number): string[] {
 }
 
 // A command segment is clickable on the web. Here it is something to type, so it
-// gets underlined rather than dropped to plain text.
-function renderSegment(segment: Segment, colour: boolean): string {
+// carries the accent and an underline.
+function renderSegment(segment: Segment, theme: Theme): string {
   if (segment.kind === 'text') {
     return segment.text;
   }
@@ -57,24 +54,23 @@ function renderSegment(segment: Segment, colour: boolean): string {
   if (segment.kind === 'command') {
     // The web prints the label because the label is clickable. Here the visitor has
     // to type it, and a slug rarely matches its title, so print what they type.
-    const typed = segment.run;
-    return colour ? `${UNDERLINE}${typed}${RESET}` : typed;
+    return theme.typeable(segment.run);
   }
 
   const { text, href } = segment;
-  if (!colour) {
+  if (theme.depth === 'none') {
     // A link nobody can click still has to be readable. The href only earns its
     // space when the label does not already say it.
     const redundant = text === href || href === `mailto:${text}`;
     return redundant ? text : `${text} (${href})`;
   }
   // OSC 8 hyperlink, ignored by terminals that do not know it
-  return `\x1b]8;;${href}\x1b\\${UNDERLINE}${text}${RESET}\x1b]8;;\x1b\\`;
+  return `\x1b]8;;${href}\x1b\\${theme.typeable(text)}\x1b]8;;\x1b\\`;
 }
 
 export function renderLine(line: Line, options: RenderOptions): string {
   return line.segments
-    .map((segment) => renderSegment(segment, options.colour))
+    .map((segment) => renderSegment(segment, options.theme))
     .join('');
 }
 
@@ -121,9 +117,15 @@ function asRow(line: Line): Row | null {
 const HANGING_INDENT = 4;
 
 function renderRow(row: Row, column: number, options: RenderOptions): string[] {
-  const head = row.prefix + renderSegment(row.command, options.colour);
+  const { theme } = options;
+  const head = row.prefix + renderSegment(row.command, theme);
+  // The trailing column is detail behind the thing you type, so it sits back.
   const rest = row.rest
-    .map((segment) => renderSegment(segment, options.colour))
+    .map((segment) =>
+      segment.kind === 'text'
+        ? theme.muted(segment.text)
+        : renderSegment(segment, theme),
+    )
     .join('');
 
   if (rest === '') {
@@ -187,8 +189,4 @@ export function renderLines(lines: Line[], options: RenderOptions): string {
   }
 
   return out.join('\n') + '\n';
-}
-
-export function dim(text: string, colour: boolean): string {
-  return colour ? `${DIM}${text}${RESET}` : text;
 }

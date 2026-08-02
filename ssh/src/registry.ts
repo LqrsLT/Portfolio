@@ -82,15 +82,22 @@ const help: Command = {
     const listed = ORDER.filter((name) => name in SSH_COMMANDS).map(
       (name) => SSH_COMMANDS[name] as Command,
     );
-    const width = Math.max(...listed.map((c) => c.name.length));
+    // exit is handled by the session, not the registry, but it still has to be
+    // findable here or the only way out is a key nobody was told about.
+    const rows: [string, string][] = [
+      ...listed.map((c): [string, string] => [c.name, c.summary]),
+      ['exit', 'leave, same as ctrl-c'],
+    ];
+    const width = Math.max(...rows.map(([name]) => name.length));
     return {
       lines: [
         line(text('type a command and press enter')),
         blank(),
-        ...listed.map((c) =>
+        ...rows.map(([name, summary]) =>
           line(
-            text(`  ${c.name}${' '.repeat(width - c.name.length + 2)}`),
-            text(c.summary),
+            text('  '),
+            cmd(name),
+            text(`${' '.repeat(width - name.length + 2)}${summary}`),
           ),
         ),
       ],

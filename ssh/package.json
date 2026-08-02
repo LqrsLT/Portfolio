@@ -7,6 +7,7 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/ssh/src/server.js",
     "dev": "npm run build && npm start",
+    "smoke": "node scripts/smoke.mjs",
     "keygen": "mkdir -p .keys && ssh-keygen -t ed25519 -N '' -C portfolio-ssh -f .keys/host_ed25519"
   },
   "dependencies": {
