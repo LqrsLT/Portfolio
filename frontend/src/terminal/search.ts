@@ -1,10 +1,10 @@
+import { yearRange } from '../windows/years';
 import type { Cv, Project, Skill } from '../api/types';
 
-// What people type versus what the database calls it.
-const LANGUAGE_ALIASES: Record<string, string> = {
-  cpp: 'c++',
-  cplusplus: 'c++',
-  js: 'javascript',
+// Genuine shorthand only. Anything that is really a second name for a skill is a
+// data question now, answered by the slug in the skills table.
+const SKILL_ALIASES: Record<string, string> = {
+  cplusplus: 'cpp',
   ts: 'typescript',
   py: 'python',
   sh: 'bash',
@@ -31,7 +31,8 @@ export function matchProjects(
       p.slug,
       p.shortDescription,
       p.longDescription,
-      ...p.languages,
+      ...p.skills.map((skill) => skill.name),
+      ...p.skills.map((skill) => skill.slug),
     ].some((field) => has(field, needle)),
   );
 }
@@ -52,16 +53,22 @@ export function matchCv(cv: Cv, term: string): string[] {
   }
 
   for (const job of cv.experience) {
-    const fields = [job.title, job.company, job.description, ...job.bullets];
+    const fields = [
+      job.title,
+      job.company ?? '',
+      job.description,
+      ...job.bullets,
+    ];
     if (fields.some((field) => has(field, needle))) {
-      hits.push(`${job.startYear}-${job.endYear}  ${job.title}, ${job.company}`);
+      const where = job.company ? `${job.title}, ${job.company}` : job.title;
+      hits.push(`${yearRange(job.startYear, job.endYear)}  ${where}`);
     }
   }
 
   for (const school of cv.education) {
     if ([school.degree, school.school].some((field) => has(field, needle))) {
       hits.push(
-        `${school.startYear}-${school.endYear}  ${school.degree}, ${school.school}`,
+        `${yearRange(school.startYear, school.endYear)}  ${school.degree}, ${school.school}`,
       );
     }
   }
@@ -80,9 +87,14 @@ export function byLanguage(
   language: string,
 ): Project[] {
   const needle = normalise(language);
-  const wanted = LANGUAGE_ALIASES[needle] ?? needle;
+  const wanted = SKILL_ALIASES[needle] ?? needle;
   return projects.filter((p) =>
-    p.languages.some((l) => has(l, wanted) || normalise(l) === wanted),
+    p.skills.some(
+      (skill) =>
+        skill.slug === wanted ||
+        normalise(skill.name) === wanted ||
+        has(skill.name, wanted),
+    ),
   );
 }
 

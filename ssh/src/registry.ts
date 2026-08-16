@@ -27,8 +27,9 @@ function detail(project: Project): Line[] {
     lines.push(line(text(project.shortDescription)), blank());
   }
 
-  if (project.languages.length > 0) {
-    lines.push(line(text(`built with  ${project.languages.join(', ')}`)));
+  if (project.skills.length > 0) {
+    const names = project.skills.map((skill) => skill.name);
+    lines.push(line(text(`built with  ${names.join(', ')}`)));
   }
 
   for (const entry of project.links) {

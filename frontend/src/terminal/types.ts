@@ -33,6 +33,7 @@ export interface CommandActions {
   sendMessage: (text: string) => boolean;
   // null when not connected, otherwise everyone in the room including you
   presence: () => number | null;
+  openAdmin: () => void;
 }
 
 export interface CommandContext {

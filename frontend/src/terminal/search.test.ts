@@ -11,14 +11,14 @@ import {
 function project(over: Partial<Project>): Project {
   return {
     slug: 'slug',
+    kind: 'project',
+    company: null,
     title: 'Title',
     startYear: 2026,
     endYear: null,
     shortDescription: '',
     longDescription: '',
-    imagePath: '',
-    altImage: '',
-    languages: [],
+    skills: [],
     links: [],
     ...over,
   };
@@ -29,27 +29,32 @@ const PROJECTS: Project[] = [
     slug: 'esread',
     title: 'ESRead',
     shortDescription: 'an e-reader on an esp32',
-    languages: ['C++'],
+    skills: [{ slug: 'cpp', name: 'C++', kind: 'language' }],
   }),
   project({
     slug: 'worldmap',
     title: 'WorldMap',
     longDescription: 'topographic models from elevation data',
-    languages: ['Python'],
+    skills: [{ slug: 'python', name: 'Python', kind: 'language' }],
   }),
 ];
 
-const SKILLS: Skill[] = [{ name: 'C++' }, { name: 'ESP-IDF' }, { name: 'Go' }];
+const SKILLS: Skill[] = [
+  { slug: 'cpp', name: 'C++', kind: 'language', projectCount: 3 },
+  { slug: 'esp-idf', name: 'ESP-IDF', kind: 'tool', projectCount: 2 },
+  { slug: 'go', name: 'Go', kind: 'language', projectCount: 1 },
+];
 
 const CV: Cv = {
   contact: { email: 'a@b.c', location: 'Utrecht', languages: ['Dutch'] },
   profile: 'Systems and embedded developer in training.',
   experience: [
     {
+      slug: 'digitect',
       title: 'Software Developer Intern',
       company: 'Digitect',
-      startYear: '2024',
-      endYear: 'present',
+      startYear: 2024,
+      endYear: null,
       description: 'Java tooling',
       bullets: ['Built tools that convert YAML into Java classes'],
     },
@@ -58,13 +63,26 @@ const CV: Cv = {
     {
       degree: 'Technische Informatica',
       school: 'Hogeschool Utrecht',
-      startYear: '2023',
-      endYear: '2027',
+      startYear: 2023,
+      endYear: 2027,
     },
   ],
   expertise: ['C++23'],
   references: [],
 };
+
+describe('byLanguage', () => {
+  it('takes the skill slug the database uses', () => {
+    expect(byLanguage(PROJECTS, 'cpp').map((p) => p.slug)).toEqual(['esread']);
+  });
+
+  it('still takes the name a person would type', () => {
+    expect(byLanguage(PROJECTS, 'C++').map((p) => p.slug)).toEqual(['esread']);
+    expect(byLanguage(PROJECTS, 'python').map((p) => p.slug)).toEqual([
+      'worldmap',
+    ]);
+  });
+});
 
 describe('matchProjects', () => {
   it('matches a title, a slug, a description and a language', () => {
@@ -100,7 +118,7 @@ describe('matchSkills', () => {
 describe('matchCv', () => {
   it('names the job a bullet belongs to', () => {
     expect(matchCv(CV, 'yaml')).toEqual([
-      '2024-present  Software Developer Intern, Digitect',
+      '2024-  Software Developer Intern, Digitect',
     ]);
   });
 

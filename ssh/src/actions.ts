@@ -7,6 +7,7 @@ export function makeActions(chat: ChatClient): CommandActions {
   return {
     openProject: () => {},
     setWorkspace: () => {},
+    openAdmin: () => {},
     sendMessage: (text) => chat.send(text),
     presence: () => chat.presence(),
   };

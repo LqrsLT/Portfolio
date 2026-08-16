@@ -21,7 +21,7 @@ build history is in `.claude/dev/closed/website-remake/`.
 
 Two content gaps are still open and visible to a visitor: `frontend/public/cv.pdf`
 does not exist, and no project has imagery. Both are tracked in
-`.claude/dev/proposed/site-assets/`.
+`.claude/dev/active/site-assets/`.
 
 ## What "done" means
 

@@ -1,4 +1,5 @@
 import type { Host, Project } from '../api/types';
+import { CV_PDF, CV_PDF_AVAILABLE } from '../assets';
 import { yearRange } from '../windows/years';
 import { isAbort } from './abort';
 import { hostFacts } from './host';
@@ -21,7 +22,6 @@ import {
 } from './types';
 
 const GITHUB_URL = 'https://github.com/LarsLT';
-const CV_PDF = '/cv.pdf';
 
 const LOGO = ['  _    _____', ' | |  |_   _|', ' | |__  | |', ' |____| |_|'];
 
@@ -73,7 +73,7 @@ function projectRows(found: Project[]): Line[] {
       text('  '),
       cmd(`open ${p.slug}`, p.title),
       text(
-        `${' '.repeat(width - p.title.length + 2)}${p.languages.join(', ')}`,
+        `${' '.repeat(width - p.title.length + 2)}${p.skills.map((s) => s.name).join(', ')}`,
       ),
     ),
   );
@@ -83,7 +83,10 @@ const projects: Command = {
   name: 'projects',
   summary: 'what Lars has built, --lang filters',
   run: async ({ api, args, signal }) => {
-    const data = await api.fetchProjects(signal);
+    // the jobs live in the same table, and `cv` is where they belong
+    const data = (await api.fetchProjects(signal)).filter(
+      (p) => p.kind !== 'work',
+    );
     if (data.length === 0) {
       return { lines: [line(text('No projects to show yet.'))] };
     }
@@ -249,7 +252,9 @@ const cv: Command = {
         ...data.experience.map((job) =>
           line(
             text(
-              `  ${job.startYear}-${job.endYear}  ${job.title}, ${job.company}`,
+              `  ${yearRange(job.startYear, job.endYear)}  ${
+                job.company ? `${job.title}, ${job.company}` : job.title
+              }`,
             ),
           ),
         ),
@@ -257,12 +262,14 @@ const cv: Command = {
         ...data.education.map((school) =>
           line(
             text(
-              `  ${school.startYear}-${school.endYear}  ${school.degree}, ${school.school}`,
+              `  ${yearRange(school.startYear, school.endYear)}  ${school.degree}, ${school.school}`,
             ),
           ),
         ),
-        blank(),
-        line(link('download the pdf', CV_PDF)),
+        // nothing to offer until the pdf is in the repo
+        ...(CV_PDF_AVAILABLE
+          ? [blank(), line(link('download the pdf', CV_PDF))]
+          : []),
       ],
     };
   },
@@ -288,6 +295,17 @@ const map: Command = {
   run: ({ actions }) => {
     actions.setWorkspace(2);
     return { lines: [line(text('Switched to workspace 2.'))] };
+  },
+};
+
+// Deliberately absent from help and from ORDER. It is not a feature of the site,
+// it is the door Lars uses, and everything behind it needs a password anyway.
+const admin: Command = {
+  name: 'admin',
+  summary: 'the editing window',
+  run: ({ actions }) => {
+    actions.openAdmin();
+    return { lines: [line(text('Opened the admin window.'))] };
   },
 };
 
@@ -443,6 +461,7 @@ export const COMMANDS: Record<string, Command> = {
   who,
   clear,
   open,
+  admin,
   ls,
   grep,
   cat,

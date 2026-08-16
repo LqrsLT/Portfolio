@@ -77,7 +77,7 @@ auto-detected:
 `--allowedTools`). It can install plugin marketplaces (`plugin_marketplaces` /
 `plugins`), so claude-kit's hooks and skills are available inside CI.
 
-Requires: the Claude GitHub App installed on `LarsLT/website`, and an
+Requires: the Claude GitHub App installed on `LarsLT/Portfolio`, and an
 `ANTHROPIC_API_KEY` repo secret. That key bills the Console API per token, which is
 **separate from the Claude Code subscription**. There is no way to spend a Pro/Max
 subscription from a GitHub runner.
@@ -225,7 +225,7 @@ fresh, not on the last day.
 - [ ] Decide C1 and amend `.claude/rules/git.md`.
 - [ ] Create an Anthropic Console API key, add it as the `ANTHROPIC_API_KEY` repo
       secret. Never in the repo, per `.claude/rules/security.md` S1.
-- [ ] Install the Claude GitHub App on `LarsLT/website` (`/install-github-app`).
+- [ ] Install the Claude GitHub App on `LarsLT/Portfolio` (`/install-github-app`).
 - [ ] Add `.github/workflows/claude-review.yml`:
 
 ```yaml

@@ -187,7 +187,7 @@ export default function Terminal({ actions, focusInput }: TerminalProps) {
       <div
         ref={scrollRef}
         aria-live="polite"
-        className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto"
+        className="wm-scrollbar flex min-h-0 flex-1 flex-col gap-2 overflow-auto"
       >
         {blocks.map((block, bi) => (
           <div key={bi} className="flex flex-col">
@@ -227,7 +227,7 @@ export default function Terminal({ actions, focusInput }: TerminalProps) {
           aria-label="terminal input"
           autoComplete="off"
           spellCheck={false}
-          className="min-w-0 flex-1 bg-transparent caret-accent outline-none placeholder:text-stroke/50"
+          className="min-w-0 flex-1 bg-transparent caret-accent outline-none placeholder:text-stroke/70"
           placeholder="help"
         />
       </div>

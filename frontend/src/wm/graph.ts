@@ -1,7 +1,8 @@
 import type { Project } from '../api/types';
 import type { Point, Size } from './types';
 
-export type NodeKind = 'project' | 'tech';
+// a job is still a project row, it just says so on the map
+export type NodeKind = 'project' | 'work' | 'tech';
 
 export interface GraphNode {
   id: string;
@@ -21,15 +22,6 @@ export interface Graph {
   edges: GraphEdge[];
 }
 
-// "C++" and "Bash/Shell" both have to survive as stable map keys
-export function techId(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/\+/g, 'p')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-}
-
 export function buildGraph(projects: Project[]): Graph {
   const nodes: GraphNode[] = [];
   const edges: GraphEdge[] = [];
@@ -39,17 +31,24 @@ export function buildGraph(projects: Project[]): Graph {
     const from = `project:${project.slug}`;
     nodes.push({
       id: from,
-      kind: 'project',
-      label: project.title,
+      kind: project.kind === 'work' ? 'work' : 'project',
+      label:
+        project.kind === 'work' && project.company
+          ? `${project.title}, ${project.company}`
+          : project.title,
       ref: project.slug,
     });
 
-    for (const language of project.languages) {
-      const id = techId(language);
-      const to = `tech:${id}`;
-      if (!seenTech.has(id)) {
-        seenTech.add(id);
-        nodes.push({ id: to, kind: 'tech', label: language, ref: id });
+    for (const skill of project.skills) {
+      const to = `tech:${skill.slug}`;
+      if (!seenTech.has(skill.slug)) {
+        seenTech.add(skill.slug);
+        nodes.push({
+          id: to,
+          kind: 'tech',
+          label: skill.name,
+          ref: skill.slug,
+        });
       }
       edges.push({ from, to });
     }

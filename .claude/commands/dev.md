@@ -5,7 +5,7 @@ description: Start the dev environment. Default is db+backend in docker with vit
 Default dev loop:
 
 ```bash
-docker compose up -d website-db website-backend
+docker compose up -d portfolio-db portfolio-backend
 cd frontend && npm run dev
 ```
 
@@ -21,4 +21,4 @@ docker compose up -d --build
 
 Then confirm all three containers are healthy with `docker compose ps` and report
 the URLs. If the backend container restarts in a loop, check `docker compose logs
-website-backend` — usually the DB wasn't healthy yet or the env creds are wrong.
+portfolio-backend` — usually the DB wasn't healthy yet or the env creds are wrong.

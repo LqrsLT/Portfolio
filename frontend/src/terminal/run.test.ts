@@ -1,41 +1,54 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { About, Cv, Host, Project, Skill } from '../api/types';
+import { CV_PDF_AVAILABLE } from '../assets';
 import { parse, resolve, runInput, type RunDeps } from './run';
 import type { CommandResult, Segment } from './types';
 
 const ABOUT: About = { intro: 'Hi, I am Lars.', email: 'lars@example.com' };
 
 const SKILLS: Skill[] = [
-  { name: 'C++' },
-  { name: 'React' },
-  { name: 'TypeScript' },
-  { name: 'Docker' },
-  { name: 'Linux' },
+  { slug: 'cpp', name: 'C++', kind: 'language', projectCount: 1 },
+  { slug: 'react', name: 'React', kind: 'tool', projectCount: 0 },
+  { slug: 'typescript', name: 'TypeScript', kind: 'language', projectCount: 0 },
+  { slug: 'docker', name: 'Docker', kind: 'tool', projectCount: 0 },
+  { slug: 'linux', name: 'Linux', kind: 'tool', projectCount: 0 },
 ];
 
 const PROJECTS: Project[] = [
   {
     slug: 'esread',
+    kind: 'project',
+    company: null,
     title: 'ESRead',
     startYear: 2026,
     endYear: null,
     shortDescription: 'short',
     longDescription: 'long',
-    imagePath: '',
-    altImage: '',
-    languages: ['C++'],
+    skills: [{ slug: 'cpp', name: 'C++', kind: 'language' }],
     links: [],
   },
   {
     slug: 'stringart',
+    kind: 'project',
+    company: null,
     title: 'StringArt',
     startYear: 2024,
     endYear: 2024,
     shortDescription: 'short',
     longDescription: 'long',
-    imagePath: '',
-    altImage: '',
-    languages: ['Python'],
+    skills: [{ slug: 'python', name: 'Python', kind: 'language' }],
+    links: [],
+  },
+  {
+    slug: 'digitect',
+    kind: 'work',
+    company: 'Digitect',
+    title: 'Software Developer Intern',
+    startYear: 2024,
+    endYear: null,
+    shortDescription: 'short',
+    longDescription: 'long',
+    skills: [{ slug: 'java', name: 'Java', kind: 'language' }],
     links: [],
   },
 ];
@@ -49,10 +62,11 @@ const CV: Cv = {
   profile: 'Embedded and web.',
   experience: [
     {
+      slug: 'somewhere',
       title: 'Developer',
       company: 'Somewhere',
-      startYear: '2024',
-      endYear: '2026',
+      startYear: 2024,
+      endYear: 2026,
       description: 'built things',
       bullets: ['a bullet'],
     },
@@ -61,8 +75,8 @@ const CV: Cv = {
     {
       degree: 'HBO ICT',
       school: 'Hogeschool Utrecht',
-      startYear: '2023',
-      endYear: '2027',
+      startYear: 2023,
+      endYear: 2027,
     },
   ],
   expertise: ['C++'],
@@ -95,6 +109,7 @@ function deps(
       setWorkspace: vi.fn(),
       sendMessage: vi.fn(() => true),
       presence: vi.fn(() => null),
+      openAdmin: vi.fn(),
       ...actionOverrides,
     },
   };
@@ -295,14 +310,13 @@ describe('runInput', () => {
     }
   });
 
-  it('prints the cv with a pdf link', async () => {
+  it('prints the cv, offering the pdf only when the build found one', async () => {
     const result = await runInput('cv', deps());
     expect(flatten(result)).toContain('Developer, Somewhere');
-    expect(segments(result)).toContainEqual({
-      kind: 'link',
-      text: 'download the pdf',
-      href: '/cv.pdf',
-    });
+    const offered = segments(result).some(
+      (segment) => 'href' in segment && segment.href === '/cv.pdf',
+    );
+    expect(offered).toBe(CV_PDF_AVAILABLE);
   });
 
   it('prints contact details as links', async () => {
@@ -312,6 +326,15 @@ describe('runInput', () => {
       text: 'lars@example.com',
       href: 'mailto:lars@example.com',
     });
+  });
+
+  it('opens the admin window and does not advertise itself', async () => {
+    const d = deps();
+    await runInput('admin', d);
+    expect(d.actions.openAdmin).toHaveBeenCalled();
+
+    // help is the site's own list, and admin is not part of the site
+    expect(flatten(await runInput('help', deps()))).not.toContain('admin');
   });
 
   it('switches to workspace 2 on map', async () => {

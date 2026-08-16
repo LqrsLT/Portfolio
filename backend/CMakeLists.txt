@@ -18,6 +18,9 @@ set(
     src/database/database.cpp
     src/database/queries.cpp
     src/host/host.cpp
+    src/http/proxy.cpp
+    src/admin/auth.cpp
+    src/admin/content.cpp
     src/chat/guard.cpp
     src/chat/handle.cpp
     src/chat/room.cpp

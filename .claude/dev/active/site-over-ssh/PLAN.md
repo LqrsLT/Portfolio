@@ -81,7 +81,7 @@ ssh/
   src/session.ts      the line loop: prompt, runInput, render, repeat
   src/registry.ts     COMMANDS with open replaced, map and admin dropped
   src/actions.ts      CommandActions for a client with no windows
-  src/api.ts          CommandApi against http://website-backend:5000
+  src/api.ts          CommandApi against http://portfolio-backend:5000
   src/ansi.ts         Segment[] -> ANSI, or plain when the client says so
 ```
 
@@ -97,7 +97,7 @@ in the compose service, unlike the other two services.
       and the optional-registry argument in `run.ts`.
 - [x] **4. ANSI rendering.** Colour by `TERM`, OSC 8 links, wrapping, and column
       alignment recomputed for the text you type.
-- [x] **5. Harden and containerise.** `website-ssh` in the compose stack, non-root,
+- [x] **5. Harden and containerise.** `portfolio-ssh` in the compose stack, non-root,
       caps and timeouts, host key on a named volume.
 - [ ] **6. Publish the invitation.** Blocked on how the service gets a public
       address, which is undecided. See `EXPOSURE.md`.
@@ -107,7 +107,7 @@ the compose stack, then against the container itself. Nothing so far needed the 
 
 ## Where it stands, 2026-08-02
 
-The service is finished and running. `docker compose up -d website-ssh` gives a real
+The service is finished and running. `docker compose up -d portfolio-ssh` gives a real
 ssh server on 2222 that serves live content from the backend.
 
 `ssh/scripts/smoke.mjs` drives a genuine ssh session and asserts the output, so this
