@@ -31,6 +31,7 @@ import {
   currentDetail,
   visibleWindows,
 } from '../../state/wmReducer';
+import type { WmAction } from '../../state/wmReducer';
 import type { CommandActions } from '../../terminal/types';
 import {
   clampSize,
@@ -64,6 +65,9 @@ const FLOAT_OFFSET = 12;
 
 // ctrl and an arrow nudge a floating window by this many pixels
 const KEY_RESIZE_STEP = 24;
+
+// how long a closing window is left up to be un-drawn, matching Window.css
+const WINDOW_EXIT_MS = 180;
 
 const RESIZE_KEYS: Record<string, { w: number; h: number } | undefined> = {
   ArrowRight: { w: KEY_RESIZE_STEP, h: 0 },
@@ -133,6 +137,13 @@ function Workspace1({ world }: { world: World }) {
   const detailSectionRef = useRef<HTMLElement | null>(null);
   const projectsSectionRef = useRef<HTMLElement | null>(null);
   const isFirstRender = useRef(true);
+  // the cascade belongs to the desktop coming up, so a window opened later has
+  // nothing to wait behind. captured once per mount, never set again.
+  const [cascadeIds] = useState(windows);
+  const staggerFor = (id: WindowId) => {
+    const index = cascadeIds.indexOf(id);
+    return `${index < 0 ? 0 : index * 120}ms`;
+  };
   const sectionRef = (id: WindowId) => {
     if (detailSlugOf(id)) {
       return detailSectionRef;
@@ -151,6 +162,42 @@ function Workspace1({ world }: { world: World }) {
 
   const [popBlocked, setPopBlocked] = useState(false);
   const [seamDragging, setSeamDragging] = useState(false);
+  // A closed window is un-drawn before the grid takes its space back, so it does
+  // not pop out of existence. The reducer only hears about it once that is done.
+  const [closing, setClosing] = useState<readonly WindowId[]>([]);
+  const closeTimers = useRef<number[]>([]);
+
+  useEffect(
+    () => () => closeTimers.current.forEach((pending) => clearTimeout(pending)),
+    [],
+  );
+
+  const closeWindow = (id: WindowId, slug?: string) => {
+    const closed: WmAction =
+      id === 'terminal'
+        ? { type: 'CLOSE_TERMINAL' }
+        : { type: 'CLOSE_DETAIL', slug };
+    if (reducedMotion) {
+      dispatch(closed);
+      return;
+    }
+    if (closing.includes(id)) {
+      return;
+    }
+    setClosing((ids) => [...ids, id]);
+    const timer = window.setTimeout(() => {
+      closeTimers.current = closeTimers.current.filter(
+        (pending) => pending !== timer,
+      );
+      setClosing((ids) => ids.filter((closingId) => closingId !== id));
+      dispatch(closed);
+    }, WINDOW_EXIT_MS);
+    closeTimers.current.push(timer);
+  };
+
+  const closingClass = (id: WindowId) =>
+    closing.includes(id) ? 'wm-window-closing pointer-events-none' : '';
+
   // matched per window, so a project in its own window never hides the map's offer
   const alreadyOpen = heldElsewhere(world.peers);
   const poppedProjects = new Set(
@@ -348,7 +395,7 @@ function Workspace1({ world }: { world: World }) {
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape' && openDetail) {
-      dispatch({ type: 'CLOSE_DETAIL' });
+      closeWindow(detailId(openDetail), openDetail);
     }
   };
 
@@ -387,12 +434,7 @@ function Workspace1({ world }: { world: World }) {
       focused: state.focused === id,
       onFocus,
       onClose: meta?.closable
-        ? () =>
-            dispatch(
-              id === 'terminal'
-                ? { type: 'CLOSE_TERMINAL' }
-                : { type: 'CLOSE_DETAIL', slug: slug ?? undefined },
-            )
+        ? () => closeWindow(id, slug ?? undefined)
         : undefined,
       onPopOut:
         meta?.poppable && isDesktop && !alreadyOpen.has(id)
@@ -410,10 +452,10 @@ function Workspace1({ world }: { world: World }) {
             <div
               key={id}
               ref={detailSlugOf(id) ? detailCardRef : undefined}
-              className={id === 'terminal' ? 'h-72' : undefined}
+              className={`${id === 'terminal' ? 'h-72' : ''} ${closingClass(id)}`}
               style={
                 {
-                  '--wm-stagger': `${windows.indexOf(id) * 120}ms`,
+                  '--wm-stagger': staggerFor(id),
                 } as React.CSSProperties
               }
             >
@@ -442,7 +484,7 @@ function Workspace1({ world }: { world: World }) {
               <div
                 key={id}
                 onKeyDown={floating ? onFloatingKeyDown(id) : undefined}
-                className={`absolute ${
+                className={`absolute ${closingClass(id)} ${
                   // a dragged window tracks the pointer, so no transition there
                   floating
                     ? 'z-20'
@@ -455,7 +497,7 @@ function Workspace1({ world }: { world: World }) {
                     transform: `translate(${rect.x}px, ${rect.y}px)`,
                     width: rect.w,
                     height: rect.h,
-                    '--wm-stagger': `${windows.indexOf(id) * 120}ms`,
+                    '--wm-stagger': staggerFor(id),
                   } as React.CSSProperties
                 }
               >
@@ -477,7 +519,9 @@ function Workspace1({ world }: { world: World }) {
               seams={seams}
               container={size}
               containerRef={element}
-              onResize={(id, at) => dispatch({ type: 'RESIZE_SEAM', id, at })}
+              onResize={(id, at) =>
+                dispatch({ type: 'RESIZE_SEAM', id, at, container: size })
+              }
               onDragging={setSeamDragging}
             />
           )}

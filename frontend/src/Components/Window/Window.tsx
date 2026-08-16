@@ -124,7 +124,9 @@ const Window = forwardRef<HTMLElement, WindowProps>(function Window(
           )}
         </span>
       </header>
-      <div className="min-h-0 flex-1 overflow-auto p-4">{children}</div>
+      <div className="wm-scrollbar min-h-0 flex-1 overflow-auto p-4">
+        {children}
+      </div>
       {/* two nested corner brackets, which reads as a grip from across the page */}
       {resizeGrip && (
         <div
