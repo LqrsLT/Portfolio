@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useThrowGesture, type ThrowRequest } from './useThrowGesture';
 
 afterEach(cleanup);
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 let clock = 0;
 const tick = (ms: number) => {
@@ -155,5 +158,30 @@ describe('useThrowGesture', () => {
     flick(screen.getByRole('button'), [10, 100], [210, 100], 40);
 
     expect(screen.getByTestId('flying').textContent).toBe('ESRead');
+  });
+
+  it('drops the pending timer when the row goes away mid flight', () => {
+    vi.useFakeTimers();
+    const view = render(<Probe send={() => true} />);
+
+    flick(screen.getByRole('button'), [10, 100], [210, 100], 40);
+    expect(vi.getTimerCount()).toBe(1);
+
+    view.unmount();
+
+    // left running, it would clear the card on a component that is already gone
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('drops the pending timer of a throw nobody caught', () => {
+    vi.useFakeTimers();
+    const view = render(<Probe send={() => false} />);
+
+    flick(screen.getByRole('button'), [10, 100], [210, 100], 40);
+    expect(vi.getTimerCount()).toBe(1);
+
+    view.unmount();
+
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

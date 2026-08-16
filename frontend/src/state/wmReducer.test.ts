@@ -123,8 +123,77 @@ describe('wmReducer', () => {
   });
 });
 
+describe('the terminal', () => {
+  const openTerminal = (state = initialWmState) =>
+    wmReducer(state, { type: 'OPEN_TERMINAL' });
+
+  it('is not there until someone opens it', () => {
+    expect(visibleWindows(initialWmState)).not.toContain('terminal');
+    expect(initialWmState.columns.flat()).not.toContain('terminal');
+  });
+
+  it('takes the first free seat and the caret', () => {
+    const s = openTerminal();
+    expect(visibleWindows(s)).toContain('terminal');
+    expect(tiledColumns(s)[0]).toEqual(['about', 'skills', 'terminal']);
+    expect(s.focused).toBe('terminal');
+  });
+
+  it('falls through to the next column when the first is full', () => {
+    // three projects fill column 2, and one of them is dragged into column 0
+    const full = wmReducer(
+      wmReducer(initialWmState, { type: 'OPEN_DETAIL', slug: 'esread' }),
+      {
+        type: 'TILE_WINDOW',
+        id: detailId('esread'),
+        column: 0,
+        neighbour: null,
+      },
+    );
+    expect(tiledColumns(full)[0]).toHaveLength(3);
+
+    const s = openTerminal(full);
+    expect(tiledColumns(s)[0]).not.toContain('terminal');
+    expect(tiledColumns(s)[1]).toContain('terminal');
+  });
+
+  it('opens an empty column when nothing else has room', () => {
+    let s = initialWmState;
+    for (const slug of ['esread', 'escam']) {
+      s = wmReducer(s, { type: 'OPEN_DETAIL', slug });
+    }
+    // both projects out of column 2, so 0 and 1 are full and 2 is empty
+    for (const slug of ['esread', 'escam']) {
+      s = wmReducer(s, {
+        type: 'TILE_WINDOW',
+        id: detailId(slug),
+        column: s.columns[0].length < 3 ? 0 : 1,
+        neighbour: null,
+      });
+    }
+    expect(tiledColumns(s)[2]).toEqual([]);
+
+    expect(tiledColumns(openTerminal(s))[2]).toEqual(['terminal']);
+  });
+
+  it('leaves the columns when it is closed, and gives the caret back', () => {
+    const s = wmReducer(openTerminal(), { type: 'CLOSE_TERMINAL' });
+    expect(visibleWindows(s)).not.toContain('terminal');
+    expect(s.columns.flat()).not.toContain('terminal');
+    expect(s.focused).toBe('about');
+  });
+
+  it('only focuses when it is already open', () => {
+    const s = openTerminal(openTerminal());
+    expect(s.columns.flat().filter((id) => id === 'terminal')).toHaveLength(1);
+    expect(s.focused).toBe('terminal');
+  });
+});
+
 describe('floating windows', () => {
-  const floated = float(initialWmState, 'terminal');
+  // the terminal has to be opened before it is anywhere to float from
+  const opened = wmReducer(initialWmState, { type: 'OPEN_TERMINAL' });
+  const floated = float(opened, 'terminal');
 
   it('takes a window out of the grid and focuses it', () => {
     expect(floated.focused).toBe('terminal');
@@ -138,7 +207,7 @@ describe('floating windows', () => {
 
   it('remembers where it came from without being told', () => {
     // its place in the columns is untouched, so putting it back needs no memory
-    expect(floated.columns).toEqual(initialWmState.columns);
+    expect(floated.columns).toEqual(opened.columns);
   });
 
   it('moves and resizes only while it floats', () => {
