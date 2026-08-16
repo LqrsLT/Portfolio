@@ -14,14 +14,14 @@ afterEach(cleanup);
 function fixture(slug: string, title: string) {
   return {
     slug,
+    kind: 'project',
+    company: null,
     title,
     startYear: 2026,
     endYear: null,
     shortDescription: 's',
     longDescription: 'l',
-    imagePath: '',
-    altImage: '',
-    languages: ['C++'],
+    skills: [{ slug: 'cpp', name: 'C++', kind: 'language' }],
     links: [],
   };
 }

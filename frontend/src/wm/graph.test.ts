@@ -1,41 +1,42 @@
 import { describe, expect, it } from 'vitest';
-import type { Project } from '../api/types';
-import { buildGraph, layout, techId } from './graph';
+import type { Project, ProjectSkill } from '../api/types';
+import { buildGraph, layout } from './graph';
 
-function project(slug: string, title: string, languages: string[]): Project {
+function skill(slug: string, name: string): ProjectSkill {
+  return { slug, name, kind: 'tool' };
+}
+
+function project(
+  slug: string,
+  title: string,
+  skills: ProjectSkill[],
+  over: Partial<Project> = {},
+): Project {
   return {
     slug,
+    kind: 'project',
+    company: null,
     title,
     startYear: 2026,
     endYear: null,
     shortDescription: 's',
     longDescription: 'l',
-    imagePath: '',
-    altImage: '',
-    languages,
+    skills,
     links: [],
+    ...over,
   };
 }
 
+const CPP = skill('cpp', 'C++');
+const ESP_IDF = skill('esp-idf', 'ESP-IDF');
+
 const PROJECTS: Project[] = [
-  project('esread', 'ESRead', ['C++', 'ESP-IDF', 'LVGL']),
-  project('escam', 'ESCam', ['C++', 'ESP-IDF', 'ESP-NOW']),
-  project('worldmap', 'WorldMap', ['Python']),
+  project('esread', 'ESRead', [CPP, ESP_IDF, skill('lvgl', 'LVGL')]),
+  project('escam', 'ESCam', [CPP, ESP_IDF, skill('esp-now', 'ESP-NOW')]),
+  project('worldmap', 'WorldMap', [skill('python', 'Python')]),
 ];
 
 const BOX = { w: 800, h: 600 };
-
-describe('techId', () => {
-  it('keeps plus signs apart from the letters around them', () => {
-    expect(techId('C++')).toBe('cpp');
-  });
-
-  it('slugifies punctuation and case', () => {
-    expect(techId('Bash/Shell')).toBe('bash-shell');
-    expect(techId('ESP-IDF')).toBe('esp-idf');
-    expect(techId('gRPC')).toBe('grpc');
-  });
-});
 
 describe('buildGraph', () => {
   it('makes one node per project and one per distinct technology', () => {
@@ -113,5 +114,31 @@ describe('layout', () => {
 
   it('returns nothing for an empty graph', () => {
     expect(layout({ nodes: [], edges: [] }, BOX).size).toBe(0);
+  });
+});
+
+describe('a job in the graph', () => {
+  const WITH_WORK = [
+    ...PROJECTS,
+    project('digitect', 'Software Developer Intern', [skill('java', 'Java')], {
+      kind: 'work',
+      company: 'Digitect',
+    }),
+  ];
+
+  it('is its own kind of node, named with the company', () => {
+    const node = buildGraph(WITH_WORK).nodes.find(
+      (n) => n.id === 'project:digitect',
+    );
+    expect(node?.kind).toBe('work');
+    expect(node?.label).toBe('Software Developer Intern, Digitect');
+  });
+
+  it('joins to its skills like anything else does', () => {
+    const graph = buildGraph(WITH_WORK);
+    expect(graph.edges).toContainEqual({
+      from: 'project:digitect',
+      to: 'tech:java',
+    });
   });
 });

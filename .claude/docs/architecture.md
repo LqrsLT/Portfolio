@@ -41,9 +41,15 @@ browser ──> frontend (nginx :3000)
 - Postgres 16 (alpine). Schema + seed in `db/init.sql`, applied on first container
   start via the compose volume mount (a schema change needs `docker compose down -v`
   to re-run, which wipes data).
-- Tables: `about`, `skills`, `projects`, `project_languages`, `project_links` and the
-  `resume_*` set. All the site's content lives here, so adding a project is a row,
-  not a code change.
+- Tables: `about`, `skills`, `projects`, `project_skills`, `project_links`,
+  `project_bullets` and the `resume_*` set. All the site's content lives here, so
+  adding a project is a row, not a code change.
+- **One vocabulary.** A tag on a project is a row in `skills`, joined through
+  `project_skills`, so the skills window is derived from what projects actually use
+  rather than declared separately. `skills.kind` is `language`, `tool` or `domain`.
+- **A job is a project row** with `kind = 'work'` and a `company`. The cv reads those
+  rows, the map draws them, and the projects window filters them out. One row, three
+  views, so they cannot disagree.
 
 ## Build and run
 

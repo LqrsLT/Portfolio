@@ -92,7 +92,7 @@ export default function MapWindow({ selection, onSelect }: MapProps) {
       onSelect(null);
       return;
     }
-    select(hit.kind, hit.ref);
+    select(hit.kind === 'tech' ? 'tech' : 'project', hit.ref);
   };
 
   return (
@@ -144,7 +144,9 @@ export default function MapWindow({ selection, onSelect }: MapProps) {
                 <button
                   type="button"
                   aria-pressed={active}
-                  onClick={() => select(node.kind, node.ref)}
+                  onClick={() =>
+                    select(node.kind === 'tech' ? 'tech' : 'project', node.ref)
+                  }
                   className={`w-full border px-2 py-1 text-left font-mono text-xs transition-colors motion-reduce:transition-none ${
                     active
                       ? 'border-accent text-accent'
@@ -153,7 +155,7 @@ export default function MapWindow({ selection, onSelect }: MapProps) {
                 >
                   {node.label}
                   <span className="ml-2 text-stroke/70">
-                    {node.kind === 'project' ? 'project' : 'tech'}
+                    {node.kind}
                   </span>
                 </button>
               </li>

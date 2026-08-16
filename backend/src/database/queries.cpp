@@ -57,6 +57,13 @@ namespace
     {
         return field.is_null() ? json(nullptr) : json(field.template as<int>());
     }
+
+    // only a work row has a company
+    template <typename Field>
+    json text_or_null(const Field& field)
+    {
+        return field.is_null() ? json(nullptr) : json(field.template as<std::string>());
+    }
 }  // namespace
 
 namespace QUERIES
@@ -86,11 +93,23 @@ namespace QUERIES
         return in_transaction(
             [](pqxx::work& txn) -> std::expected<json, DB_ERRORS>
             {
+                // the count is what makes the window derived rather than declared,
+                // so the most used skill comes first
+                const pqxx::result rows =
+                    txn.exec("SELECT s.slug, s.name, s.kind, COUNT(ps.project_id) AS uses "
+                             "FROM skills s "
+                             "LEFT JOIN project_skills ps ON ps.skill_id = s.id "
+                             "GROUP BY s.id, s.slug, s.name, s.kind, s.sort_order "
+                             "ORDER BY uses DESC, s.sort_order");
+
                 json payload = json::array();
-                for (const auto& row : txn.exec("SELECT name FROM skills ORDER BY sort_order"))
+                for (const auto& row : rows)
                 {
                     payload.push_back({
-                        {"name", row["name"].as<std::string>()}
+                        {"slug", row["slug"].as<std::string>()},
+                        {"name", row["name"].as<std::string>()},
+                        {"kind", row["kind"].as<std::string>()},
+                        {"projectCount", row["uses"].as<int>()}
                     });
                 }
                 return payload;
@@ -103,8 +122,8 @@ namespace QUERIES
             [](pqxx::work& txn) -> std::expected<json, DB_ERRORS>
             {
                 const pqxx::result rows =
-                    txn.exec("SELECT id, slug, start_year, end_year, title, "
-                             "short_description, long_description, image_path, alt_image "
+                    txn.exec("SELECT id, slug, kind, company, start_year, end_year, title, "
+                             "short_description, long_description "
                              "FROM projects ORDER BY sort_order");
 
                 json payload = json::array();
@@ -126,19 +145,31 @@ namespace QUERIES
                         });
                     }
 
+                    json skills = json::array();
+                    const pqxx::result skill_rows =
+                        txn.exec("SELECT s.slug, s.name, s.kind FROM project_skills ps "
+                                 "JOIN skills s ON s.id = ps.skill_id "
+                                 "WHERE ps.project_id = $1 ORDER BY s.sort_order",
+                                 pqxx::params{project_id});
+                    for (const auto& skill : skill_rows)
+                    {
+                        skills.push_back({
+                            {"slug", skill["slug"].as<std::string>()},
+                            {"name", skill["name"].as<std::string>()},
+                            {"kind", skill["kind"].as<std::string>()}
+                        });
+                    }
+
                     payload.push_back({
                         {"slug", row["slug"].as<std::string>()},
+                        {"kind", row["kind"].as<std::string>()},
+                        {"company", text_or_null(row["company"])},
                         {"title", row["title"].as<std::string>()},
                         {"startYear", year_or_null(row["start_year"])},
                         {"endYear", year_or_null(row["end_year"])},
                         {"shortDescription", row["short_description"].as<std::string>()},
                         {"longDescription", row["long_description"].as<std::string>()},
-                        {"imagePath", row["image_path"].as<std::string>()},
-                        {"altImage", row["alt_image"].as<std::string>()},
-                        {"languages",
-                         string_column(
-                             txn.exec("SELECT name FROM project_languages WHERE project_id = $1",
-                         pqxx::params{project_id}))},
+                        {"skills", skills},
                         {"links", links}
                     });
                 }
@@ -172,21 +203,25 @@ namespace QUERIES
                 };
                 payload["profile"] = profile_rows[0][0].as<std::string>();
 
+                // the cv reads the same rows the projects window does, filtered to
+                // the ones that are a job
                 json experience = json::array();
                 const pqxx::result experience_rows =
-                    txn.exec("SELECT id, title, company, start_year, end_year, description "
-                             "FROM resume_experience ORDER BY sort_order");
+                    txn.exec("SELECT id, slug, title, company, start_year, end_year, "
+                             "long_description FROM projects WHERE kind = 'work' "
+                             "ORDER BY sort_order");
                 for (const auto& row : experience_rows)
                 {
                     experience.push_back({
+                        {"slug", row["slug"].as<std::string>()},
                         {"title", row["title"].as<std::string>()},
-                        {"company", row["company"].as<std::string>()},
-                        {"startYear", row["start_year"].as<std::string>()},
-                        {"endYear", row["end_year"].as<std::string>()},
-                        {"description", row["description"].as<std::string>()},
+                        {"company", text_or_null(row["company"])},
+                        {"startYear", year_or_null(row["start_year"])},
+                        {"endYear", year_or_null(row["end_year"])},
+                        {"description", row["long_description"].as<std::string>()},
                         {"bullets",
-                         string_column(txn.exec("SELECT bullet FROM resume_experience_bullets "
-                                                "WHERE experience_id = $1 ORDER BY sort_order", pqxx::params{row["id"].as<int>()}))}
+                         string_column(txn.exec("SELECT bullet FROM project_bullets "
+                                                "WHERE project_id = $1 ORDER BY sort_order", pqxx::params{row["id"].as<int>()}))}
                     });
                 }
                 payload["experience"] = experience;
@@ -198,16 +233,17 @@ namespace QUERIES
                 for (const auto& row : education_rows)
                 {
                     education.push_back({
-                        {"degree",    row["degree"].as<std::string>()    },
-                        {"school",    row["school"].as<std::string>()    },
-                        {"startYear", row["start_year"].as<std::string>()},
-                        {"endYear",   row["end_year"].as<std::string>()  }
+                        {"degree",    row["degree"].as<std::string>()},
+                        {"school",    row["school"].as<std::string>()},
+                        {"startYear", year_or_null(row["start_year"])},
+                        {"endYear",   year_or_null(row["end_year"])  }
                     });
                 }
                 payload["education"] = education;
 
                 payload["expertise"] = string_column(
-                    txn.exec("SELECT name FROM resume_expertise ORDER BY sort_order"));
+                    txn.exec("SELECT name FROM skills WHERE kind = 'domain' "
+                             "ORDER BY sort_order"));
 
                 json references = json::array();
                 for (const auto& row : txn.exec("SELECT name, title FROM resume_references"))
