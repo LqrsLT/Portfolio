@@ -1,4 +1,5 @@
 import type { Host, Project } from '../api/types';
+import { CV_PDF, CV_PDF_AVAILABLE } from '../assets';
 import { yearRange } from '../windows/years';
 import { isAbort } from './abort';
 import { hostFacts } from './host';
@@ -21,7 +22,6 @@ import {
 } from './types';
 
 const GITHUB_URL = 'https://github.com/LarsLT';
-const CV_PDF = '/cv.pdf';
 
 const LOGO = ['  _    _____', ' | |  |_   _|', ' | |__  | |', ' |____| |_|'];
 
@@ -266,8 +266,10 @@ const cv: Command = {
             ),
           ),
         ),
-        blank(),
-        line(link('download the pdf', CV_PDF)),
+        // nothing to offer until the pdf is in the repo
+        ...(CV_PDF_AVAILABLE
+          ? [blank(), line(link('download the pdf', CV_PDF))]
+          : []),
       ],
     };
   },

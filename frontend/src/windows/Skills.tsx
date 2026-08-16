@@ -28,8 +28,9 @@ function Group({ title, skills }: { title: string; skills: Skill[] }) {
           >
             {skill.name}
             {skill.projectCount > 0 && (
-              <span className="text-stroke/60" aria-label="projects using it">
+              <span className="text-stroke/60">
                 {skill.projectCount}
+                <span className="sr-only"> projects use it</span>
               </span>
             )}
           </li>

@@ -5,7 +5,6 @@ import type { Cv, Project, Skill } from '../api/types';
 // data question now, answered by the slug in the skills table.
 const SKILL_ALIASES: Record<string, string> = {
   cplusplus: 'cpp',
-  js: 'javascript',
   ts: 'typescript',
   py: 'python',
   sh: 'bash',

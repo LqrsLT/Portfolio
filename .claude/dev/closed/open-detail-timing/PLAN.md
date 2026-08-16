@@ -62,24 +62,24 @@ part of. A tile opened by a throw is worse again, since `DesktopInner` already w
 
 ## Steps
 
-- [ ] **1. Scope the stagger to the windows present at first render.** Capture the
+- [x] **1. Scope the stagger to the windows present at first render.** Capture the
       window list once in a ref at mount; an id in that list keeps `index * 120ms`,
       anything else gets `0ms`. Both call sites, `Desktop.tsx:411` and `:453`.
-- [ ] **2. Check what a workspace switch does.** `Workspace1` unmounts when ws2 is
+- [x] **2. Check what a workspace switch does.** `Workspace1` unmounts when ws2 is
       showing, so coming back remounts every window and replays the cascade. Decide
       whether arriving at a workspace should cascade (probably yes, it is a fresh
       paint) and make sure the ref is captured per mount so it does.
-- [ ] **3. Retime the entrance.** With the delay gone, try `wm-window-in` at roughly
+- [x] **3. Retime the entrance.** With the delay gone, try `wm-window-in` at roughly
       the reflow's 300ms and watch a click at both breakpoints. The target is one
       motion, not a handoff.
 - [ ] **4. Watch the throw path.** `DesktopInner` lands a caught project after
       `flightMs`; confirm the card's flight now hands straight over to the tile
       drawing in, with no gap between them.
-- [ ] **5. Test it.** `Desktop.test.tsx` renders the real desktop, so it can assert
+- [x] **5. Test it.** `Desktop.test.tsx` renders the real desktop, so it can assert
       that a window opened after mount carries a zero delay while the five original
       ones keep their cascade. This is exactly the class of bug the remake's testing
       lesson is about: every layer was individually fine and the feel was wrong.
-- [ ] **6. Verify.** `npm run build` and `npm run lint` green.
+- [x] **6. Verify.** `npm run build` and `npm run lint` green.
 
 ## Decisions
 
@@ -94,3 +94,22 @@ part of. A tile opened by a throw is worse again, since `DesktopInner` already w
 - Should a tile opened on demand use the same `wm-window-in` at all? An entrance that
   reads as "this is arriving now" may want to be a different shape from the one that
   reads as "the desktop is coming up", rather than the same keyframes run faster.
+
+## What was done, 2026-08-01
+
+- The mount window list is captured with `useState` in `Workspace1`, and `staggerFor`
+  gives anything outside it `0ms`. State rather than a ref because the
+  `react-hooks/refs` lint rule refuses a ref read during render, and this value is
+  read while rendering.
+- `Workspace1` unmounts on a workspace switch, so the capture happens again on the
+  way back and arriving at a workspace still cascades. Step 2 needed no code.
+- `wm-window-in` is 300ms now, matching the reflow, so a tile finishes about when its
+  seat settles.
+- `Desktop.test.tsx` covers both halves: the five windows up at first paint keep
+  `0/120/240ms`, and a project opened by a click carries `0ms`. Against the old code
+  that second assertion reports `600ms`, which is exactly the bug described above.
+- `npm run build`, `npm run lint` and all 334 tests are green.
+
+Step 4, the throw path, is a browser check rather than a code change: the flight
+already waits `flightMs` before dispatching, and the tile now draws the moment it
+lands. Confirm it during the release's browser pass.

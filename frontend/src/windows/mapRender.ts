@@ -57,7 +57,7 @@ export interface RenderInput {
 }
 
 export function nodeRadius(node: GraphNode): number {
-  return node.kind === 'project' ? PROJECT_RADIUS : TECH_RADIUS;
+  return node.kind === 'tech' ? TECH_RADIUS : PROJECT_RADIUS;
 }
 
 // Which nodes an edge of the selection touches, so the renderer can light the
@@ -83,7 +83,7 @@ export function neighbours(
 }
 
 // Who gets to keep their label when space runs out: the lit neighbourhood, then
-// projects, then the rest.
+// projects and jobs, then the technologies.
 export function labelOrder(
   graph: Graph,
   lit: Set<string>,
@@ -93,7 +93,7 @@ export function labelOrder(
     if (dimming && lit.has(node.id)) {
       return 0;
     }
-    return node.kind === 'project' ? 1 : 2;
+    return node.kind === 'tech' ? 2 : 1;
   };
   return [...graph.nodes].sort((a, b) => rank(a) - rank(b));
 }
@@ -162,8 +162,9 @@ export function draw(ctx: CanvasRenderingContext2D, input: RenderInput): void {
 
     ctx.beginPath();
     ctx.arc(position.x, position.y, radius, 0, Math.PI * 2);
-    // projects are filled discs, technologies are rings
-    if (node.kind === 'project') {
+    // projects are filled discs, technologies are rings. a job is a project row,
+    // so it draws like one.
+    if (node.kind !== 'tech') {
       ctx.fill();
     } else {
       ctx.stroke();

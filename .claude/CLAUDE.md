@@ -1,4 +1,4 @@
-# website — Lars's portfolio site
+# Portfolio — Lars's portfolio site
 
 Personal portfolio website. React frontend, C++ API backend, Postgres for content.
 
@@ -59,7 +59,7 @@ release onto the Pi is the open work, tracked in `.claude/dev/active/release/`.
    only from branches the human already pushed. See `.claude/rules/git.md`.
 8. **Verification rule.** A frontend change ends with `npm run build` (and
    `npm run lint`) green. A backend change ends with a successful CMake build (or
-   `docker compose build website-backend`). Say so when reporting done.
+   `docker compose build portfolio-backend`). Say so when reporting done.
 
 ## Build and run
 
@@ -68,7 +68,7 @@ release onto the Pi is the open work, tracked in `.claude/dev/active/release/`.
 docker compose up -d --build          # frontend :3000, backend :5000, db :5432
 
 # frontend dev loop (hot reload, /api proxied to :5000)
-docker compose up -d website-db website-backend
+docker compose up -d portfolio-db portfolio-backend
 cd frontend && npm run dev
 
 # backend local build (needs vcpkg; docker build is the no-setup alternative)

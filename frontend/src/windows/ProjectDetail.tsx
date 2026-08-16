@@ -26,7 +26,7 @@ export default function ProjectDetail({ slug }: { slug: string }) {
     <div className="flex flex-col gap-3">
       <div className="flex items-baseline gap-3">
         <h2 className="font-sans text-xl">{project.title}</h2>
-        {years && <span className="font-mono text-xs text-stroke/50">{years}</span>}
+        {years && <span className="font-mono text-xs text-stroke/70">{years}</span>}
       </div>
       <p className="max-w-prose text-sm leading-relaxed text-stroke/80">
         {project.longDescription || project.shortDescription}
