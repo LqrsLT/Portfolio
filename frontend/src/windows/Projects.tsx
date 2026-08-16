@@ -56,7 +56,7 @@ export default function Projects({
             <span className="flex items-center gap-2 font-mono text-sm">
               <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" />
               {project.title}
-              <span className="ml-auto text-xs text-stroke/50">
+              <span className="ml-auto text-xs text-stroke/70">
                 {yearRange(project.startYear, project.endYear)}
               </span>
             </span>
@@ -66,7 +66,7 @@ export default function Projects({
               type="button"
               aria-label={`open ${project.title} in its own window`}
               onClick={() => onPopOut(project.slug)}
-              className="border-l border-stroke/20 px-3 text-stroke/50 transition-colors hover:text-accent focus-visible:text-accent motion-reduce:transition-none"
+              className="border-l border-stroke/20 px-3 text-stroke/70 transition-colors hover:text-accent focus-visible:text-accent motion-reduce:transition-none"
             >
               <SquareArrowOutUpRight
                 size={16}

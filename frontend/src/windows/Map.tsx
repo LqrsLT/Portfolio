@@ -152,7 +152,7 @@ export default function MapWindow({ selection, onSelect }: MapProps) {
                   }`}
                 >
                   {node.label}
-                  <span className="ml-2 text-stroke/50">
+                  <span className="ml-2 text-stroke/70">
                     {node.kind === 'project' ? 'project' : 'tech'}
                   </span>
                 </button>

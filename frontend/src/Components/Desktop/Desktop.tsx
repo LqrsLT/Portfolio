@@ -594,7 +594,7 @@ function Workspace2({ world }: { world: World }) {
               <Hint id="map-across" when={world.peers.length > 0} />
             </div>
             {mapIsOut ? (
-              <p className="border border-stroke/30 px-3 py-2 text-stroke/50">
+              <p className="border border-stroke/30 px-3 py-2 text-stroke/70">
                 the map is open in its own window already.
               </p>
             ) : (
@@ -618,9 +618,9 @@ function Workspace2({ world }: { world: World }) {
               </p>
             )}
             {world.peers.length === 0 ? (
-              <p className="mt-3 text-stroke/50">no second window yet</p>
+              <p className="mt-3 text-stroke/70">no second window yet</p>
             ) : (
-              <div className="mt-3 text-stroke/50">
+              <div className="mt-3 text-stroke/70">
                 <p>
                   {world.peers.length + 1} windows, {world.tier}
                 </p>
@@ -792,7 +792,7 @@ function PopMode({ id }: { id: WindowId }) {
             </div>
           ))}
           {held.length === 0 && (
-            <p className="m-auto font-mono text-sm text-stroke/50">
+            <p className="m-auto font-mono text-sm text-stroke/70">
               empty. drag a project onto this window to put it here.
             </p>
           )}
