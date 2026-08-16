@@ -59,7 +59,7 @@ describe('Seams', () => {
       key: 'ArrowDown',
     });
     expect(onResize.mock.calls[0][0]).toBe('row:0:0');
-    expect(onResize.mock.calls[0][1]).toBeCloseTo(1 / 3 + 0.02);
+    expect(onResize.mock.calls[0][1]).toBeCloseTo(0.5 + 0.02);
   });
 
   it('sends a seam to its limits with home and end', () => {
@@ -78,7 +78,7 @@ describe('Seams', () => {
     fireEvent.keyDown(screen.getByRole('separator', { name: ROW }), {
       key: 'End',
     });
-    // past its own neighbour, stopping with both windows below it at the minimum
-    expect(onResize.mock.calls[0][1]).toBeCloseTo(1 - 2 * 0.12);
+    // the window under it keeps its minimum, so the seam stops short of the next
+    expect(onResize.mock.calls[0][1]).toBeCloseTo(1 - 0.12);
   });
 });

@@ -9,7 +9,7 @@ import { formatClock } from './clock';
 interface BarProps {
   workspace: WorkspaceId;
   onWorkspace: (ws: WorkspaceId) => void;
-  terminalFocused: boolean;
+  terminalOpen: boolean;
   onTerminal: () => void;
 }
 
@@ -19,7 +19,7 @@ const GITHUB_URL = 'https://github.com/LarsLT';
 export default function Bar({
   workspace,
   onWorkspace,
-  terminalFocused,
+  terminalOpen,
   onTerminal,
 }: BarProps) {
   const [now, setNow] = useState(() => new Date());
@@ -57,13 +57,13 @@ export default function Bar({
         <span className="text-stroke/70">~ lars</span>
       </div>
       <div className="flex items-center gap-4">
-        {/* the terminal is always there, so this puts the caret in it */}
         <button
           type="button"
-          aria-label="focus the terminal"
+          aria-label={terminalOpen ? 'close the terminal' : 'open the terminal'}
+          aria-pressed={terminalOpen}
           onClick={onTerminal}
           className={`transition-colors hover:text-accent focus-visible:text-accent motion-reduce:transition-none ${
-            terminalFocused ? 'text-accent' : ''
+            terminalOpen ? 'text-accent' : ''
           }`}
         >
           <SquareTerminal size={16} strokeWidth={1.5} aria-hidden="true" />

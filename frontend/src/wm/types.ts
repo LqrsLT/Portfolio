@@ -65,7 +65,7 @@ const FIXED: Record<string, WmWindow> = {
   terminal: {
     id: 'terminal',
     title: 'terminal',
-    closable: false,
+    closable: true,
     poppable: true,
   },
   map: { id: 'map', title: 'map', closable: false, poppable: true },

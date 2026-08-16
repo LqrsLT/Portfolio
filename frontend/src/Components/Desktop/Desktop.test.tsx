@@ -492,6 +492,30 @@ describe('throwing a project out of the desktop', () => {
   });
 });
 
+describe('the terminal', () => {
+  it('is closed until the bar button opens it, and closes again', async () => {
+    render(<Desktop />);
+    await screen.findByLabelText('about');
+    expect(screen.queryByLabelText('terminal')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'open the terminal' }));
+    await waitFor(() => expect(screen.getByLabelText('terminal')).toBeDefined());
+
+    fireEvent.click(screen.getByRole('button', { name: 'close the terminal' }));
+    await waitFor(() => expect(screen.queryByLabelText('terminal')).toBeNull());
+  });
+
+  it('closes from its own title bar too', async () => {
+    render(<Desktop />);
+    await screen.findByLabelText('about');
+    fireEvent.click(screen.getByRole('button', { name: 'open the terminal' }));
+    await waitFor(() => expect(screen.getByLabelText('terminal')).toBeDefined());
+
+    fireEvent.click(screen.getByRole('button', { name: 'close terminal' }));
+    await waitFor(() => expect(screen.queryByLabelText('terminal')).toBeNull());
+  });
+});
+
 describe('opening and closing a project', () => {
   async function open(name: RegExp) {
     const row = (await screen.findAllByRole('button', { name }))[0];

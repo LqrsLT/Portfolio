@@ -45,7 +45,7 @@ export interface Spot {
 }
 
 export const DEFAULT_COLUMNS: Columns = [
-  ['about', 'skills', 'terminal'],
+  ['about', 'skills'],
   ['projects', 'cv'],
   [],
 ];
@@ -62,14 +62,19 @@ function isDetail(id: WindowId): boolean {
   return windowKind(id) === 'detail';
 }
 
-// Any window may sit in any column that exists. Only opening a project brings a new
-// column into being, so an empty one takes nothing but a project.
+// a window that arrives on demand rather than with the page, so it may start a column
+function opensColumn(id: WindowId): boolean {
+  return isDetail(id) || id === 'terminal';
+}
+
+// Any window may sit in any column that exists. Only a window someone opened brings
+// a new column into being, so an empty one takes nothing that was there from the off.
 export function canHold(
   columns: Columns,
   column: number,
   id: WindowId,
 ): boolean {
-  return columns[column].length > 0 || isDetail(id);
+  return columns[column].length > 0 || opensColumn(id);
 }
 
 function roomIn(columns: Columns, column: number, id: WindowId): boolean {

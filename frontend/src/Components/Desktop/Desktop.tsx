@@ -31,6 +31,7 @@ import {
   currentDetail,
   visibleWindows,
 } from '../../state/wmReducer';
+import type { WmAction } from '../../state/wmReducer';
 import type { CommandActions } from '../../terminal/types';
 import {
   clampSize,
@@ -172,8 +173,12 @@ function Workspace1({ world }: { world: World }) {
   );
 
   const closeWindow = (id: WindowId, slug?: string) => {
+    const closed: WmAction =
+      id === 'terminal'
+        ? { type: 'CLOSE_TERMINAL' }
+        : { type: 'CLOSE_DETAIL', slug };
     if (reducedMotion) {
-      dispatch({ type: 'CLOSE_DETAIL', slug });
+      dispatch(closed);
       return;
     }
     if (closing.includes(id)) {
@@ -185,7 +190,7 @@ function Workspace1({ world }: { world: World }) {
         (pending) => pending !== timer,
       );
       setClosing((ids) => ids.filter((closingId) => closingId !== id));
-      dispatch({ type: 'CLOSE_DETAIL', slug });
+      dispatch(closed);
     }, WINDOW_EXIT_MS);
     closeTimers.current.push(timer);
   };
@@ -687,8 +692,10 @@ function DesktopInner() {
       <Bar
         workspace={state.workspace}
         onWorkspace={(ws) => dispatch({ type: 'SET_WORKSPACE', ws })}
-        terminalFocused={state.focused === 'terminal'}
-        onTerminal={() => dispatch({ type: 'FOCUS', id: 'terminal' })}
+        terminalOpen={state.terminalOpen}
+        onTerminal={() =>
+          dispatch({ type: state.terminalOpen ? 'CLOSE_TERMINAL' : 'OPEN_TERMINAL' })
+        }
       />
       {state.workspace === 1 ? (
         <Workspace1 world={world} />
