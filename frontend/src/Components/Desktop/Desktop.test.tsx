@@ -491,3 +491,123 @@ describe('throwing a project out of the desktop', () => {
     expect(tosses()).toEqual([]);
   });
 });
+
+describe('the terminal', () => {
+  it('is closed until the bar button opens it, and closes again', async () => {
+    render(<Desktop />);
+    await screen.findByLabelText('about');
+    expect(screen.queryByLabelText('terminal')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'open the terminal' }));
+    await waitFor(() => expect(screen.getByLabelText('terminal')).toBeDefined());
+
+    fireEvent.click(screen.getByRole('button', { name: 'close the terminal' }));
+    await waitFor(() => expect(screen.queryByLabelText('terminal')).toBeNull());
+  });
+
+  it('closes from its own title bar too', async () => {
+    render(<Desktop />);
+    await screen.findByLabelText('about');
+    fireEvent.click(screen.getByRole('button', { name: 'open the terminal' }));
+    await waitFor(() => expect(screen.getByLabelText('terminal')).toBeDefined());
+
+    fireEvent.click(screen.getByRole('button', { name: 'close terminal' }));
+    await waitFor(() => expect(screen.queryByLabelText('terminal')).toBeNull());
+  });
+});
+
+describe('opening and closing a project', () => {
+  async function open(name: RegExp) {
+    const row = (await screen.findAllByRole('button', { name }))[0];
+    fireEvent.click(row);
+  }
+
+  // the wrapper the window sits in is what carries the leaving state
+  function wrapperOf(title: string) {
+    return screen.getByLabelText(title).parentElement as HTMLElement;
+  }
+
+  it('gives a second project its own window instead of swapping the content', async () => {
+    render(<Desktop />);
+    await open(/ESRead/);
+    await screen.findByLabelText('esread');
+
+    await open(/ESCam/);
+    await screen.findByLabelText('escam');
+
+    // both are up, so the second one arriving reads as a window, not an edit
+    expect(screen.getByLabelText('esread')).toBeDefined();
+  });
+
+  it('un-draws a closed project before the grid takes its space back', async () => {
+    render(<Desktop />);
+    await open(/ESRead/);
+    await screen.findByLabelText('esread');
+
+    fireEvent.click(screen.getByRole('button', { name: 'close esread' }));
+
+    // still up, on its way out, and out of reach while it leaves
+    expect(wrapperOf('esread').className).toMatch(/wm-window-closing/);
+    expect(wrapperOf('esread').className).toMatch(/pointer-events-none/);
+
+    await waitFor(() => expect(screen.queryByLabelText('esread')).toBeNull());
+  });
+
+  it('leaves the projects that stay open alone', async () => {
+    render(<Desktop />);
+    await open(/ESRead/);
+    await screen.findByLabelText('esread');
+    await open(/ESCam/);
+    await screen.findByLabelText('escam');
+
+    fireEvent.click(screen.getByRole('button', { name: 'close escam' }));
+
+    expect(wrapperOf('esread').className).not.toMatch(/wm-window-closing/);
+    await waitFor(() => expect(screen.queryByLabelText('escam')).toBeNull());
+    expect(screen.getByLabelText('esread')).toBeDefined();
+  });
+
+  it('closes on escape too, the same way', async () => {
+    render(<Desktop />);
+    await open(/ESRead/);
+    const detail = await screen.findByLabelText('esread');
+
+    fireEvent.keyDown(detail, { key: 'Escape' });
+
+    expect(wrapperOf('esread').className).toMatch(/wm-window-closing/);
+    await waitFor(() => expect(screen.queryByLabelText('esread')).toBeNull());
+  });
+});
+
+describe('the opening cascade', () => {
+  // the delay lives on the wrapper the window sits in
+  function delayOf(title: string) {
+    const section = screen.getAllByLabelText(title)[0];
+    const wrapper = section.parentElement as HTMLElement;
+    return wrapper.style.getPropertyValue('--wm-stagger');
+  }
+
+  it('cascades the windows that are up when the desktop paints', async () => {
+    render(<Desktop />);
+    await screen.findByLabelText('about');
+
+    expect(delayOf('about')).toBe('0ms');
+    expect(delayOf('projects')).toBe('120ms');
+    expect(delayOf('skills')).toBe('240ms');
+  });
+
+  it('draws a project opened later with no delay at all', async () => {
+    render(<Desktop />);
+    const row = (await screen.findAllByRole('button', { name: /ESRead/ }))[0];
+
+    fireEvent.click(row);
+
+    await waitFor(() =>
+      expect(screen.getAllByText('ESRead').length).toBeGreaterThan(1),
+    );
+    // a detail window is labelled by its slug
+    expect(delayOf('esread')).toBe('0ms');
+    // and the cascade the desktop came up with is untouched
+    expect(delayOf('skills')).toBe('240ms');
+  });
+});

@@ -45,7 +45,7 @@ export interface Spot {
 }
 
 export const DEFAULT_COLUMNS: Columns = [
-  ['about', 'skills', 'terminal'],
+  ['about', 'skills'],
   ['projects', 'cv'],
   [],
 ];
@@ -62,14 +62,19 @@ function isDetail(id: WindowId): boolean {
   return windowKind(id) === 'detail';
 }
 
-// Any window may sit in any column that exists. Only opening a project brings a new
-// column into being, so an empty one takes nothing but a project.
+// a window that arrives on demand rather than with the page, so it may start a column
+function opensColumn(id: WindowId): boolean {
+  return isDetail(id) || id === 'terminal';
+}
+
+// Any window may sit in any column that exists. Only a window someone opened brings
+// a new column into being, so an empty one takes nothing that was there from the off.
 export function canHold(
   columns: Columns,
   column: number,
   id: WindowId,
 ): boolean {
-  return columns[column].length > 0 || isDetail(id);
+  return columns[column].length > 0 || opensColumn(id);
 }
 
 function roomIn(columns: Columns, column: number, id: WindowId): boolean {
@@ -149,6 +154,47 @@ function withFloors(
       return loose > 0 ? (raw[i] / loose) * room : room / giving;
     });
   }
+  return out;
+}
+
+// how much a run of regions can give up before every one of them is at its floor
+function slack(
+  sizes: readonly number[],
+  floors: readonly number[],
+  from: number,
+  to: number,
+): number {
+  let total = 0;
+  for (let i = from; i < to; i += 1) {
+    total += Math.max(sizes[i] - floors[i], 0);
+  }
+  return total;
+}
+
+// A seam sits between region `index` and the one after it. What that pair cannot
+// absorb carries on to the next seam, until everything in the way is at its floor.
+function cascade(
+  sizes: readonly number[],
+  floors: readonly number[],
+  index: number,
+  delta: number,
+): number[] {
+  const out = [...sizes];
+  const forward = delta > 0;
+  const step = forward ? 1 : -1;
+  let left = Math.abs(delta);
+
+  for (
+    let i = forward ? index + 1 : index;
+    i >= 0 && i < out.length && left > 0;
+    i += step
+  ) {
+    const given = Math.min(left, Math.max(out[i] - floors[i], 0));
+    out[i] -= given;
+    left -= given;
+  }
+  // the region the seam is being pulled away from keeps only what was freed
+  out[forward ? index : index + 1] += Math.abs(delta) - left;
   return out;
 }
 
@@ -255,21 +301,22 @@ export function seams(
 
     // between this column and the next one that has anything in it
     if (n < live.length - 1) {
-      const pair = w + widths[n + 1];
+      const columnFloors = live.map((of) => minColumn(of));
       out.push({
         id: `col:${column}`,
         axis: 'x',
         at: x + w,
         from: 0,
         to: 1,
-        min: x + minColumn(column),
-        max: x + pair - minColumn(live[n + 1]),
+        min: x + w - slack(widths, columnFloors, 0, n + 1),
+        max: x + w + slack(widths, columnFloors, n + 1, widths.length),
         label: `width of column ${n + 1}`,
       });
     }
 
+    const rowFloors = ids.map((id) => minRow(id));
     let y = 0;
-    ids.forEach((id, i) => {
+    ids.forEach((_, i) => {
       y += heights[i];
       if (i < ids.length - 1) {
         out.push({
@@ -278,8 +325,8 @@ export function seams(
           at: y,
           from: x,
           to: x + w,
-          min: y - heights[i] + minRow(id),
-          max: y + heights[i + 1] - minRow(ids[i + 1]),
+          min: y - slack(heights, rowFloors, 0, i + 1),
+          max: y + slack(heights, rowFloors, i + 1, heights.length),
           label: `height of window ${i + 1} in column ${n + 1}`,
         });
       }
@@ -293,16 +340,28 @@ export function clampSeam(seam: Seam, value: number): number {
   return Math.min(Math.max(value, seam.min), Math.max(seam.min, seam.max));
 }
 
-// A seam drag moves weight between its two neighbours and leaves the total alone,
-// so no window outside the pair changes size.
+// The run the seam belongs to keeps the scale it had, so a column that is empty
+// today does not come back oversized next to the ones that were rewritten.
+function weigh(
+  sizes: readonly number[],
+  weights: Weights,
+  of: readonly number[],
+): number[] {
+  const total = of.reduce((sum, i) => sum + Math.max(weights[i] ?? 1, 0), 0);
+  return sizes.map((size) => size * total);
+}
+
+// A seam drag pushes as far as the whole column or row can give, not just as far as
+// its own two neighbours can.
 export function applySeam(
   columns: Columns,
   columnWeights: Weights,
   rowWeights: readonly Weights[],
   seamId: string,
   at: number,
+  container?: Size,
 ): { columnWeights: Weights; rowWeights: readonly Weights[] } {
-  const seam = seams(columns, columnWeights, rowWeights).find(
+  const seam = seams(columns, columnWeights, rowWeights, container).find(
     (s) => s.id === seamId,
   );
   if (!seam) {
@@ -311,40 +370,40 @@ export function applySeam(
 
   const landed = clampSeam(seam, at);
   const [kind, first, row] = seamId.split(':');
+  const boundary = (sizes: readonly number[], through: number) =>
+    sizes.slice(0, through + 1).reduce((sum, v) => sum + v, 0);
 
   if (kind === 'col') {
     const live = occupied(columns);
     const n = live.indexOf(Number(first));
-    const widths = shares(columnWeights, live);
-    const start = widths.slice(0, n).reduce((sum, v) => sum + v, 0);
-    const pair = widths[n] + widths[n + 1];
-    const share = (landed - start) / pair;
+    const widths = columnShares(columns, columnWeights, live, container);
+    const floors = live.map((column) =>
+      columnFloor(columns, column, live.length, container),
+    );
+    const moved = weigh(
+      cascade(widths, floors, n, landed - boundary(widths, n)),
+      columnWeights,
+      live,
+    );
 
-    const a = Number(first);
-    const b = live[n + 1];
-    const total = (columnWeights[a] ?? 1) + (columnWeights[b] ?? 1);
     const next = [...columnWeights];
-    next[a] = total * share;
-    next[b] = total * (1 - share);
+    live.forEach((column, k) => {
+      next[column] = moved[k];
+    });
     return { columnWeights: next, rowWeights };
   }
 
   const column = Number(first);
   const i = Number(row);
   const ids = columns[column];
-  const heights = shares(
-    rowWeights[column] ?? [],
+  const current = rowWeights[column] ?? [];
+  const heights = rowShares(ids, current, container);
+  const floors = ids.map((id) => rowFloor(id, ids.length, container));
+  const nextRow = weigh(
+    cascade(heights, floors, i, landed - boundary(heights, i)),
+    current,
     ids.map((_, k) => k),
   );
-  const start = heights.slice(0, i).reduce((sum, v) => sum + v, 0);
-  const pair = heights[i] + heights[i + 1];
-  const share = (landed - start) / pair;
-
-  const current = rowWeights[column] ?? [];
-  const total = (current[i] ?? 1) + (current[i + 1] ?? 1);
-  const nextRow = [...current];
-  nextRow[i] = total * share;
-  nextRow[i + 1] = total * (1 - share);
 
   const next = rowWeights.map((w, k) => (k === column ? nextRow : w));
   return { columnWeights, rowWeights: next };

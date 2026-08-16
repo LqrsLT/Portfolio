@@ -1,8 +1,9 @@
 name: Tests
 
-# Placeholder wiring: runs the frontend test script when one exists.
-# The remake decides the test runner (vitest is the likely pick); until a "test"
-# script lands in frontend/package.json this job is a fast no-op.
+# Typechecks the frontend, then runs the vitest suite.
+# Typecheck runs first because a type error is cheaper to read than a failing test,
+# and because nothing else in CI catches one: the build job runs vite, which strips
+# types without checking them.
 # Backend tests get their own job here once the backend has a test target.
 
 on:
@@ -27,6 +28,9 @@ jobs:
 
       - name: Install
         run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
 
       - name: Run tests (if present)
         run: npm test --if-present

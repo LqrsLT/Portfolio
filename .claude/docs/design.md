@@ -1,9 +1,9 @@
 # Design — the window-manager portfolio
 
 The site is a fake window manager. One browser tab is a Hyprland-style desktop:
-content areas (about, projects, skills, cv) are tiled windows and the terminal
-floats above the grid. A second real browser window, "the map", stays in sync with
-the first.
+content areas (about, projects, skills, cv) are tiled windows and the terminal is
+one more tile, opened when it is wanted. A second real browser window, "the map",
+stays in sync with the first.
 
 Approved 2026-07-21, built over four phases and corrected as decisions landed. The
 build history lives in `.claude/dev/closed/website-remake/`; this file is what is
@@ -34,7 +34,7 @@ desktop-only enhancement.
 ## Workspaces and windows
 
 - **ws1 "home"** is the default: about, projects, skills and cv tiled, terminal
-  floating on top.
+  closed until the bar opens it.
 - **ws2 "map"** is the map window maximized in page, with a panel explaining the
   two-window mode.
 
@@ -45,31 +45,35 @@ desktop-only enhancement.
 | detail   | tiled, transient | from the list      | up to `MAX_PROJECTS` (3) at once       |
 | skills   | tiled, ws1       | `GET /api/skills`  |                                        |
 | cv       | tiled, ws1       | `GET /api/cv`      | pdf button, hidden until the file lands|
-| terminal | floating, ws1    | commands           | permanent, draggable, poppable         |
+| terminal | tiled, on demand | commands           | opens from the bar, closable, poppable |
 | map      | maximized, ws2   | projects + skills  | poppable to a real window              |
 
 - Opening a detail re-tiles the grid with a FLIP transition. The reflow animation is
   the design's signature move.
 - Contact is not a window. It is bar modules plus the terminal's `contact` command.
-- Chrome buttons stay sparse, no minimize/maximize cosplay. Close appears only on
-  detail tiles; the four base tiles are not closable, because the curated layout is
-  the point and nobody should be able to strand themselves away from the cv.
-- **The terminal is permanent** (2026-07-31): it opens with the page and cannot be
-  closed, so it reads as part of the desk rather than an optional panel. Both layout
-  templates reserve it a slot at the bottom of the left column, which is why about
-  and skills are shorter than a naive split would make them.
+- Chrome buttons stay sparse, no minimize/maximize cosplay. Close appears on detail
+  tiles and on the terminal; the four base tiles are not closable, because the
+  curated layout is the point and nobody should be able to strand themselves away
+  from the cv.
+- **The terminal opens on demand** (2026-08-01, reversing 2026-07-31): it starts
+  closed and the bar button opens it, seated by the grid in the first column with a
+  free seat and falling through to the next when that one already holds three. It is
+  a tile that can float just like about, but unlike about it can also be closed and
+  opened again. Nothing reserves it a slot, so about and skills keep the full height
+  of their column.
 - **Tiles resize by their seams**, not by a corner grip: the gutter between two tiles
-  is the drag handle, so neighbours always meet exactly and overlap is impossible.
-  The floating terminal is the one window with a free corner resize. Seam handles are
-  visible at rest and keyboard operable as `role="separator"`.
+  is the drag handle, so neighbours always meet exactly and overlap is impossible. A
+  window floated out of the grid is the one that gets a free corner resize. Seam
+  handles are visible at rest and keyboard operable as `role="separator"`.
 
 ## Mobile, below `md`
 
 The grid becomes stacked full-width cards in the order about, projects, skills, cv.
 A detail card opens directly under projects and scrolls into view, so the tap and its
-result stay adjacent. The terminal is a collapsible at the bottom. Map and pop-out are
-hidden, with a quiet note that the two-window map wants a PC. Windows keep their
-chrome but nothing drags and nothing resizes.
+result stay adjacent. The terminal joins the stack as one more card, and only once
+the bar button opens it. Map and pop-out are hidden, with a quiet note that the
+two-window map wants a PC. Windows keep their chrome but nothing drags and nothing
+resizes.
 
 ## Terminal
 
@@ -96,9 +100,10 @@ the database calls them.
   the bar is `nav`. A screen reader gets a normal portfolio.
 - Tab walks windows in logical order and the accent border is the focus indicator.
 - Terminal output is an `aria-live="polite"` region and the terminal is skippable.
-- Contrast is AA everywhere. Note the open item in
-  `dev/proposed/lighthouse-pass/`: `text-stroke/50` lands near 4.3:1 and needs
-  nudging.
+- Contrast is AA everywhere, measured, with no open item. Quiet text is
+  `text-stroke/70` at 8.06:1 on `#0b0b10`. It was raised from `text-stroke/50`
+  for readability, not to fix a failure: that measured 4.56:1 and already
+  cleared AA.
 - No unix knowledge is assumed anywhere in the primary UI. The wm metaphor is
   decorative, never a prerequisite for finding content.
 

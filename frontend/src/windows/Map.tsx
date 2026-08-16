@@ -136,7 +136,7 @@ export default function MapWindow({ selection, onSelect }: MapProps) {
 
         {/* the canvas is decoration: this list is the real control and what a
           screen reader walks */}
-        <ul className="flex max-h-full shrink-0 flex-col gap-1 overflow-auto md:w-48">
+        <ul className="wm-scrollbar flex max-h-full shrink-0 flex-col gap-1 overflow-auto md:w-48">
           {graph.nodes.map((node) => {
             const active = node.id === selectedId;
             return (
@@ -152,7 +152,7 @@ export default function MapWindow({ selection, onSelect }: MapProps) {
                   }`}
                 >
                   {node.label}
-                  <span className="ml-2 text-stroke/50">
+                  <span className="ml-2 text-stroke/70">
                     {node.kind === 'project' ? 'project' : 'tech'}
                   </span>
                 </button>

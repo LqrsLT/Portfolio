@@ -77,7 +77,7 @@ auto-detected:
 `--allowedTools`). It can install plugin marketplaces (`plugin_marketplaces` /
 `plugins`), so claude-kit's hooks and skills are available inside CI.
 
-Requires: the Claude GitHub App installed on `LarsLT/website`, and an
+Requires: the Claude GitHub App installed on `LarsLT/Portfolio`, and an
 `ANTHROPIC_API_KEY` repo secret. That key bills the Console API per token, which is
 **separate from the Claude Code subscription**. There is no way to spend a Pro/Max
 subscription from a GitHub runner.
@@ -225,7 +225,7 @@ fresh, not on the last day.
 - [ ] Decide C1 and amend `.claude/rules/git.md`.
 - [ ] Create an Anthropic Console API key, add it as the `ANTHROPIC_API_KEY` repo
       secret. Never in the repo, per `.claude/rules/security.md` S1.
-- [ ] Install the Claude GitHub App on `LarsLT/website` (`/install-github-app`).
+- [ ] Install the Claude GitHub App on `LarsLT/Portfolio` (`/install-github-app`).
 - [ ] Add `.github/workflows/claude-review.yml`:
 
 ```yaml
@@ -296,6 +296,22 @@ they have), they cost ~7x, and dynamic workflows cover the useful case with caps
   rebuilding within months.
 - The parallelism ceiling is lower than it sounds: 4-8 worktrees, and this backlog
   only has 4 genuinely independent items.
+
+## Decision, 2026-08-01: not being built
+
+Asked and answered the same day this was written. Nothing here gets built for now.
+
+What settled it is that the backlog it was designed to parallelise got cleared by hand
+first. Nine plans were dispatched as branches and reviewed by review agents in one
+sitting, which is the thing steps 1 and 2 were meant to automate, so the tooling would
+have arrived after the work it was for. The four questions below are still the right
+questions, and the research above still holds. They are worth re-reading when the next
+backlog is big enough to be worth a pipeline rather than a morning.
+
+Two things stay true regardless and are cheap if they are ever wanted on their own:
+the `Stop` build-gate hook in step 2, which makes hard rule 8 mechanical instead of
+aspirational, and the `concurrency:` groups in step 3, which cap the Actions bill on a
+wide fan-out. Neither needs the rest of the plan.
 
 ## Decisions needed from Lars
 

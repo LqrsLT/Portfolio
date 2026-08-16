@@ -12,16 +12,21 @@ the release was split out into here. Its durable content was promoted to
 `.claude/docs/design.md` and `.claude/docs/frontend-architecture.md`. This folder
 also replaces the throwaway `NEXT.md` that used to sit alongside it.
 
-## State of the tree, checked 2026-08-01
+## State of the tree, checked again 2026-08-01, later
 
-- `development` is in sync with `origin/development`. The 12 unpushed doc commits
-  `NEXT.md` warned about have been pushed since.
-- `feat/window-toss` is 17 commits ahead of `development` and 12 behind it. Pushed,
-  **no PR open**.
-- Local `main` is ahead of `origin/main` by 6 and behind by 3. Unchanged since
-  `NEXT.md` flagged it, and it still has to be sorted before a release PR or the
-  diff reads as noise.
-- No open PRs on the repo at all.
+The section this replaces was written before PR #3 merged and was out of date within
+the hour. What is actually true:
+
+- `feat/window-toss` **merged into `development` as PR #3** at 09:10. Steps 1 and 3
+  below are done, and `.github/workflows/close-merged-plan.yml` already moved
+  `window-toss/` into `dev/closed/`, which is most of step 7.
+- `development` is 141 commits ahead of `origin/main` and 3 behind it. Local `main`
+  is still ahead 6 and behind 3, unchanged, and still has to be sorted before a
+  release PR or the diff reads as noise. That is step 4 and it is the real next move.
+- Six PRs are open into `development` from the backlog: #4 open-detail-timing,
+  #5 seam-cascade, #6 scrollbar-style, #7 lighthouse-pass, #8 dependency-housekeeping,
+  #9 site-assets. Four of those change what the browser pass would be looking at, so
+  the pass wants to happen after they merge, not before.
 
 ## Approach
 
@@ -30,20 +35,19 @@ and reconcile `main` before opening a PR into it.
 
 ## Steps
 
-- [ ] **1. Decide what ships in `feat/window-toss`.** Steps 8, 10 and 11 of
-      `window-toss/PLAN.md` are open, and step 7 is half done. Either finish them or
-      write them down as deferred. Do not let the PR imply the plan is complete.
-- [ ] **2. Browser pass.** See the checklist below. This is the highest-value hour
-      of the whole release and it comes before the PR, not after.
-- [ ] **3. Lars pushes `feat/window-toss`, Claude opens the PR into `development`.**
-      The branch carries the throw gesture, the shelf, the grid rework, resize and
-      the visible handles.
+- [x] **1. Decide what ships in `feat/window-toss`.** Settled by merging PR #3.
+- [ ] **2. Browser pass**, after the six open PRs merge. See the checklist below,
+      plus the four things those PRs changed: the timing of a project opening, a seam
+      dragged past its neighbour's minimum, the scrollbars, and every quiet line of
+      text now that it is brighter. Still the highest-value hour of the release.
+- [x] **3. `feat/window-toss` merged as PR #3.**
 - [ ] **4. Reconcile local `main` with `origin/main`** (ahead 6, behind 3).
 - [ ] **5. Release PR `development` -> `main`.**
 - [ ] **6. Deploy to the Pi** with the compose stack.
 - [ ] **7. `git mv` `window-toss/` into `dev/closed/`**, and this folder with it.
       Promote anything with lasting value into `.claude/docs/` first.
-      `website-remake/` is already closed. Note that
+      `window-toss/` is already closed, and so are the six plans behind the open PRs
+      once those merge. Note that
       `.github/workflows/close-merged-plan.yml` does this automatically when a
       `feat/<slug>` PR merges and the slug matches the folder name, which it does for
       `window-toss` and did not for the remake's phase branches.
@@ -72,9 +76,10 @@ That is where the last four bugs came from.
 
 ## Blocked on Lars, not on code
 
-Tracked in `active/site-assets/`: `frontend/public/cv.pdf` does not exist, and
-`image_path` is empty for every project. Neither blocks the deploy, but both are
-visible gaps on a released site.
+Tracked in `site-assets/`. The cv download no longer 404s: PR #9 hides the offer
+until the file exists, so the deploy is not held up by it. Landing the real cv is two
+lines, `frontend/public/cv.pdf` plus flipping `CV_PDF_AVAILABLE`. Project imagery is
+untouched and still needs a yes or no.
 
 ## Decisions
 
@@ -82,7 +87,7 @@ visible gaps on a released site.
   be the first person to load the page.
 - **Lighthouse is not in this plan.** It wants to be measured from the Pi over the
   real network, so it can only happen after step 6. See
-  `proposed/lighthouse-pass/`.
+  `active/lighthouse-pass/`.
 
 ## Open questions
 

@@ -1,5 +1,9 @@
+# pinned so the project name does not follow the directory name. without it the
+# pgdata volume key changes when the folder is renamed and the db comes up empty.
+name: portfolio
+
 services:
-  website-db:
+  portfolio-db:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
@@ -17,28 +21,28 @@ services:
       timeout: 5s
       retries: 10
 
-  website-backend:
+  portfolio-backend:
     build: ./backend
     restart: unless-stopped
     ports:
       - "5000:5000"
     environment:
-      DB_HOST: website-db
+      DB_HOST: portfolio-db
       DB_PORT: "5432"
       DB_NAME: portfolio
       DB_USER: portfolio
       DB_PASS: portfolio
     depends_on:
-      website-db:
+      portfolio-db:
         condition: service_healthy
 
-  website-frontend:
+  portfolio-frontend:
     build: ./frontend
     restart: unless-stopped
     ports:
       - "3000:3000"
     depends_on:
-      - website-backend
+      - portfolio-backend
 
 volumes:
   pgdata:
