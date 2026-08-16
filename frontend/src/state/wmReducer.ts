@@ -44,7 +44,7 @@ export type WmAction =
   | { type: 'CLOSE_DETAIL'; slug?: string }
   | { type: 'FOCUS'; id: WindowId }
   | { type: 'SET_WORKSPACE'; ws: WorkspaceId }
-  | { type: 'RESIZE_SEAM'; id: string; at: number }
+  | { type: 'RESIZE_SEAM'; id: string; at: number; container?: Size }
   | { type: 'FLOAT_WINDOW'; id: WindowId; pos: Point; size: Size }
   | {
       type: 'TILE_WINDOW';
@@ -157,6 +157,7 @@ export function wmReducer(state: WmState, action: WmAction): WmState {
         state.rowWeights,
         action.id,
         action.at,
+        action.container,
       );
       return { ...state, ...moved };
     }

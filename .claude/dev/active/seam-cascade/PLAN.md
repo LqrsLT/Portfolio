@@ -54,15 +54,15 @@ column until something genuinely cannot give.
 
 ## Steps
 
-- [ ] **1. A failing test first.** Left column, skills pinned at `MIN_ROW`, drag
+- [x] **1. A failing test first.** Left column, skills pinned at `MIN_ROW`, drag
       `left-top` down, assert about grows and the terminal room shrinks. It should
       fail on today's code.
-- [ ] **2. Cascade in `grid.ts`.** Pure functions over the weights arrays, no React,
+- [x] **2. Cascade in `grid.ts`.** Pure functions over the weights arrays, no React,
       the way the rest of `wm/` is written. Slack of each region downstream, spend the
       delta in order, return the new weights.
-- [ ] **3. Wire the drag and the keyboard path to it**, both through the same
+- [x] **3. Wire the drag and the keyboard path to it**, both through the same
       `RESIZE_SEAM` action.
-- [ ] **4. Same treatment for the column axis**, including the two-seam detail layout.
+- [x] **4. Same treatment for the column axis**, including the two-seam detail layout.
 - [ ] **5. Check it in a browser.** This is a feel bug as much as a logic bug: the
       seam has to keep up with the pointer while it cascades.
 
@@ -80,3 +80,35 @@ column until something genuinely cannot give.
   than discovered.
 - **Does the cascade reverse?** Dragging back up should presumably restore the
   downstream seams it pushed, and not doing so would make the gesture lossy.
+
+## What was done, 2026-08-01
+
+- `cascade()` and `slack()` in `grid.ts` are pure functions over the sizes and their
+  floors. A drag spends its delta on the regions in the direction of travel, nearest
+  first, and the region the seam is pulled away from keeps only what was actually
+  freed.
+- `seams()` now reports the honest range: `min` and `max` carry the slack of the
+  whole run rather than of one pair, so the handle stops exactly where the column
+  runs out. That fixed the drag and the keyboard together, because both already went
+  through `clampSeam`, and it also fixed the `aria-valuemin`/`max` a screen reader
+  reads out.
+- `applySeam()` rewrites the weights for the whole run from the cascaded sizes, and
+  rescales them so an empty column keeps its scale against the ones that changed.
+- It takes a container now, and `RESIZE_SEAM` carries one. Without it the floors the
+  cascade measures against are the proportional ones while the screen is using pixel
+  minimums, so a seam would move in state and not on screen.
+- Tests: three new ones in `grid.test.ts` (row cascade, the wall where everything is
+  at its floor, and the column axis). Two older tests asserted the pair-only rule and
+  now assert the cascade rule instead. 335 tests, `npm run build` and `npm run lint`
+  green.
+
+## Answers to the open questions
+
+- **The terminal's reserved room is a region like any other.** It sits in the column
+  as a real window, so `rowFloor` gives it the same 160px floor as the others and the
+  cascade stops there. Nothing special was needed.
+- **The cascade does not reverse.** Dragging back hands the room to the immediate
+  neighbour rather than to whichever region got pushed, so down-then-up does not
+  restore the column exactly. Undoing that would need the drag to remember what it
+  pushed. Left as is deliberately, because it needs a browser to judge whether it is
+  actually annoying.

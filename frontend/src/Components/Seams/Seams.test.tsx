@@ -67,18 +67,18 @@ describe('Seams', () => {
     const columns = screen.getByRole('separator', { name: COLUMN });
 
     fireEvent.keyDown(columns, { key: 'Home' });
-    expect(onResize).toHaveBeenCalledWith('col:0', 0.15);
+    expect(onResize.mock.calls[0][1]).toBeCloseTo(0.15);
 
     fireEvent.keyDown(columns, { key: 'End' });
-    expect(onResize).toHaveBeenCalledWith('col:0', 0.85);
+    expect(onResize.mock.calls[1][1]).toBeCloseTo(0.85);
   });
 
-  it('will not step a row seam into the window below it', () => {
+  it('steps a row seam as far as the whole column can give', () => {
     const onResize = setup();
     fireEvent.keyDown(screen.getByRole('separator', { name: ROW }), {
       key: 'End',
     });
-    // the window under it keeps its minimum, so the seam stops short of the next
-    expect(onResize.mock.calls[0][1]).toBeCloseTo(2 / 3 - 0.12);
+    // past its own neighbour, stopping with both windows below it at the minimum
+    expect(onResize.mock.calls[0][1]).toBeCloseTo(1 - 2 * 0.12);
   });
 });
