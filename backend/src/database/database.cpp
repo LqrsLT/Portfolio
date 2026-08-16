@@ -47,3 +47,8 @@ std::mutex& Database::mutex()
 {
     return _mtx;
 }
+
+const std::string& Database::connection_string() const
+{
+    return _conn_string;
+}

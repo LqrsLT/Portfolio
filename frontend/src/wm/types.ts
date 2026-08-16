@@ -6,10 +6,18 @@ export type WindowId =
   | 'cv'
   | 'terminal'
   | 'map'
+  | 'admin'
   | `detail:${string}`;
 
 export type WindowKind =
-  'about' | 'projects' | 'skills' | 'cv' | 'terminal' | 'map' | 'detail';
+  | 'about'
+  | 'projects'
+  | 'skills'
+  | 'cv'
+  | 'terminal'
+  | 'map'
+  | 'admin'
+  | 'detail';
 
 export type WorkspaceId = 1 | 2;
 
@@ -69,6 +77,7 @@ const FIXED: Record<string, WmWindow> = {
     poppable: true,
   },
   map: { id: 'map', title: 'map', closable: false, poppable: true },
+  admin: { id: 'admin', title: 'admin', closable: true, poppable: false },
 };
 
 // Slugs come from the database, but this one can also arrive from the url bar, so

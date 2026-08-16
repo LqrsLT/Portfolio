@@ -64,7 +64,7 @@ function isDetail(id: WindowId): boolean {
 
 // a window that arrives on demand rather than with the page, so it may start a column
 function opensColumn(id: WindowId): boolean {
-  return isDetail(id) || id === 'terminal';
+  return isDetail(id) || id === 'terminal' || id === 'admin';
 }
 
 // Any window may sit in any column that exists. Only a window someone opened brings

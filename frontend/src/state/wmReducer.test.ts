@@ -267,3 +267,30 @@ describe('floating windows', () => {
     expect(tiledColumns(s)[2]).toEqual([ESREAD, 'cv']);
   });
 });
+
+describe('the admin window', () => {
+  const open = () => wmReducer(initialWmState, { type: 'OPEN_ADMIN' });
+
+  it('is not on the desk until it is asked for', () => {
+    expect(visibleWindows(initialWmState)).not.toContain('admin');
+  });
+
+  it('opens into a seat and takes the focus', () => {
+    const s = open();
+    expect(visibleWindows(s)).toContain('admin');
+    expect(s.columns.flat()).toContain('admin');
+    expect(s.focused).toBe('admin');
+  });
+
+  it('leaves the columns when closed', () => {
+    const s = wmReducer(open(), { type: 'CLOSE_ADMIN' });
+    expect(visibleWindows(s)).not.toContain('admin');
+    expect(s.columns.flat()).not.toContain('admin');
+    expect(s.focused).toBe('about');
+  });
+
+  it('only focuses when it is already open', () => {
+    const s = wmReducer(open(), { type: 'OPEN_ADMIN' });
+    expect(s.columns.flat().filter((id) => id === 'admin')).toHaveLength(1);
+  });
+});

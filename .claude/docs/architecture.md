@@ -31,6 +31,11 @@ browser ──> frontend (nginx :3000)
   table and `/api/resume` is gone. Everything stays read-only `GET`.
 - DB connection config from env: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`,
   `DB_PASS` (set by compose).
+- **Published on `127.0.0.1:5000` only.** nginx reaches it by service name inside the
+  compose network, so nothing is lost, and the api cannot be called directly from
+  another machine. That matters because the login rate limit trusts `X-Real-IP`, and it
+  only trusts it from `TRUSTED_PROXY` (the nginx service, resolved by name). A request
+  from anywhere else is counted by the address it connected from.
 - Docker build is self-contained: the Dockerfile clones + bootstraps vcpkg, builds
   Release, then copies the binary into a slim runtime image. Slow but zero-setup.
 - Local build alternative: `cmake --preset ninja-multi-vcpkg && cmake --build

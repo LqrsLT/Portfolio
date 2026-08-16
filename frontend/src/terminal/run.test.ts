@@ -101,7 +101,7 @@ function deps(overrides: Partial<RunDeps['api']> = {}): RunDeps {
       fetchHost: vi.fn(async () => HOST),
       ...overrides,
     },
-    actions: { openProject: vi.fn(), setWorkspace: vi.fn() },
+    actions: { openProject: vi.fn(), setWorkspace: vi.fn(), openAdmin: vi.fn() },
   };
 }
 
@@ -301,6 +301,15 @@ describe('runInput', () => {
       text: 'lars@example.com',
       href: 'mailto:lars@example.com',
     });
+  });
+
+  it('opens the admin window and does not advertise itself', async () => {
+    const d = deps();
+    await runInput('admin', d);
+    expect(d.actions.openAdmin).toHaveBeenCalled();
+
+    // help is the site's own list, and admin is not part of the site
+    expect(flatten(await runInput('help', deps()))).not.toContain('admin');
   });
 
   it('switches to workspace 2 on map', async () => {
