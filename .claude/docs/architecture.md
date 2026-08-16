@@ -17,7 +17,7 @@ browser ──> frontend (nginx :3000)
 - `npm run dev` serves on :3000 with `/api` proxied to `localhost:5000`
   (`vite.config.js`), so the dev loop runs against the real backend.
 - Production: multi-stage Dockerfile — `npm run build`, then nginx serves `dist/`
-  on :3000 and proxies `/api/` to `website-backend:5000` (`nginx.conf`).
+  on :3000 and proxies `/api/` to `portfolio-backend:5000` (`nginx.conf`).
 - Tooling: prettier (+ tailwind class sorting) and ESLint 9 flat config
   (`eslint.config.mjs`). `npm run lint`, `npm run format`.
 
@@ -49,8 +49,8 @@ browser ──> frontend (nginx :3000)
 
 ```bash
 docker compose up -d --build             # full stack
-docker compose up -d website-db website-backend && cd frontend && npm run dev   # dev loop
-docker compose exec website-db psql -U portfolio portfolio                      # db shell
+docker compose up -d portfolio-db portfolio-backend && cd frontend && npm run dev   # dev loop
+docker compose exec portfolio-db psql -U portfolio portfolio                      # db shell
 ```
 
 ## CI (`.github/workflows/`)
