@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { About, Cv, Host, Project, Skill } from '../api/types';
+import { CV_PDF_AVAILABLE } from '../assets';
 import { parse, resolve, runInput, type RunDeps } from './run';
 import type { CommandResult, Segment } from './types';
 
@@ -271,14 +272,13 @@ describe('runInput', () => {
     }
   });
 
-  it('prints the cv with a pdf link', async () => {
+  it('prints the cv, offering the pdf only when the build found one', async () => {
     const result = await runInput('cv', deps());
     expect(flatten(result)).toContain('Developer, Somewhere');
-    expect(segments(result)).toContainEqual({
-      kind: 'link',
-      text: 'download the pdf',
-      href: '/cv.pdf',
-    });
+    const offered = segments(result).some(
+      (segment) => 'href' in segment && segment.href === '/cv.pdf',
+    );
+    expect(offered).toBe(CV_PDF_AVAILABLE);
   });
 
   it('prints contact details as links', async () => {
