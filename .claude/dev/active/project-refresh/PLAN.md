@@ -16,9 +16,9 @@ lamp, drop the projects he no longer wants shown, fix the links after the GitHub
 - Rewrite the about intro, which named ESRead and ESCam.
 
 ## Steps
-- [ ] Projects, skills, links and bullets updated in `db/init.sql`
-- [ ] About intro rewritten
-- [ ] Local DB re-seeded, `/api/projects`, `/api/skills`, `/api/about` checked
+- [x] Projects, skills, links and bullets updated in `db/init.sql`
+- [x] About intro rewritten
+- [x] Local DB re-seeded, `/api/projects`, `/api/skills`, `/api/about` checked
 - [ ] Commit on `feat/project-refresh`, PR into `development`
 
 ## Decisions
@@ -39,3 +39,9 @@ lamp, drop the projects he no longer wants shown, fix the links after the GitHub
 ## Open questions
 - An already seeded DB (the Pi, once released) does not re-run `init.sql`. It needs a
   reset or the same edits through the admin window.
+
+## Notes
+- The local DB was re-seeded by truncating only the content tables (about, skills,
+  projects and its three child tables) and replaying those inserts from `init.sql` in
+  one transaction. The admin account and the resume tables were left alone. The same
+  trick works on the Pi.
