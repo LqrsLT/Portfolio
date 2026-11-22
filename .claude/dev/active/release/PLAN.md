@@ -49,11 +49,16 @@ asking anyone to review it, and reconcile `main` before opening a PR into it.
 
 ## Blocked on Lars, not on code
 
-- Which repos go public, and their READMEs and photos (`content-pass/` steps 1 to 4).
-- How the home IP comes out of the Portfolio repo's history (`content-pass/` open
-  questions).
-- `frontend/public/cv.pdf`. The button stays hidden until it lands, so it does not
-  hold up the deploy.
+The questions from the 2026-11-22 review sit in the open questions of the plan they
+belong to, to be answered when that plan starts:
+
+- `content-pass/`: which repos go public, whether to reverse the two
+  `project-refresh` decisions, and how the home IP comes out of the Portfolio repo.
+- `release-hardening/`: where the production compose lives, and who reads the Pi.
+
+Also on Lars: the READMEs and photos for the public repos, and
+`frontend/public/cv.pdf`. The cv button stays hidden until the PDF lands, so it does
+not hold up the deploy.
 
 ## The browser pass
 

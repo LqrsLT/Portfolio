@@ -72,15 +72,21 @@ on branch `fix/content-pass`.
 
 ## Decisions
 
-- **This reverses two `project-refresh` decisions.** That plan kept the private links
-  ("Lars makes public the ones he wants seen") and kept the skills with no projects.
-  Both made sense as temporary states. They are revisited here because the release
-  makes them visible to visitors. Lars confirms before steps 5 and 6.
 - Hide the skills in the frontend, not in the API. The admin window needs the full
   list.
 
 ## Open questions
 
+Asked on 2026-11-22. Lars wants to tackle them when this plan starts.
+
+- **Which repos go public?** Recommended: RGB-led-Lamp, VolumetricDisplay, WorldMap.
+  Game only after asking the classmate and checking the course rules. Kalai probably
+  stays private, being a client's site built from a copy of their live shop database.
+  Answers step 1.
+- **Is it OK to reverse two `project-refresh` decisions?** That plan kept the private
+  links ("Lars makes public the ones he wants seen") and kept the skills with no
+  projects. Both made sense as temporary states, but the release puts them in front
+  of visitors. Answers steps 5 and 6.
 - **How to make Portfolio public without the IP.** Two options, both Lars's call and
   both done by Lars, since they need a force push:
   - `git filter-repo --replace-text` over every branch, then force-push. Every hash

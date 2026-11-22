@@ -83,8 +83,14 @@ The Pi facts below come from `proposed/site-over-ssh/EXPOSURE.md`, read off `kut
 
 ## Open questions
 
-- Where the production compose lives: `deploy/pi.compose.yml` is the recommendation.
-  The alternative is to keep editing the file on the Pi by hand.
+Asked on 2026-11-22. Lars wants to tackle them when this plan starts.
+
+- **Where does the production compose live?** `deploy/pi.compose.yml` in the repo is
+  the recommendation. The alternative is to keep editing the file on the Pi by hand.
+  Answers step 3.
+- **Who reads the Pi for step 1?** Claude over Tailscale needs Lars to allow ssh to
+  `kut-pi`, which the auto-mode check blocked on 2026-11-22. Otherwise Lars pastes
+  the compose file and the tunnel config.
 - A least-privilege DB role for the backend instead of the superuser. It needs an init
   script that reads the password from env, since `init.sql` cannot hold one. Worth
   doing but not a release blocker once the database is unreachable from outside.
