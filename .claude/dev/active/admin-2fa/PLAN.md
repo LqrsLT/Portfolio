@@ -48,7 +48,8 @@ was reused, phished or read off a screen. A second factor fixes that.
 
 ## Steps
 
-- [ ] **0. Branch** `feat/admin-2fa` off `development`.
+- [ ] **0. Ask Lars the open questions below**, then branch `feat/admin-2fa` off
+      `development`. Lars, 2026-11-22: "ask the questions when we actually fix it".
 - [ ] **1. Schema.** Add `totp_last_step BIGINT` to `admin_users` in `db/init.sql`,
       plus an `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` so an existing database picks
       it up. Apply it to the local database by hand (the Pi starts fresh).
@@ -95,6 +96,8 @@ was reused, phished or read off a screen. A second factor fixes that.
   nothing needs clearing there. Locally, `DELETE FROM admin_sessions` if wanted.
 
 ## Open questions
+
+Held until the work starts (step 0). Each has a recommendation, not an answer.
 
 - **Before or after the Pi release?** Recommend before: the login is public from
   day one, and this only touches admin auth and the login form.
