@@ -144,7 +144,7 @@ CREATE INDEX IF NOT EXISTS admin_login_attempts_at ON admin_login_attempts (at);
 -- About. The employer is not named here on purpose: the job is a row now, and a
 -- hand-typed copy of it in prose is the thing that drifts.
 INSERT INTO about (intro, email) VALUES
-('Technische Informatica student who likes the low level: C++ on microcontrollers, systems code, and hardware that blinks, spins or renders. Most of my spare time goes into ESP32 projects, among them an e-reader that shows one word at a time and a six-board rig that fires five cameras at the same instant.',
+('Technische Informatica student who likes the low level: C++ on microcontrollers, systems code, and hardware that blinks, spins or renders. Most of my spare time goes into ESP32 projects, among them a 400 LED voxel display and a colour-mixing lamp I am building from the driver board up.',
  'LarsTokkie@gmail.com');
 
 -- Skills. Ordered within a kind; the api orders by how much they are used.
@@ -157,6 +157,8 @@ INSERT INTO skills (slug, name, kind, sort_order) VALUES
 ('java',               'Java',                'language', 6),
 ('typescript',         'TypeScript',          'language', 7),
 ('bash',               'Bash/Shell',          'language', 8),
+('php',                'PHP',                 'language', 9),
+('haskell',            'Haskell',             'language', 10),
 ('esp-idf',            'ESP-IDF',             'tool',     20),
 ('lvgl',               'LVGL',                'tool',     21),
 ('esp-now',            'ESP-NOW',             'tool',     22),
@@ -170,49 +172,38 @@ INSERT INTO skills (slug, name, kind, sort_order) VALUES
 ('docker',             'Docker',              'tool',     30),
 ('linux',              'Linux',               'tool',     31),
 ('git',                'Git',                 'tool',     32),
+('wordpress',          'WordPress',           'tool',     33),
 ('embedded-cpp',       'Embedded C++',        'domain',   40),
 ('systems-programming','Systems programming', 'domain',   41),
 ('full-stack-web',     'Full-stack web',      'domain',   42);
 
 -- Projects, and the internship as a work row
 INSERT INTO projects (id, slug, kind, company, start_year, end_year, title, short_description, long_description, sort_order) VALUES
-(0, 'esread', 'project', NULL, 2026, NULL, 'ESRead',
- 'ESP32-S3 reader that plays books one word at a time.',
- 'A handheld device that reads books RSVP-style, flashing a single word at a time so your eyes never travel across the page. C++23 on ESP-IDF, driving a 1.91 inch AMOLED panel through LVGL. The boot splash and reading strip run on real hardware; the book parsers and the intake path are the current work. Around 470 commits so far, the largest thing I have built.',
+(0, 'kalai', 'project', NULL, 2026, 2026, 'Rijschool Kalai',
+ 'A calmer, phone-first restyle of a driving school''s live web shop.',
+ 'A restyle of rijschoolkalai.nl, the WordPress and WooCommerce site of a driving school in Waddinxveen that takes real bookings and payments. All of the work lives in a child theme over the vendor theme and was built against a local Docker copy of the live database and uploads, so the owner approved the new look before anything touched production. Most visitors are 17 to 20 and on a phone, so the phone layout got the most attention, while checkout, the package buttons and the contact form kept working throughout. Live since November 2026.',
  0),
-(1, 'esread-android', 'project', NULL, 2026, NULL, 'ESRead Android',
- 'The phone app that pairs with the reader and ships books to it.',
- 'Kotlin and Jetpack Compose companion for ESRead. It pairs with the device over BLE, provisions its Wi-Fi, and then pushes books over the LAN at home or over BLE anywhere else. PDFs are converted to plain text on the phone, which also computes the word counts the reader uses to show progress.',
+(1, 'rgb-lamp', 'project', NULL, 2026, NULL, 'RGB LED Lamp',
+ 'A colour-mixing lamp on an ESP32-S3, built from the driver board up.',
+ 'Three Cree emitters, one red, one green and one blue, each on its own PT4115 constant-current driver and dimmed by PWM from an ESP32-S3. The first hand-soldered build killed the board and a driver, which is how I found out the modules ship without input capacitors and with 8 V on the dim pad. The rebuild drives them through optocouplers. A serial terminal tool runs the bench tests, and a parametric FreeCAD model generates the printed stand with its three adjustable arms. Google Home control over Matter is still to come.',
  1),
-(2, 'escam', 'project', NULL, 2026, NULL, 'ESCam',
- 'Six ESP32-S3 boards firing five cameras at the same instant.',
- 'A multi-camera capture rig. One master broadcasts an ESP-NOW trigger, five OV5640 slaves arranged around the subject fire simultaneously, and the master collects the JPEGs and serves them to a phone over its own Wi-Fi access point. A single source tree builds both roles, chosen at build time. No cloud, no internet, no swapping cards between boards.',
- 2),
-(3, 'volumetric-display', 'project', NULL, 2026, 2026, 'Volumetric Display',
+(2, 'volumetric-display', 'project', NULL, 2026, 2026, 'Volumetric Display',
  '400 LEDs wired as a voxel grid running 3D simulations.',
  'A volumetric display driven by an ESP32-S3. Its 400 WS2812 LEDs are physically wired as a clockwise spiral, but the driver hides that, so the six simulations only ever think in x, y and z across an 8 by 10 by 5 grid. Controlled from a built-in web page, and from Google Home over Matter.',
- 3),
-(4, 'portfolio-site', 'project', NULL, 2026, NULL, 'This website',
+ 2),
+(3, 'portfolio-site', 'project', NULL, 2026, NULL, 'This website',
  'The site you are looking at, built as a tiling window manager.',
  'A portfolio shaped like a Hyprland-style desktop. The layout core is plain TypeScript with no React inside it, tiles are template based and animate between arrangements, and every window fetches its own content from a C++ backend (Crow and libpqxx, std::expected end to end) with Postgres behind it. The whole stack runs in Docker on a Raspberry Pi.',
+ 3),
+(4, 'game', 'project', NULL, 2026, 2026, 'Haskell Platformer',
+ 'A Mario-style 2D platformer written in Haskell.',
+ 'Final project for the Functional Programming course, built with a classmate. Written in Haskell on Gloss, with levels loaded from plain text files, an infinite level that generates platforms and enemies from a seed as you run right, and save games written to JSON through aeson.',
  4),
-(5, 'stringart', 'project', NULL, 2026, 2026, 'StringArt',
- 'Turns a photograph into a single thread wound between pins.',
- 'Image to string art, solved in the browser. The solver is Go compiled to WebAssembly so the heavy loop runs on the visitor''s machine instead of a server, wrapped in a React and Vite frontend and shipped as a container.',
- 5),
-(6, 'worldmap', 'project', NULL, 2026, 2026, 'WorldMap',
+(5, 'worldmap', 'project', NULL, 2026, 2026, 'WorldMap',
  'Per-country topographic STLs, ready for the 3D printer.',
  'Generates a printable topographic model of every country from world elevation data. Anything larger than the print bed is split into tiles automatically, and a combined world model is always written as well, so the whole map can be opened in a slicer at once.',
- 6),
-(7, 'copybot', 'project', NULL, 2026, 2026, 'copybot',
- 'Copy-trading bot that mirrors profitable wallets, on paper.',
- 'Picks trader wallets off a public leaderboard, filters out market makers and one-off lottery winners, then mirrors whatever survives, scaled to its own equity. It rebalances only when drift leaves a band, so fees do not eat the edge, and because it replicates a desired state rather than replaying events, a restart or a missed update costs nothing. Leverage caps, per-coin caps and a kill switch included. Runs on paper against live market data.',
- 7),
-(8, 'flux', 'project', NULL, 2025, 2026, 'Flux',
- 'A clipboard that follows me between machines.',
- 'A C++ service that syncs clipboard content across the machines I use, over bidirectional gRPC streams with a protobuf contract covering text, images and files. Boost.Asio underneath, built with CMake and vcpkg, shipped in a container.',
- 8),
-(9, 'digitect', 'work', 'Digitect', 2024, NULL, 'Software Developer Intern',
+ 5),
+(6, 'digitect', 'work', 'Digitect', 2024, NULL, 'Software Developer Intern',
  'Java tooling that turns schema definitions into generated code.',
  'Java internship focused on tooling: turning schema definitions into generated code and taking the repetition out of data processing.',
  100);
@@ -223,14 +214,12 @@ SELECT setval('projects_id_seq', (SELECT MAX(id) FROM projects) + 1);
 INSERT INTO project_skills (project_id, skill_id)
 SELECT p.id, s.id
 FROM (VALUES
-    ('esread',             'cpp'),
-    ('esread',             'esp-idf'),
-    ('esread',             'lvgl'),
-    ('esread-android',     'kotlin'),
-    ('esread-android',     'jetpack-compose'),
-    ('escam',              'cpp'),
-    ('escam',              'esp-idf'),
-    ('escam',              'esp-now'),
+    ('kalai',              'php'),
+    ('kalai',              'wordpress'),
+    ('kalai',              'docker'),
+    ('rgb-lamp',           'cpp'),
+    ('rgb-lamp',           'esp-idf'),
+    ('rgb-lamp',           'python'),
     ('volumetric-display', 'cpp'),
     ('volumetric-display', 'esp-idf'),
     ('volumetric-display', 'matter'),
@@ -239,16 +228,8 @@ FROM (VALUES
     ('portfolio-site',     'react'),
     ('portfolio-site',     'postgresql'),
     ('portfolio-site',     'docker'),
-    ('stringart',          'go'),
-    ('stringart',          'webassembly'),
-    ('stringart',          'react'),
-    ('stringart',          'docker'),
+    ('game',               'haskell'),
     ('worldmap',           'python'),
-    ('copybot',            'python'),
-    ('flux',               'cpp'),
-    ('flux',               'grpc'),
-    ('flux',               'protobuf'),
-    ('flux',               'docker'),
     ('digitect',           'java')
 ) AS t(project_slug, skill_slug)
 JOIN projects p ON p.slug = t.project_slug
@@ -256,21 +237,19 @@ JOIN skills   s ON s.slug = t.skill_slug;
 
 -- Project links
 INSERT INTO project_links (project_id, link_type, label, url) VALUES
-(0, 'github', 'ESRead/ESRead', 'https://github.com/ESRead/ESRead'),
-(1, 'github', 'ESRead/ESRead-Android', 'https://github.com/ESRead/ESRead-Android'),
-(2, 'github', 'LqrsLT/ESCam', 'https://github.com/LqrsLT/ESCam'),
-(3, 'github', 'LqrsLT/VolumetricDisplay', 'https://github.com/LqrsLT/VolumetricDisplay'),
-(4, 'github', 'LqrsLT/Portfolio', 'https://github.com/LqrsLT/Portfolio'),
-(5, 'github', 'LqrsLT/StringArt', 'https://github.com/LqrsLT/StringArt'),
-(6, 'github', 'LqrsLT/WorldMap', 'https://github.com/LqrsLT/WorldMap'),
-(7, 'github', 'LqrsLT/copybot', 'https://github.com/LqrsLT/copybot'),
-(8, 'github', 'LqrsLT/Flux', 'https://github.com/LqrsLT/Flux');
+(0, 'link', 'rijschoolkalai.nl', 'https://rijschoolkalai.nl'),
+(0, 'github', 'LqrsLT/Kalai', 'https://github.com/LqrsLT/Kalai'),
+(1, 'github', 'LqrsLT/RGB-led-Lamp', 'https://github.com/LqrsLT/RGB-led-Lamp'),
+(2, 'github', 'LqrsLT/VolumetricDisplay', 'https://github.com/LqrsLT/VolumetricDisplay'),
+(3, 'github', 'LqrsLT/Portfolio', 'https://github.com/LqrsLT/Portfolio'),
+(4, 'github', 'LqrsLT/Game', 'https://github.com/LqrsLT/Game'),
+(5, 'github', 'LqrsLT/WorldMap', 'https://github.com/LqrsLT/WorldMap');
 
 -- What the internship actually involved
 INSERT INTO project_bullets (project_id, bullet, sort_order) VALUES
-(9, 'Built tools that convert YAML definitions into Java classes', 0),
-(9, 'Automated repetitive data processing so it stopped being manual work', 1),
-(9, 'Worked inside an enterprise Java codebase alongside the team', 2);
+(6, 'Built tools that convert YAML definitions into Java classes', 0),
+(6, 'Automated repetitive data processing so it stopped being manual work', 1),
+(6, 'Worked inside an enterprise Java codebase alongside the team', 2);
 
 -- Resume contact
 INSERT INTO resume_contact (id, email, location) VALUES
