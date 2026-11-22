@@ -20,7 +20,7 @@ import {
   type Line,
 } from './types';
 
-const GITHUB_URL = 'https://github.com/LarsLT';
+const GITHUB_URL = 'https://github.com/LqrsLT';
 const CV_PDF = '/cv.pdf';
 
 const LOGO = ['  _    _____', ' | |  |_   _|', ' | |__  | |', ' |____| |_|'];

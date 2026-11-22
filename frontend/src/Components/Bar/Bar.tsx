@@ -14,7 +14,7 @@ interface BarProps {
 }
 
 const WORKSPACES: readonly WorkspaceId[] = [1, 2];
-const GITHUB_URL = 'https://github.com/LarsLT';
+const GITHUB_URL = 'https://github.com/LqrsLT';
 
 export default function Bar({
   workspace,

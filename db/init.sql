@@ -174,13 +174,13 @@ INSERT INTO project_languages (project_id, name) VALUES
 INSERT INTO project_links (project_id, link_type, label, url) VALUES
 (0, 'github', 'ESRead/ESRead', 'https://github.com/ESRead/ESRead'),
 (1, 'github', 'ESRead/ESRead-Android', 'https://github.com/ESRead/ESRead-Android'),
-(2, 'github', 'LarsLT/ESCam', 'https://github.com/LarsLT/ESCam'),
-(3, 'github', 'LarsLT/VolumetricDisplay', 'https://github.com/LarsLT/VolumetricDisplay'),
-(4, 'github', 'LarsLT/website', 'https://github.com/LarsLT/website'),
-(5, 'github', 'LarsLT/StringArt', 'https://github.com/LarsLT/StringArt'),
-(6, 'github', 'LarsLT/WorldMap', 'https://github.com/LarsLT/WorldMap'),
-(7, 'github', 'LarsLT/copybot', 'https://github.com/LarsLT/copybot'),
-(8, 'github', 'LarsLT/Flux', 'https://github.com/LarsLT/Flux');
+(2, 'github', 'LqrsLT/ESCam', 'https://github.com/LqrsLT/ESCam'),
+(3, 'github', 'LqrsLT/VolumetricDisplay', 'https://github.com/LqrsLT/VolumetricDisplay'),
+(4, 'github', 'LqrsLT/website', 'https://github.com/LqrsLT/website'),
+(5, 'github', 'LqrsLT/StringArt', 'https://github.com/LqrsLT/StringArt'),
+(6, 'github', 'LqrsLT/WorldMap', 'https://github.com/LqrsLT/WorldMap'),
+(7, 'github', 'LqrsLT/copybot', 'https://github.com/LqrsLT/copybot'),
+(8, 'github', 'LqrsLT/Flux', 'https://github.com/LqrsLT/Flux');
 
 -- Resume contact
 INSERT INTO resume_contact (id, email, location) VALUES
