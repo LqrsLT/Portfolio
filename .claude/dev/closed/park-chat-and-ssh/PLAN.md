@@ -33,22 +33,31 @@ chat:
 ## What stays
 - `run.ts` keeps the optional registry argument and `parse` keeps `rest`. Both are
   generic, harmless, and exactly what ssh needs when it comes back.
-- Untracked files under `ssh/` (`node_modules`, `dist`, `.keys`) stay on disk, and the
-  `.gitignore` line for the keys stays so they never get committed.
+- Untracked files under `ssh/` (`node_modules`, `dist`) stay on disk, and the
+  `.gitignore` line for the keys stays so they never get committed again.
 
 ## Steps
-- [ ] Plan committed on `development`
-- [ ] `parked/site-over-ssh` branch created at `ddab6b7`
-- [ ] ssh removed, committed
-- [ ] `parked/terminal-chat` branch created at that commit
-- [ ] chat removed, committed
-- [ ] frontend build, lint, typecheck and tests green; backend CMake build green
-- [ ] plan folders moved to `proposed/` with parked notes, CLAUDE.md points at them
+- [x] Plan committed on `development`
+- [x] `parked/site-over-ssh` branch created at `ddab6b7`
+- [x] ssh removed, committed
+- [x] `parked/terminal-chat` branch created at that commit
+- [x] chat removed, committed
+- [x] frontend build, lint and typecheck green; backend CMake build green (tests: see Notes)
+- [x] plan folders moved to `proposed/` with parked notes, CLAUDE.md points at them
 
 ## Bringing one back
 On a branch off `development`, `git revert` the removal commit, then fix whatever the
 rewrite has moved in the meantime. Bring chat back before ssh, ssh depends on it.
 `git diff development parked/<slug>` shows everything that was taken out.
+
+## Notes
+- Removed in `44b0628` (ssh) and `1240514` (chat).
+- Frontend typecheck, lint and build green, backend CMake build green.
+- 30 frontend tests fail in `Desktop.test.tsx` and `hints.test.ts`, and they failed the
+  same way before this change (checked on `parked/terminal-chat`). Not caused here.
+- A private ssh host key, `ssh/.keys/host_ed25519`, was tracked despite the
+  `.gitignore` line. It came in with merge `455b1fd` and is on `origin/development`.
+  Dev-only key, never deployed. Left in history; rewriting it would mean a force push.
 
 ## Decisions
 - Branches use a `parked/` prefix, not `feat/`, so nobody mistakes them for work

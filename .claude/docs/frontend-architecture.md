@@ -34,7 +34,8 @@ frontend/src/
    own data and work standalone, which is what makes pop-out cheap.
 4. **The terminal is a pure command core with a thin React shell.** `run.ts` and
    `search.ts` are functions over the api types. This is what would make an ssh
-   frontend mostly free, see `dev/proposed/site-over-ssh/`.
+   frontend mostly free, see `dev/proposed/site-over-ssh/` (parked on branch
+   `parked/site-over-ssh`).
 5. **No router.** One route. The url is a way in, not a mirror.
 6. **TypeScript throughout**, `allowJs` off since phase 2.
 

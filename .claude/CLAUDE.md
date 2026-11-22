@@ -8,6 +8,11 @@ pages are deleted. Read `.claude/docs/design.md` before any UI work and
 `.claude/docs/frontend-architecture.md` before touching `frontend/src/wm/`. The
 release onto the Pi is the open work, tracked in `.claude/dev/active/release/`.
 
+**Parked, not deleted:** the ssh frontend and the terminal chat room were built, then
+taken off `development` on 2026-11-22. Their code lives on branches
+`parked/site-over-ssh` and `parked/terminal-chat`, and their plans (with how to bring
+them back) in `.claude/dev/proposed/`. Don't rebuild either from scratch.
+
 ## Quick context
 
 - **Frontend:** React 18 + Vite 7 + Tailwind CSS 3 + react-router, in `frontend/`.

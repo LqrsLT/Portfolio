@@ -1,5 +1,13 @@
 # site-over-ssh — `ssh larstokkie.com` and get the portfolio in a terminal
 
+> **Parked 2026-11-22.** Built and working, then taken off `development`: there is no
+> public IP to point `ssh larstokkie.com` at, and an HTTP tunnel does not carry raw ssh.
+> The code is on branch `parked/site-over-ssh` (at `ddab6b7`, chat included, since every
+> session joins the room). Removed in `44b0628`. To bring it back, bring
+> `terminal-chat` back first, then `git revert 44b0628` on a branch off `development`.
+> `ssh/.keys/host_ed25519` sits in history from merge `455b1fd`. It is a local dev key
+> and must never become the real host key; the container generates its own on a volume.
+
 ## Why
 
 Lars has wanted this since before the remake: it is the one idea that survived every

@@ -1,5 +1,11 @@
 # terminal-chat - one room, every terminal, ssh and browser alike
 
+> **Parked 2026-11-22.** Built and working, then taken off `development` ahead of the
+> website rework. The code is on branch `parked/terminal-chat`: the site with the room
+> and without the ssh service. Removed in `1240514`. To bring it back,
+> `git revert 1240514` on a branch off `development`, then refit it to whatever the
+> rework changed. It brings back Catch2 and the backend's only tests with it.
+
 ## Why
 
 Lars asked for it on 2026-08-02 while working on the site over ssh: a `send` command
