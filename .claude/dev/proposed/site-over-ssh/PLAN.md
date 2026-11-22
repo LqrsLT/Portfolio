@@ -2,11 +2,12 @@
 
 > **Parked 2026-11-22.** Built and working, then taken off `development`: there is no
 > public IP to point `ssh larstokkie.com` at, and an HTTP tunnel does not carry raw ssh.
-> The code is on branch `parked/site-over-ssh` (at `ddab6b7`, chat included, since every
-> session joins the room). Removed in `44b0628`. To bring it back, bring
-> `terminal-chat` back first, then `git revert 44b0628` on a branch off `development`.
-> `ssh/.keys/host_ed25519` sits in history from merge `455b1fd`. It is a local dev key
-> and must never become the real host key; the container generates its own on a volume.
+> The code is on branch `parked/site-over-ssh`, chat included, since every session joins
+> the room. To bring it back, bring `terminal-chat` back first, then on a branch off
+> `development` revert the removal:
+> `git revert $(git log -1 --format=%h --grep='remove the ssh service' development)`.
+> A dev host key under `ssh/.keys/` was once committed by mistake and purged from history.
+> Never commit one again; the container generates its own on a volume.
 
 ## Why
 

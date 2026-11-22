@@ -2,9 +2,10 @@
 
 > **Parked 2026-11-22.** Built and working, then taken off `development` ahead of the
 > website rework. The code is on branch `parked/terminal-chat`: the site with the room
-> and without the ssh service. Removed in `1240514`. To bring it back,
-> `git revert 1240514` on a branch off `development`, then refit it to whatever the
-> rework changed. It brings back Catch2 and the backend's only tests with it.
+> and without the ssh service. To bring it back, on a branch off `development`:
+> `git revert $(git log -1 --format=%h --grep='remove the chat room' development)`,
+> then refit it to whatever the rework changed. It brings back Catch2 and the backend's
+> only tests with it.
 
 ## Why
 

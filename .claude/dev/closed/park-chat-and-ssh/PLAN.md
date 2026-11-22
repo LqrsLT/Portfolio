@@ -8,7 +8,7 @@ branches, so they can come back later.
 
 ## Approach
 - Two side branches hold the code as it worked, named after their plan folders:
-  - `parked/site-over-ssh` at `ddab6b7`, the last commit with ssh and chat both in.
+  - `parked/site-over-ssh` at the last commit with ssh and chat both in.
     The ssh service needs the chat room (every session joins it), so it parks with it.
   - `parked/terminal-chat` at the commit that removes ssh: the website with the chat
     room and no ssh service.
@@ -38,7 +38,7 @@ chat:
 
 ## Steps
 - [x] Plan committed on `development`
-- [x] `parked/site-over-ssh` branch created at `ddab6b7`
+- [x] `parked/site-over-ssh` branch created
 - [x] ssh removed, committed
 - [x] `parked/terminal-chat` branch created at that commit
 - [x] chat removed, committed
@@ -51,15 +51,20 @@ rewrite has moved in the meantime. Bring chat back before ssh, ssh depends on it
 `git diff development parked/<slug>` shows everything that was taken out.
 
 ## Notes
-- Removed in `44b0628` (ssh) and `1240514` (chat).
+- Removed in `chore: remove the ssh service, parked on parked/site-over-ssh` and
+  `chore: remove the chat room, parked on parked/terminal-chat`. Commit messages, not
+  hashes, because the history was rewritten afterwards.
 - Frontend typecheck, lint and build green, backend CMake build green.
 - 30 frontend tests fail in `Desktop.test.tsx` and `hints.test.ts`, and they failed the
   same way before this change (checked on `parked/terminal-chat`). Not caused here.
 - A private ssh host key, `ssh/.keys/host_ed25519`, was tracked despite the
-  `.gitignore` line. It came in with merge `455b1fd` and is on `origin/development`.
-  Dev-only key, never deployed. Left in history; rewriting it would mean a force push.
+  `.gitignore` line, on `origin/development` and five feature branches. Dev-only key,
+  never deployed, repo private. Lars chose to purge it from history with
+  `git filter-repo` and force-push the affected branches. GitHub keeps `refs/pull/*`
+  for PRs 9, 10, 11, 12 and 16 read-only, so those still hold it until GitHub support
+  removes them.
 
 ## Decisions
 - Branches use a `parked/` prefix, not `feat/`, so nobody mistakes them for work
   waiting on a PR.
-- Branches are local only until Lars says to push them.
+- Lars pushes the parked branches himself, alongside the history rewrite.
