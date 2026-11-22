@@ -1,0 +1,92 @@
+# release-hardening
+
+## Why
+
+Code review on 2026-11-22. The code itself is in good shape. These are the problems in
+how it is deployed, and they need fixing before the remake replaces the old site on the
+Pi. Branch: `fix/release-hardening`.
+
+The Pi facts below come from `proposed/site-over-ssh/EXPOSURE.md`, read off `kut-pi` on
+2026-08-02. They have not been checked since. Step 1 checks them again.
+
+## What is wrong
+
+- **The admin login limit is shared by every visitor.** Cloudflare Tunnel sits in
+  front of the Pi, so the address nginx sees is always cloudflared's. `nginx.conf` passes
+  that address on as `X-Real-IP`, so the nginx limit and the backend's per-source counter
+  both put every visitor in one bucket. Ten wrong passwords from anyone in 15 minutes
+  lock Lars out of the admin window.
+- **The repo's compose is not what the Pi runs.** The Pi has its own hardened compose
+  (`~/Projects/Docker/docker-compose.yml`: no published ports, a `db_net` only the
+  backend can reach, `read_only`, `no-new-privileges`, db password from the
+  environment). That file was written for the old site. The remake added `TRUSTED_PROXY`
+  and `ADMIN_*` and changed the services, and none of that is in the Pi file yet.
+- **Dev Postgres listens on every interface** with password `portfolio` and superuser
+  rights (`docker-compose.yml:14`). This is not on the Pi. It is on the dev machine,
+  where Docker's port publishing skips the firewall, so anyone on the same network can
+  log into the database.
+- **`/api/host` publishes the exact kernel release** (`host.cpp:110`), which tells an
+  attacker which known exploits to try on the Pi.
+- **The frontend image uses `npm install`** (`frontend/Dockerfile:5`), so the Pi build
+  ignores the lockfile. It uses Node 20 while CI uses 22.
+- **The backend container runs as root.**
+
+## Approach
+
+- **Real client address from Cloudflare.** In `nginx.conf`: `set_real_ip_from` the
+  tunnel network, `real_ip_header CF-Connecting-IP`. `$remote_addr` then becomes the
+  visitor, so the nginx limit zone and the `X-Real-IP` it forwards are per visitor with
+  no backend change. The official `nginx:1.27-alpine` image has the realip module
+  (checked with `nginx -V`). Trusting that header is only safe because nothing but
+  cloudflared can reach nginx on the Pi. Write that next to the directive.
+- **The production compose lives in the repo**, as `deploy/pi.compose.yml` (name open).
+  It copies the Pi's current hardening and adds the remake's env. The Pi's top-level
+  compose `include:`s it in place of the old website file. A change like
+  `TRUSTED_PROXY` then gets reviewed with the code that needs it, instead of drifting
+  on the Pi. The tunnel token and every password stay in `.env` on the Pi, and the file
+  refers to them with `${VAR:?}` so a missing one stops the start instead of falling
+  back to a default.
+- **Dev compose:** bind 5432 to `127.0.0.1`. The backend's local build and the `/db`
+  command both still work, since `/db` goes through `docker compose exec`. Take
+  `POSTGRES_PASSWORD` and `DB_PASS` from one `${DB_PASS:-portfolio}` so the dev default
+  keeps working, and list it in `.env.example`.
+- **Kernel:** only send `major.minor` (`7.2`), so the terminal's `host` command still
+  has something to show.
+- **Images:** `npm ci` and `node:22-alpine` in the frontend Dockerfile. A non-root
+  `USER` in the backend runtime stage.
+
+## Steps
+
+- [ ] **1. Re-read the Pi's compose and the tunnel config** (Lars, or Claude over
+      Tailscale if Lars allows it, since the auto-mode check blocked ssh this
+      session). Confirm the EXPOSURE.md table still holds, and note the tunnel
+      network's subnet and the cloudflared service name.
+- [ ] **2. nginx real IP** from `CF-Connecting-IP`, trusted from the tunnel network only.
+- [ ] **3. `deploy/pi.compose.yml`** with the Pi's hardening plus `TRUSTED_PROXY`
+      (the nginx service name as the backend resolves it on that network) and
+      `ADMIN_USER`/`ADMIN_PASSWORD`.
+- [ ] **4. Dev compose:** 5432 on loopback, `DB_PASS` from env, `.env.example` updated.
+- [ ] **5. Kernel trimmed** to major.minor in `host.cpp`. Update the terminal test if
+      it asserts the full string.
+- [ ] **6. Dockerfiles:** `npm ci`, Node 22, non-root backend user.
+- [ ] **7. Verify:** `npm run build` + `npm run lint`, `docker compose build`,
+      `ss -ltn` shows 5432 on 127.0.0.1 only, `/api/host` shows the short kernel.
+      After the deploy: ten wrong logins from a phone on mobile data must not lock the
+      laptop out.
+
+## Decisions
+
+- Chose `CF-Connecting-IP` over `X-Forwarded-For`. Cloudflare's edge sets it to one
+  address, so there is no chain to walk and no way for the visitor to add entries.
+- The backend's `TRUSTED_PROXY` check stays as it is. Once nginx rewrites
+  `$remote_addr`, the header it forwards is already the visitor.
+
+## Open questions
+
+- Where the production compose lives: `deploy/pi.compose.yml` is the recommendation.
+  The alternative is to keep editing the file on the Pi by hand.
+- A least-privilege DB role for the backend instead of the superuser. It needs an init
+  script that reads the password from env, since `init.sql` cannot hold one. Worth
+  doing but not a release blocker once the database is unreachable from outside.
+- The Pi's existing database volume belongs to the old site. `init.sql` only runs on a
+  fresh volume, so the remake needs a new one. Tracked in `release/` step 6.
