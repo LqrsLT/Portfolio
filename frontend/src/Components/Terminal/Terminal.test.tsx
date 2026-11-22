@@ -47,8 +47,6 @@ function actions() {
   return {
     openProject: vi.fn(),
     setWorkspace: vi.fn(),
-    sendMessage: vi.fn(() => true),
-    presence: vi.fn(() => null),
     openAdmin: vi.fn(),
   };
 }

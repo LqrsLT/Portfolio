@@ -19,7 +19,7 @@ export interface ParsedInput {
 }
 
 // Input is split and looked up, never evaluated. `args` is lowercased because
-// every lookup wants it that way; `rest` is not, because a message is prose.
+// every lookup wants it that way; `rest` is not, so prose keeps its case.
 export function parse(input: string): ParsedInput | null {
   const trimmed = input.trim();
   const words = trimmed.toLowerCase().split(/\s+/).filter(Boolean);

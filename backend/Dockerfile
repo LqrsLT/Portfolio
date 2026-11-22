@@ -33,10 +33,7 @@ RUN git clone --depth 1 --branch ${VCPKG_TAG} https://github.com/microsoft/vcpkg
 
 COPY vcpkg.json CMakeLists.txt CMakePresets.json ./
 
-# Copy source code. The tests are copied because cmake needs their sources to
-# exist to configure, but the image only ever builds the server.
 COPY src/ src/
-COPY tests/ tests/
 
 # Build the project
 RUN cmake -B build \

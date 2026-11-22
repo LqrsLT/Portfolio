@@ -330,51 +330,6 @@ const host: Command = {
   },
 };
 
-// Prints nothing on success. The message comes back from the server like anyone
-// else's and renders there, so saying it twice would be a lie about the round trip.
-const send: Command = {
-  name: 'send',
-  summary: 'say something to everyone connected',
-  run: ({ actions, rest }) => {
-    if (!rest) {
-      return {
-        lines: [line(text('Say what? Try '), cmd('send hello'), text('.'))],
-      };
-    }
-    if (!actions.sendMessage(rest)) {
-      return { lines: [line(text('Not connected to the room right now.'))] };
-    }
-    return { lines: [] };
-  },
-};
-
-const who: Command = {
-  name: 'who',
-  summary: 'who else is in the room',
-  run: ({ actions }) => {
-    const count = actions.presence();
-    if (count === null) {
-      return { lines: [line(text('Not connected to the room right now.'))] };
-    }
-    if (count <= 1) {
-      return {
-        lines: [
-          line(text('Just you so far.')),
-          line(
-            text('Anyone with this site open or an ssh session joins the room.'),
-          ),
-        ],
-      };
-    }
-    return {
-      lines: [
-        line(text(`${count} connected, you included.`)),
-        line(text('Say something with '), cmd('send hello'), text('.')),
-      ],
-    };
-  },
-};
-
 const clear: Command = {
   name: 'clear',
   summary: 'empty the screen',
@@ -457,8 +412,6 @@ export const COMMANDS: Record<string, Command> = {
   contact,
   map,
   host,
-  send,
-  who,
   clear,
   open,
   admin,
@@ -480,8 +433,6 @@ export const ORDER: readonly string[] = [
   'contact',
   'map',
   'host',
-  'send',
-  'who',
   'clear',
   'open',
   'ls',

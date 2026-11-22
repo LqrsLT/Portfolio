@@ -1,6 +1,5 @@
 import { SquareArrowOutUpRight } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useChat } from '../../chat/context';
 import Bar from '../Bar/Bar';
 import Seams from '../Seams/Seams';
 import SpatialLines from './SpatialLines';
@@ -156,16 +155,13 @@ function Workspace1({ world }: { world: World }) {
   };
   const isDesktop = useIsDesktop();
 
-  const chat = useChat();
   const actions: CommandActions = useMemo(
     () => ({
       openProject: (slug: string) => dispatch({ type: 'OPEN_DETAIL', slug }),
       setWorkspace: (ws) => dispatch({ type: 'SET_WORKSPACE', ws }),
-      sendMessage: chat.send,
-      presence: () => chat.present,
       openAdmin: () => dispatch({ type: 'OPEN_ADMIN' }),
     }),
-    [dispatch, chat],
+    [dispatch],
   );
 
   const [popBlocked, setPopBlocked] = useState(false);
@@ -657,7 +653,6 @@ function DesktopInner() {
   const { state, dispatch } = useWm();
   const world = useWorld('main');
   const reducedMotion = usePrefersReducedMotion();
-  const chat = useChat();
 
   // picking a project anywhere, including in the popped-out map, opens its tile
   useEffect(() => {
@@ -705,9 +700,10 @@ function DesktopInner() {
         onWorkspace={(ws) => dispatch({ type: 'SET_WORKSPACE', ws })}
         terminalOpen={state.terminalOpen}
         onTerminal={() =>
-          dispatch({ type: state.terminalOpen ? 'CLOSE_TERMINAL' : 'OPEN_TERMINAL' })
+          dispatch({
+            type: state.terminalOpen ? 'CLOSE_TERMINAL' : 'OPEN_TERMINAL',
+          })
         }
-        unread={chat.unread}
       />
       {state.workspace === 1 ? (
         <Workspace1 world={world} />
@@ -758,16 +754,13 @@ function PopMode({ id }: { id: WindowId }) {
     return () => clearTimeout(land);
   }, [world, catchable]);
 
-  const chat = useChat();
   const actions: CommandActions = useMemo(
     () => ({
       openProject: () => {},
       setWorkspace: () => {},
-      sendMessage: chat.send,
-      presence: () => chat.present,
       openAdmin: () => {},
     }),
-    [chat],
+    [],
   );
 
   const drop = (slug: string) => {

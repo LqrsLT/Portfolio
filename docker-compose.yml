@@ -34,8 +34,6 @@ services:
       DB_NAME: portfolio
       DB_USER: portfolio
       DB_PASS: portfolio
-      # set to "false" to close the chat room without touching anything else
-      CHAT_ENABLED: "true"
       # whose X-Real-IP the login limit believes. Anyone else is counted by the
       # address they connected from.
       TRUSTED_PROXY: portfolio-frontend

@@ -29,10 +29,6 @@ export interface CommandApi {
 export interface CommandActions {
   openProject: (slug: string) => void;
   setWorkspace: (ws: WorkspaceId) => void;
-  // false when the room is not reachable, so the caller can say so honestly
-  sendMessage: (text: string) => boolean;
-  // null when not connected, otherwise everyone in the room including you
-  presence: () => number | null;
   openAdmin: () => void;
 }
 
