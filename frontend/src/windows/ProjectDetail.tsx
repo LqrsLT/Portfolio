@@ -26,16 +26,19 @@ export default function ProjectDetail({ slug }: { slug: string }) {
     <div className="flex flex-col gap-3">
       <div className="flex items-baseline gap-3">
         <h2 className="font-sans text-xl">{project.title}</h2>
-        {years && <span className="font-mono text-xs text-stroke/50">{years}</span>}
+        {years && <span className="font-mono text-xs text-stroke/70">{years}</span>}
       </div>
       <p className="max-w-prose text-sm leading-relaxed text-stroke/80">
         {project.longDescription || project.shortDescription}
       </p>
-      {project.languages.length > 0 && (
+      {project.skills.length > 0 && (
         <ul className="flex flex-wrap gap-2">
-          {project.languages.map((language) => (
-            <li key={language} className="border border-stroke/30 px-2 py-1 font-mono text-xs">
-              {language}
+          {project.skills.map((skill) => (
+            <li
+              key={skill.slug}
+              className="border border-stroke/30 px-2 py-1 font-mono text-xs"
+            >
+              {skill.name}
             </li>
           ))}
         </ul>

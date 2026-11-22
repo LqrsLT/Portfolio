@@ -9,25 +9,52 @@ import {
   placeLabel,
 } from './mapRender';
 
-function project(slug: string, title: string, languages: string[]): Project {
+const SLUGS: Record<string, string> = {
+  'C++': 'cpp',
+  'ESP-IDF': 'esp-idf',
+  Python: 'python',
+  Java: 'java',
+};
+
+function project(slug: string, title: string, skills: string[]): Project {
   return {
     slug,
+    kind: 'project',
+    company: null,
     title,
     startYear: 2026,
     endYear: null,
     shortDescription: 's',
     longDescription: 'l',
-    imagePath: '',
-    altImage: '',
-    languages,
+    skills: skills.map((name) => ({
+      slug: SLUGS[name],
+      name,
+      kind: 'tool' as const,
+    })),
     links: [],
   };
+}
+
+function job(
+  slug: string,
+  title: string,
+  company: string,
+  skills: string[],
+): Project {
+  return { ...project(slug, title, skills), kind: 'work', company };
 }
 
 const GRAPH = buildGraph([
   project('esread', 'ESRead', ['C++', 'ESP-IDF']),
   project('escam', 'ESCam', ['C++']),
   project('worldmap', 'WorldMap', ['Python']),
+]);
+
+// A job is a project row, so the renderer has to treat it like one. This layer
+// is where that broke: the graph knew about 'work' and the renderer did not.
+const WORK_GRAPH = buildGraph([
+  project('esread', 'ESRead', ['C++']),
+  job('digitect', 'Software Engineer', 'Digitect', ['Java']),
 ]);
 
 describe('neighbours', () => {
@@ -61,6 +88,12 @@ describe('nodeRadius', () => {
     const projectNode = GRAPH.nodes.find((n) => n.kind === 'project')!;
     const techNode = GRAPH.nodes.find((n) => n.kind === 'tech')!;
     expect(nodeRadius(projectNode)).toBeGreaterThan(nodeRadius(techNode));
+  });
+
+  it('gives a job the same radius as a project', () => {
+    const workNode = WORK_GRAPH.nodes.find((n) => n.kind === 'work')!;
+    const projectNode = WORK_GRAPH.nodes.find((n) => n.kind === 'project')!;
+    expect(nodeRadius(workNode)).toBe(nodeRadius(projectNode));
   });
 });
 
@@ -128,5 +161,12 @@ describe('labelOrder', () => {
     const order = labelOrder(GRAPH, new Set(), false);
     expect(order[0].kind).toBe('project');
     expect(order[order.length - 1].kind).toBe('tech');
+  });
+
+  it('ranks a job with the projects, not behind the technologies', () => {
+    const order = labelOrder(WORK_GRAPH, new Set(), false);
+    const work = order.findIndex((n) => n.kind === 'work');
+    const firstTech = order.findIndex((n) => n.kind === 'tech');
+    expect(work).toBeLessThan(firstTech);
   });
 });

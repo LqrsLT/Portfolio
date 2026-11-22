@@ -25,20 +25,25 @@ RUN apt-get update && apt-get install -y \
 
 WORKDIR /app
 
-# Clone and bootstrap vcpkg
-RUN git clone https://github.com/microsoft/vcpkg.git && cd vcpkg && ./bootstrap-vcpkg.sh
+# Pinned, so a rebuild gets the toolchain the last one used instead of whatever
+# vcpkg is at that day. Tag 2026.07.29 is c76c06644034521fb761a39f8f52d8e87d1103d5.
+ARG VCPKG_TAG=2026.07.29
+RUN git clone --depth 1 --branch ${VCPKG_TAG} https://github.com/microsoft/vcpkg.git \
+    && cd vcpkg && ./bootstrap-vcpkg.sh
 
 COPY vcpkg.json CMakeLists.txt CMakePresets.json ./
 
-# Copy source code
+# Copy source code. The tests are copied because cmake needs their sources to
+# exist to configure, but the image only ever builds the server.
 COPY src/ src/
+COPY tests/ tests/
 
 # Build the project
 RUN cmake -B build \
     -DCMAKE_TOOLCHAIN_FILE=/app/vcpkg/scripts/buildsystems/vcpkg.cmake \
     -DCMAKE_BUILD_TYPE=Release \
     -G "Unix Makefiles" \
-    && cmake --build build --config Release
+    && cmake --build build --config Release --target main
 
 # Runtime stage
 FROM ubuntu:24.04

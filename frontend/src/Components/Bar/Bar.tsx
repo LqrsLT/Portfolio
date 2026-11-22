@@ -9,8 +9,10 @@ import { formatClock } from './clock';
 interface BarProps {
   workspace: WorkspaceId;
   onWorkspace: (ws: WorkspaceId) => void;
-  terminalFocused: boolean;
+  terminalOpen: boolean;
   onTerminal: () => void;
+  // something arrived in the room while the terminal was not being looked at
+  unread?: boolean;
 }
 
 const WORKSPACES: readonly WorkspaceId[] = [1, 2];
@@ -19,8 +21,9 @@ const GITHUB_URL = 'https://github.com/LqrsLT';
 export default function Bar({
   workspace,
   onWorkspace,
-  terminalFocused,
+  terminalOpen,
   onTerminal,
+  unread = false,
 }: BarProps) {
   const [now, setNow] = useState(() => new Date());
   // the address lives in the database, the bar just shows what is there
@@ -57,16 +60,24 @@ export default function Bar({
         <span className="text-stroke/70">~ lars</span>
       </div>
       <div className="flex items-center gap-4">
-        {/* the terminal is always there, so this puts the caret in it */}
         <button
           type="button"
-          aria-label="focus the terminal"
+          aria-label={`${
+            terminalOpen ? 'close the terminal' : 'open the terminal'
+          }${unread ? ', unread messages' : ''}`}
+          aria-pressed={terminalOpen}
           onClick={onTerminal}
-          className={`transition-colors hover:text-accent focus-visible:text-accent motion-reduce:transition-none ${
-            terminalFocused ? 'text-accent' : ''
+          className={`relative transition-colors hover:text-accent focus-visible:text-accent motion-reduce:transition-none ${
+            terminalOpen ? 'text-accent' : ''
           }`}
         >
           <SquareTerminal size={16} strokeWidth={1.5} aria-hidden="true" />
+          {unread && (
+            <span
+              aria-hidden="true"
+              className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-accent"
+            />
+          )}
         </button>
         {data && (
           <a

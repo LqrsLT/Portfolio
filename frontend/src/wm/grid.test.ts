@@ -132,10 +132,12 @@ describe('seams', () => {
     expect(row.to).toBeCloseTo(1);
   });
 
-  it('keeps a seam clear of both windows it sits between', () => {
+  it('reaches as far as the whole column can give, and no further', () => {
     const row = seams(TWO).find((s) => s.id === 'row:0:0')!;
     expect(row.min).toBeGreaterThan(0);
-    expect(row.max).toBeLessThan(row.at + 1 / 3);
+    // past its own neighbour, but stopping with the two below it at the minimum
+    expect(row.max).toBeGreaterThan(row.at + 1 / 3);
+    expect(1 - row.max).toBeCloseTo(2 * 0.12);
   });
 
   it('holds a row open for the smallest that window may be', () => {
@@ -210,6 +212,89 @@ describe('applySeam', () => {
     expect(frames(TWO, moved.columnWeights).get('projects')!.w).toBeCloseTo(
       0.15,
     );
+  });
+
+  // A pixel floor only exists when there is a desktop to measure against, so the
+  // cascade cases all pass one.
+  const TALL: Size = { w: 1600, h: 1000 };
+  const floorOf = (pixels: number, span: number) => (pixels + GRID_GAP) / span;
+
+  // skills pinned at its floor: the seam above it has to push the one below it
+  const PINNED: readonly (readonly number[])[] = [
+    [1, 0.001, 1],
+    [1, 1, 1],
+    [1, 1, 1],
+  ];
+
+  it('pushes the next seam when its own neighbour cannot give', () => {
+    const floor = floorOf(MIN_WINDOW.h, TALL.h);
+    const before = frames(TWO, DEFAULT_COLUMN_WEIGHTS, PINNED, TALL);
+    expect(before.get('skills')!.h).toBeCloseTo(floor);
+
+    const moved = applySeam(
+      TWO,
+      DEFAULT_COLUMN_WEIGHTS,
+      PINNED,
+      'row:0:0',
+      0.6,
+      TALL,
+    );
+    const f = frames(TWO, moved.columnWeights, moved.rowWeights, TALL);
+    // about got what it asked for, and the room came from below skills
+    expect(f.get('about')!.h).toBeCloseTo(0.6);
+    expect(f.get('skills')!.h).toBeCloseTo(floor);
+    expect(f.get('terminal')!.h).toBeCloseTo(0.4 - floor);
+  });
+
+  it('stops when every region in the way is at its floor', () => {
+    const floor = floorOf(MIN_WINDOW.h, TALL.h);
+    const moved = applySeam(
+      TWO,
+      DEFAULT_COLUMN_WEIGHTS,
+      PINNED,
+      'row:0:0',
+      0.95,
+      TALL,
+    );
+    const f = frames(TWO, moved.columnWeights, moved.rowWeights, TALL);
+    // both of the ones below it are down to the minimum, and no further
+    expect(f.get('about')!.h).toBeCloseTo(1 - 2 * floor);
+    expect(f.get('skills')!.h).toBeCloseTo(floor);
+    expect(f.get('terminal')!.h).toBeCloseTo(floor);
+  });
+
+  it('cascades upwards past a window that cannot give', () => {
+    const floor = floorOf(MIN_WINDOW.h, TALL.h);
+    const aboutFloor = floorOf(MIN_ABOUT.h, TALL.h);
+    const moved = applySeam(
+      TWO,
+      DEFAULT_COLUMN_WEIGHTS,
+      PINNED,
+      'row:0:1',
+      0.25,
+      TALL,
+    );
+    const f = frames(TWO, moved.columnWeights, moved.rowWeights, TALL);
+    // skills sits right above the seam with nothing to give, so about pays for it
+    expect(f.get('about')!.h).toBeCloseTo(aboutFloor);
+    expect(f.get('skills')!.h).toBeCloseTo(floor);
+    expect(f.get('terminal')!.h).toBeCloseTo(1 - aboutFloor - floor);
+  });
+
+  it('cascades the column axis the same way', () => {
+    const floor = floorOf(MIN_WINDOW.w, TALL.w);
+    const moved = applySeam(
+      THREE,
+      [1, 0.001, 1],
+      DEFAULT_ROW_WEIGHTS,
+      'col:0',
+      0.6,
+      TALL,
+    );
+    const f = frames(THREE, moved.columnWeights, moved.rowWeights, TALL);
+    expect(f.get('about')!.w).toBeCloseTo(0.6);
+    expect(f.get('projects')!.w).toBeCloseTo(floor);
+    expect(f.get(ESREAD)!.w).toBeCloseTo(0.4 - floor);
   });
 
   it('ignores a seam that is not there', () => {

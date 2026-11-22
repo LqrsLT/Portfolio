@@ -1,4 +1,5 @@
 import type { Host, Project } from '../api/types';
+import { CV_PDF, CV_PDF_AVAILABLE } from '../assets';
 import { yearRange } from '../windows/years';
 import { isAbort } from './abort';
 import { hostFacts } from './host';
@@ -21,7 +22,6 @@ import {
 } from './types';
 
 const GITHUB_URL = 'https://github.com/LqrsLT';
-const CV_PDF = '/cv.pdf';
 
 const LOGO = ['  _    _____', ' | |  |_   _|', ' | |__  | |', ' |____| |_|'];
 
@@ -73,7 +73,7 @@ function projectRows(found: Project[]): Line[] {
       text('  '),
       cmd(`open ${p.slug}`, p.title),
       text(
-        `${' '.repeat(width - p.title.length + 2)}${p.languages.join(', ')}`,
+        `${' '.repeat(width - p.title.length + 2)}${p.skills.map((s) => s.name).join(', ')}`,
       ),
     ),
   );
@@ -83,7 +83,10 @@ const projects: Command = {
   name: 'projects',
   summary: 'what Lars has built, --lang filters',
   run: async ({ api, args, signal }) => {
-    const data = await api.fetchProjects(signal);
+    // the jobs live in the same table, and `cv` is where they belong
+    const data = (await api.fetchProjects(signal)).filter(
+      (p) => p.kind !== 'work',
+    );
     if (data.length === 0) {
       return { lines: [line(text('No projects to show yet.'))] };
     }
@@ -114,7 +117,7 @@ const projects: Command = {
     return {
       lines: [
         line(
-          text('click a project to open it, or filter with '),
+          text('open a project by name, or filter with '),
           cmd('projects --lang c++'),
         ),
         blank(),
@@ -249,7 +252,9 @@ const cv: Command = {
         ...data.experience.map((job) =>
           line(
             text(
-              `  ${job.startYear}-${job.endYear}  ${job.title}, ${job.company}`,
+              `  ${yearRange(job.startYear, job.endYear)}  ${
+                job.company ? `${job.title}, ${job.company}` : job.title
+              }`,
             ),
           ),
         ),
@@ -257,12 +262,14 @@ const cv: Command = {
         ...data.education.map((school) =>
           line(
             text(
-              `  ${school.startYear}-${school.endYear}  ${school.degree}, ${school.school}`,
+              `  ${yearRange(school.startYear, school.endYear)}  ${school.degree}, ${school.school}`,
             ),
           ),
         ),
-        blank(),
-        line(link('download the pdf', CV_PDF)),
+        // nothing to offer until the pdf is in the repo
+        ...(CV_PDF_AVAILABLE
+          ? [blank(), line(link('download the pdf', CV_PDF))]
+          : []),
       ],
     };
   },
@@ -291,6 +298,17 @@ const map: Command = {
   },
 };
 
+// Deliberately absent from help and from ORDER. It is not a feature of the site,
+// it is the door Lars uses, and everything behind it needs a password anyway.
+const admin: Command = {
+  name: 'admin',
+  summary: 'the editing window',
+  run: ({ actions }) => {
+    actions.openAdmin();
+    return { lines: [line(text('Opened the admin window.'))] };
+  },
+};
+
 const host: Command = {
   name: 'host',
   summary: 'the machine serving this page',
@@ -307,6 +325,51 @@ const host: Command = {
             text(`  ${label}${' '.repeat(width - label.length + 2)}${value}`),
           ),
         ),
+      ],
+    };
+  },
+};
+
+// Prints nothing on success. The message comes back from the server like anyone
+// else's and renders there, so saying it twice would be a lie about the round trip.
+const send: Command = {
+  name: 'send',
+  summary: 'say something to everyone connected',
+  run: ({ actions, rest }) => {
+    if (!rest) {
+      return {
+        lines: [line(text('Say what? Try '), cmd('send hello'), text('.'))],
+      };
+    }
+    if (!actions.sendMessage(rest)) {
+      return { lines: [line(text('Not connected to the room right now.'))] };
+    }
+    return { lines: [] };
+  },
+};
+
+const who: Command = {
+  name: 'who',
+  summary: 'who else is in the room',
+  run: ({ actions }) => {
+    const count = actions.presence();
+    if (count === null) {
+      return { lines: [line(text('Not connected to the room right now.'))] };
+    }
+    if (count <= 1) {
+      return {
+        lines: [
+          line(text('Just you so far.')),
+          line(
+            text('Anyone with this site open or an ssh session joins the room.'),
+          ),
+        ],
+      };
+    }
+    return {
+      lines: [
+        line(text(`${count} connected, you included.`)),
+        line(text('Say something with '), cmd('send hello'), text('.')),
       ],
     };
   },
@@ -394,17 +457,20 @@ export const COMMANDS: Record<string, Command> = {
   contact,
   map,
   host,
+  send,
+  who,
   clear,
   open,
+  admin,
   ls,
   grep,
   cat,
   neofetch,
 };
 
-// help prints in this order, not the object's: the content commands first, then
-// the unix forms and the joke
-const ORDER: readonly string[] = [
+// help prints in this order, not the object's: content commands first, then the
+// unix forms and the joke. Exported so a client that drops one can reuse it.
+export const ORDER: readonly string[] = [
   'help',
   'about',
   'projects',
@@ -414,6 +480,8 @@ const ORDER: readonly string[] = [
   'contact',
   'map',
   'host',
+  'send',
+  'who',
   'clear',
   'open',
   'ls',

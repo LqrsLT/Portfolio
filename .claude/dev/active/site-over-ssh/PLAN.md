@@ -1,4 +1,4 @@
-# site-over-ssh — `ssh larstokkie.nl` and get the portfolio in a terminal
+# site-over-ssh — `ssh larstokkie.com` and get the portfolio in a terminal
 
 ## Why
 
@@ -81,7 +81,7 @@ ssh/
   src/session.ts      the line loop: prompt, runInput, render, repeat
   src/registry.ts     COMMANDS with open replaced, map and admin dropped
   src/actions.ts      CommandActions for a client with no windows
-  src/api.ts          CommandApi against http://website-backend:5000
+  src/api.ts          CommandApi against http://portfolio-backend:5000
   src/ansi.ts         Segment[] -> ANSI, or plain when the client says so
 ```
 
@@ -92,19 +92,109 @@ in the compose service, unlike the other two services.
 ## Steps
 
 - [x] **1. Pick the shape.** Node with `ssh2`, command loop. Settled 2026-08-02.
-- [ ] **2. Prove the loop**: connect, print a banner, run `about`, disconnect.
-      This is the step that finds out whether `ssh2` behaves, and it is worth doing
-      before anything else is written.
-- [ ] **3. Bind the commands.** `src/api.ts`, `src/actions.ts`, the registry override,
+- [x] **2. Prove the loop.** Banner, prompt, line editing, ctrl-c and ctrl-d.
+- [x] **3. Bind the commands.** `src/api.ts`, `src/actions.ts`, the registry override,
       and the optional-registry argument in `run.ts`.
-- [ ] **4. ANSI rendering** that degrades: colour when the terminal says it can, plain
-      text when it cannot, and a sane width when the window is narrow.
-- [ ] **5. Harden and containerise** per the security section.
-- [ ] **6. Publish the invitation.** It is worthless if nobody knows to try it, so the
-      bar or the web terminal's welcome should mention it.
+- [x] **4. ANSI rendering.** Colour by `TERM`, OSC 8 links, wrapping, and column
+      alignment recomputed for the text you type.
+- [x] **5. Harden and containerise.** `portfolio-ssh` in the compose stack, non-root,
+      caps and timeouts, host key on a named volume.
+- [ ] **6. Publish the invitation.** Blocked on how the service gets a public
+      address, which is undecided. See `EXPOSURE.md`.
 
-Steps 2 to 5 are all testable locally with `ssh -p 2222 localhost` against the compose
-stack. Nothing here needs the Pi. Step 6 and anything public do.
+Steps 2 to 5 were all built and verified locally with `ssh -p 2222 localhost` against
+the compose stack, then against the container itself. Nothing so far needed the Pi.
+
+## Where it stands, 2026-08-02
+
+The service is finished and running. `docker compose up -d portfolio-ssh` gives a real
+ssh server on 2222 that serves live content from the backend.
+
+`ssh/scripts/smoke.mjs` drives a genuine ssh session and asserts the output, so this
+is not a "looked fine when I tried it" claim. 17 commands pass at 52, 80 and 120
+columns, including a check that no line ever exceeds the width the client asked for.
+The frontend is unaffected: build, lint, `tsc --noEmit` and all 332 tests pass.
+
+Only step 6 is left, and it is not a code problem.
+
+## What the build taught us that the plan did not predict
+
+- **`help` needed overriding too**, which the three-command table missed. It closes
+  over the full registry and tells the visitor to click, so ssh prints its own,
+  filtering the shared `ORDER`. That needed `ORDER` exported, one word.
+- **Labels are useless over ssh.** The web prints a project's title because the title
+  is clickable. Slugs rarely match titles (`portfolio-site` is "This website"), so a
+  visitor reading a label has no idea what to type. Command segments now render their
+  `run` text, which is the honest ssh meaning: everything underlined is typeable.
+- **That broke every column**, because the shared code padded to fit the label. The
+  renderer recomputes the column from the run text, so `projects`, `find`, `ls` and
+  `grep` all stayed aligned without overriding any of them.
+- **One shared string was a lie in both clients' direction.** "click a project to open
+  it" became "open a project by name", which is true on the web too.
+- **The image is 237MB, not the ~50MB estimated** when the shape was chosen. That is
+  `node:22-alpine` plus `openssh-keygen` plus the runtime dependencies. It does not
+  change the decision, but the number quoted at the time was wrong.
+- **Compiling needed `module: node16`.** The shared code uses extensionless imports,
+  which only resolve in a CommonJS context. Neither `frontend/` nor `ssh/` sets
+  `"type": "module"`, so both are CommonJS and it works. TypeScript 6 also rejects the
+  older `node10` resolution outright.
+
+## Styling, 2026-08-02
+
+Lars asked for it to look like something rather than plain text. It follows
+`design.md` rather than inventing a second look.
+
+- **The palette is the site's**, degraded in tiers: truecolor when the client forwards
+  `COLORTERM`, the xterm-256 nearest (45) otherwise, basic cyan below that, and plain
+  underlines when there is no colour at all. Accent `#22d3ee` for anything typeable,
+  a grey for detail, bold accent for headings.
+- **The logo is the real one.** `Logo.tsx` is a single monoline path of arcs on a
+  100-radius circle, so it was rasterised from that exact path rather than drawn by
+  hand: arcs sampled, projected to a character grid, and each cell given the `-`,
+  `/`, `|` or `\` that matches the tangent there. `EXPOSURE.md` aside, the script that
+  did it is throwaway, but the output is faithful to the mark.
+- **ASCII only**, per the visual language rule. No box-drawing glyphs anywhere.
+- **Nothing animates.** The site draws the logo in, and that is gated on
+  `prefers-reduced-motion`, which cannot be detected over ssh. So the banner is static
+  on purpose rather than by omission.
+- **The trailing column of every table is muted**, which gives the tables a hierarchy
+  the plain version did not have, at no structural cost.
+
+## Leaving the session
+
+Ctrl-C used to clear the line, which is the shell convention and the wrong answer
+here. `design.md` says the terminal has to work for someone who has never seen a
+shell, and that person presses ctrl-c to get out. So now ctrl-c cancels a command
+while one is running and otherwise leaves, `exit` / `quit` / `logout` / `bye` all
+work, and the banner says so.
+
+`exit` is handled by the session rather than the registry, because a command cannot
+hang up on its own caller, but `help` still lists it. An escape hatch nobody is told
+about is not an escape hatch.
+
+## Line editing
+
+Arrow keys work. Up and down walk a 50 entry history, left and right move a real
+cursor, and typing inserts where the cursor is rather than only at the end.
+Ctrl-a, ctrl-e and ctrl-u are there because they cost nothing once a cursor exists.
+Home, End and Delete are parsed too.
+
+Escape sequences arrive a byte at a time and can split across packets, so the parser
+holds its state between chunks rather than assuming a whole sequence per read.
+
+Redraw is `\r`, erase line, reprint, then step the cursor back. That is correct while
+the input fits one screen row, which every command here does. A line long enough to
+wrap would redraw wrongly, and `MAX_LINE_LENGTH` is 256, so it is reachable by
+someone determined. Not worth a full-screen editor for a portfolio.
+
+## Tables in a narrow terminal
+
+Fixed. One row too wide now makes the **whole group** hang its detail underneath, so
+a table never shows two row shapes at once. Verified at 46, 52 and 80 columns.
+
+## Still rough
+
+Nothing known. The remaining item is not code: see `EXPOSURE.md`.
 
 ## Segment rendering
 
@@ -202,7 +292,10 @@ That is small enough to build against today's tree and absorb the merges.
   content. A tiled desktop in ANSI is a much bigger project, and the window manager's
   signature moves (the toss, the seam drag) are mouse gestures with no keyboard
   equivalent yet.
-- Is a domain pointed at the Pi already, and is the ISP letting a second port
-  through? Still open, still Lars's to answer, and it only blocks step 6.
+- **How the service gets a public address.** Answered as far as the repo can answer
+  it: not with the current setup, and the reasons are in `EXPOSURE.md` along with the
+  three options and what the Pi actually runs. The decision itself is Lars's and is
+  deliberately deferred. It blocks step 6 and nothing else.
+- `larstokkie.nl` does not exist, so the pitch line now says `.com`, which is live.
 - What does the banner say? It is the first thing anyone sees and it is the whole
   demo. Worth more than a default.

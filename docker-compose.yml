@@ -1,5 +1,9 @@
+# pinned so the project name does not follow the directory name. without it the
+# pgdata volume key changes when the folder is renamed and the db comes up empty.
+name: portfolio
+
 services:
-  website-db:
+  portfolio-db:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
@@ -17,28 +21,56 @@ services:
       timeout: 5s
       retries: 10
 
-  website-backend:
+  portfolio-backend:
     build: ./backend
     restart: unless-stopped
+    # loopback only. nginx reaches it by service name over the compose network, and
+    # nothing outside the host has any business talking to the api directly.
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     environment:
-      DB_HOST: website-db
+      DB_HOST: portfolio-db
       DB_PORT: "5432"
       DB_NAME: portfolio
       DB_USER: portfolio
       DB_PASS: portfolio
+      # set to "false" to close the chat room without touching anything else
+      CHAT_ENABLED: "true"
+      # whose X-Real-IP the login limit believes. Anyone else is counted by the
+      # address they connected from.
+      TRUSTED_PROXY: portfolio-frontend
+      # the first admin account is made from these on first start, and only when
+      # no account exists yet. Set them in .env on the Pi, never here.
+      ADMIN_USER: ${ADMIN_USER:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     depends_on:
-      website-db:
+      portfolio-db:
         condition: service_healthy
 
-  website-frontend:
+  portfolio-frontend:
     build: ./frontend
     restart: unless-stopped
     ports:
       - "3000:3000"
     depends_on:
-      - website-backend
+      - portfolio-backend
+
+  # The portfolio as an ssh session. Builds from the repo root because it shares
+  # the browser terminal's command core.
+  portfolio-ssh:
+    build:
+      context: .
+      dockerfile: ssh/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "2222:2222"
+    environment:
+      API_BASE: http://portfolio-backend:5000
+    volumes:
+      - sshkeys:/keys
+    depends_on:
+      - portfolio-backend
 
 volumes:
   pgdata:
+  sshkeys:

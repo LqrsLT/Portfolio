@@ -149,3 +149,6 @@ vcpkg/
 
 # Claude Code — track shared config, ignore personal stuff
 .claude/settings.local.json
+
+# ssh host keys are generated per machine, never committed
+ssh/.keys/

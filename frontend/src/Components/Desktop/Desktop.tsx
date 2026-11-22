@@ -1,11 +1,13 @@
 import { SquareArrowOutUpRight } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useChat } from '../../chat/context';
 import Bar from '../Bar/Bar';
 import Seams from '../Seams/Seams';
 import SpatialLines from './SpatialLines';
 import Terminal from '../Terminal/Terminal';
 import Window from '../Window/Window';
 import About from '../../windows/About';
+import Admin from '../../windows/Admin';
 import Cv from '../../windows/Cv';
 import MapWindow from '../../windows/Map';
 import ProjectDetail from '../../windows/ProjectDetail';
@@ -31,6 +33,7 @@ import {
   currentDetail,
   visibleWindows,
 } from '../../state/wmReducer';
+import type { WmAction } from '../../state/wmReducer';
 import type { CommandActions } from '../../terminal/types';
 import {
   clampSize,
@@ -64,6 +67,9 @@ const FLOAT_OFFSET = 12;
 
 // ctrl and an arrow nudge a floating window by this many pixels
 const KEY_RESIZE_STEP = 24;
+
+// how long a closing window is left up to be un-drawn, matching Window.css
+const WINDOW_EXIT_MS = 180;
 
 const RESIZE_KEYS: Record<string, { w: number; h: number } | undefined> = {
   ArrowRight: { w: KEY_RESIZE_STEP, h: 0 },
@@ -99,6 +105,8 @@ function windowContent(
           popped={poppedProjects}
         />
       );
+    case 'admin':
+      return <Admin />;
     case 'skills':
       return <Skills />;
     case 'cv':
@@ -133,6 +141,13 @@ function Workspace1({ world }: { world: World }) {
   const detailSectionRef = useRef<HTMLElement | null>(null);
   const projectsSectionRef = useRef<HTMLElement | null>(null);
   const isFirstRender = useRef(true);
+  // the cascade belongs to the desktop coming up, so a window opened later has
+  // nothing to wait behind. captured once per mount, never set again.
+  const [cascadeIds] = useState(windows);
+  const staggerFor = (id: WindowId) => {
+    const index = cascadeIds.indexOf(id);
+    return `${index < 0 ? 0 : index * 120}ms`;
+  };
   const sectionRef = (id: WindowId) => {
     if (detailSlugOf(id)) {
       return detailSectionRef;
@@ -141,16 +156,58 @@ function Workspace1({ world }: { world: World }) {
   };
   const isDesktop = useIsDesktop();
 
+  const chat = useChat();
   const actions: CommandActions = useMemo(
     () => ({
       openProject: (slug: string) => dispatch({ type: 'OPEN_DETAIL', slug }),
       setWorkspace: (ws) => dispatch({ type: 'SET_WORKSPACE', ws }),
+      sendMessage: chat.send,
+      presence: () => chat.present,
+      openAdmin: () => dispatch({ type: 'OPEN_ADMIN' }),
     }),
-    [dispatch],
+    [dispatch, chat],
   );
 
   const [popBlocked, setPopBlocked] = useState(false);
   const [seamDragging, setSeamDragging] = useState(false);
+  // A closed window is un-drawn before the grid takes its space back, so it does
+  // not pop out of existence. The reducer only hears about it once that is done.
+  const [closing, setClosing] = useState<readonly WindowId[]>([]);
+  const closeTimers = useRef<number[]>([]);
+
+  useEffect(
+    () => () => closeTimers.current.forEach((pending) => clearTimeout(pending)),
+    [],
+  );
+
+  const closeWindow = (id: WindowId, slug?: string) => {
+    const closed: WmAction =
+      id === 'terminal'
+        ? { type: 'CLOSE_TERMINAL' }
+        : id === 'admin'
+          ? { type: 'CLOSE_ADMIN' }
+          : { type: 'CLOSE_DETAIL', slug };
+    if (reducedMotion) {
+      dispatch(closed);
+      return;
+    }
+    if (closing.includes(id)) {
+      return;
+    }
+    setClosing((ids) => [...ids, id]);
+    const timer = window.setTimeout(() => {
+      closeTimers.current = closeTimers.current.filter(
+        (pending) => pending !== timer,
+      );
+      setClosing((ids) => ids.filter((closingId) => closingId !== id));
+      dispatch(closed);
+    }, WINDOW_EXIT_MS);
+    closeTimers.current.push(timer);
+  };
+
+  const closingClass = (id: WindowId) =>
+    closing.includes(id) ? 'wm-window-closing pointer-events-none' : '';
+
   // matched per window, so a project in its own window never hides the map's offer
   const alreadyOpen = heldElsewhere(world.peers);
   const poppedProjects = new Set(
@@ -348,7 +405,7 @@ function Workspace1({ world }: { world: World }) {
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape' && openDetail) {
-      dispatch({ type: 'CLOSE_DETAIL' });
+      closeWindow(detailId(openDetail), openDetail);
     }
   };
 
@@ -387,7 +444,7 @@ function Workspace1({ world }: { world: World }) {
       focused: state.focused === id,
       onFocus,
       onClose: meta?.closable
-        ? () => dispatch({ type: 'CLOSE_DETAIL', slug: slug ?? undefined })
+        ? () => closeWindow(id, slug ?? undefined)
         : undefined,
       onPopOut:
         meta?.poppable && isDesktop && !alreadyOpen.has(id)
@@ -405,10 +462,10 @@ function Workspace1({ world }: { world: World }) {
             <div
               key={id}
               ref={detailSlugOf(id) ? detailCardRef : undefined}
-              className={id === 'terminal' ? 'h-72' : undefined}
+              className={`${id === 'terminal' ? 'h-72' : ''} ${closingClass(id)}`}
               style={
                 {
-                  '--wm-stagger': `${windows.indexOf(id) * 120}ms`,
+                  '--wm-stagger': staggerFor(id),
                 } as React.CSSProperties
               }
             >
@@ -437,7 +494,7 @@ function Workspace1({ world }: { world: World }) {
               <div
                 key={id}
                 onKeyDown={floating ? onFloatingKeyDown(id) : undefined}
-                className={`absolute ${
+                className={`absolute ${closingClass(id)} ${
                   // a dragged window tracks the pointer, so no transition there
                   floating
                     ? 'z-20'
@@ -450,7 +507,7 @@ function Workspace1({ world }: { world: World }) {
                     transform: `translate(${rect.x}px, ${rect.y}px)`,
                     width: rect.w,
                     height: rect.h,
-                    '--wm-stagger': `${windows.indexOf(id) * 120}ms`,
+                    '--wm-stagger': staggerFor(id),
                   } as React.CSSProperties
                 }
               >
@@ -472,7 +529,9 @@ function Workspace1({ world }: { world: World }) {
               seams={seams}
               container={size}
               containerRef={element}
-              onResize={(id, at) => dispatch({ type: 'RESIZE_SEAM', id, at })}
+              onResize={(id, at) =>
+                dispatch({ type: 'RESIZE_SEAM', id, at, container: size })
+              }
               onDragging={setSeamDragging}
             />
           )}
@@ -545,7 +604,7 @@ function Workspace2({ world }: { world: World }) {
               <Hint id="map-across" when={world.peers.length > 0} />
             </div>
             {mapIsOut ? (
-              <p className="border border-stroke/30 px-3 py-2 text-stroke/50">
+              <p className="border border-stroke/30 px-3 py-2 text-stroke/70">
                 the map is open in its own window already.
               </p>
             ) : (
@@ -569,9 +628,9 @@ function Workspace2({ world }: { world: World }) {
               </p>
             )}
             {world.peers.length === 0 ? (
-              <p className="mt-3 text-stroke/50">no second window yet</p>
+              <p className="mt-3 text-stroke/70">no second window yet</p>
             ) : (
-              <div className="mt-3 text-stroke/50">
+              <div className="mt-3 text-stroke/70">
                 <p>
                   {world.peers.length + 1} windows, {world.tier}
                 </p>
@@ -598,6 +657,7 @@ function DesktopInner() {
   const { state, dispatch } = useWm();
   const world = useWorld('main');
   const reducedMotion = usePrefersReducedMotion();
+  const chat = useChat();
 
   // picking a project anywhere, including in the popped-out map, opens its tile
   useEffect(() => {
@@ -643,8 +703,11 @@ function DesktopInner() {
       <Bar
         workspace={state.workspace}
         onWorkspace={(ws) => dispatch({ type: 'SET_WORKSPACE', ws })}
-        terminalFocused={state.focused === 'terminal'}
-        onTerminal={() => dispatch({ type: 'FOCUS', id: 'terminal' })}
+        terminalOpen={state.terminalOpen}
+        onTerminal={() =>
+          dispatch({ type: state.terminalOpen ? 'CLOSE_TERMINAL' : 'OPEN_TERMINAL' })
+        }
+        unread={chat.unread}
       />
       {state.workspace === 1 ? (
         <Workspace1 world={world} />
@@ -695,9 +758,16 @@ function PopMode({ id }: { id: WindowId }) {
     return () => clearTimeout(land);
   }, [world, catchable]);
 
+  const chat = useChat();
   const actions: CommandActions = useMemo(
-    () => ({ openProject: () => {}, setWorkspace: () => {} }),
-    [],
+    () => ({
+      openProject: () => {},
+      setWorkspace: () => {},
+      sendMessage: chat.send,
+      presence: () => chat.present,
+      openAdmin: () => {},
+    }),
+    [chat],
   );
 
   const drop = (slug: string) => {
@@ -741,7 +811,7 @@ function PopMode({ id }: { id: WindowId }) {
             </div>
           ))}
           {held.length === 0 && (
-            <p className="m-auto font-mono text-sm text-stroke/50">
+            <p className="m-auto font-mono text-sm text-stroke/70">
               empty. drag a project onto this window to put it here.
             </p>
           )}

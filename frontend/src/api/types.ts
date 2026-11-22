@@ -6,8 +6,18 @@ export interface About {
   email: string;
 }
 
-export interface Skill {
+// language, tool or domain. Domains are the broad claims, and have no project join.
+export type SkillKind = 'language' | 'tool' | 'domain';
+
+// A tag on a project. The slug is the join key and doubles as the map's node id.
+export interface ProjectSkill {
+  slug: string;
   name: string;
+  kind: SkillKind;
+}
+
+export interface Skill extends ProjectSkill {
+  projectCount: number;
 }
 
 export interface ProjectLink {
@@ -16,16 +26,20 @@ export interface ProjectLink {
   type: string;
 }
 
+// A job is the same row with a company on it, which is why the cv and the projects
+// window cannot disagree about one.
+export type ProjectKind = 'project' | 'work';
+
 export interface Project {
   slug: string;
+  kind: ProjectKind;
+  company: string | null;
   title: string;
   startYear: number | null;
   endYear: number | null;
   shortDescription: string;
   longDescription: string;
-  imagePath: string;
-  altImage: string;
-  languages: string[];
+  skills: ProjectSkill[];
   links: ProjectLink[];
 }
 
@@ -36,10 +50,11 @@ export interface CvContact {
 }
 
 export interface CvExperience {
+  slug: string;
   title: string;
-  company: string;
-  startYear: string;
-  endYear: string;
+  company: string | null;
+  startYear: number | null;
+  endYear: number | null;
   description: string;
   bullets: string[];
 }
@@ -47,8 +62,8 @@ export interface CvExperience {
 export interface CvEducation {
   degree: string;
   school: string;
-  startYear: string;
-  endYear: string;
+  startYear: number | null;
+  endYear: number | null;
 }
 
 export interface CvReference {

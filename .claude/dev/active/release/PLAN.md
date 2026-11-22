@@ -87,7 +87,7 @@ untouched and still needs a yes or no.
   be the first person to load the page.
 - **Lighthouse is not in this plan.** It wants to be measured from the Pi over the
   real network, so it can only happen after step 6. See
-  `proposed/lighthouse-pass/`.
+  `active/lighthouse-pass/`.
 
 ## Open questions
 

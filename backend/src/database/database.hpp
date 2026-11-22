@@ -26,6 +26,10 @@ class Database
     std::expected<std::reference_wrapper<pqxx::connection>, DB_ERRORS> connection();
     std::mutex& mutex();
 
+    // For work that must not hold the lock above and so opens a connection of its
+    // own. The env parsing stays in one place.
+    const std::string& connection_string() const;
+
     Database(const Database&)            = delete;
     Database& operator=(const Database&) = delete;
 

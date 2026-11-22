@@ -1,9 +1,10 @@
 {
-  "name": "website-backend",
+  "name": "portfolio-backend",
   "version-string": "0.1.0",
   "dependencies": [
     "crow",
     "nlohmann-json",
-    "libpqxx"
+    "libpqxx",
+    "catch2"
   ]
 }

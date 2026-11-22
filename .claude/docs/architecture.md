@@ -17,7 +17,7 @@ browser ──> frontend (nginx :3000)
 - `npm run dev` serves on :3000 with `/api` proxied to `localhost:5000`
   (`vite.config.js`), so the dev loop runs against the real backend.
 - Production: multi-stage Dockerfile — `npm run build`, then nginx serves `dist/`
-  on :3000 and proxies `/api/` to `website-backend:5000` (`nginx.conf`).
+  on :3000 and proxies `/api/` to `portfolio-backend:5000` (`nginx.conf`).
 - Tooling: prettier (+ tailwind class sorting) and ESLint 9 flat config
   (`eslint.config.mjs`). `npm run lint`, `npm run format`.
 
@@ -31,6 +31,11 @@ browser ──> frontend (nginx :3000)
   table and `/api/resume` is gone. Everything stays read-only `GET`.
 - DB connection config from env: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`,
   `DB_PASS` (set by compose).
+- **Published on `127.0.0.1:5000` only.** nginx reaches it by service name inside the
+  compose network, so nothing is lost, and the api cannot be called directly from
+  another machine. That matters because the login rate limit trusts `X-Real-IP`, and it
+  only trusts it from `TRUSTED_PROXY` (the nginx service, resolved by name). A request
+  from anywhere else is counted by the address it connected from.
 - Docker build is self-contained: the Dockerfile clones + bootstraps vcpkg, builds
   Release, then copies the binary into a slim runtime image. Slow but zero-setup.
 - Local build alternative: `cmake --preset ninja-multi-vcpkg && cmake --build
@@ -41,16 +46,22 @@ browser ──> frontend (nginx :3000)
 - Postgres 16 (alpine). Schema + seed in `db/init.sql`, applied on first container
   start via the compose volume mount (a schema change needs `docker compose down -v`
   to re-run, which wipes data).
-- Tables: `about`, `skills`, `projects`, `project_languages`, `project_links` and the
-  `resume_*` set. All the site's content lives here, so adding a project is a row,
-  not a code change.
+- Tables: `about`, `skills`, `projects`, `project_skills`, `project_links`,
+  `project_bullets` and the `resume_*` set. All the site's content lives here, so
+  adding a project is a row, not a code change.
+- **One vocabulary.** A tag on a project is a row in `skills`, joined through
+  `project_skills`, so the skills window is derived from what projects actually use
+  rather than declared separately. `skills.kind` is `language`, `tool` or `domain`.
+- **A job is a project row** with `kind = 'work'` and a `company`. The cv reads those
+  rows, the map draws them, and the projects window filters them out. One row, three
+  views, so they cannot disagree.
 
 ## Build and run
 
 ```bash
 docker compose up -d --build             # full stack
-docker compose up -d website-db website-backend && cd frontend && npm run dev   # dev loop
-docker compose exec website-db psql -U portfolio portfolio                      # db shell
+docker compose up -d portfolio-db portfolio-backend && cd frontend && npm run dev   # dev loop
+docker compose exec portfolio-db psql -U portfolio portfolio                      # db shell
 ```
 
 ## CI (`.github/workflows/`)
