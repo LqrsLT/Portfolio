@@ -3,60 +3,65 @@
 ## Why
 
 All four build phases are done and merged into `development`. The last unchecked box
-in the remake plan is the release itself, and nothing in the remake has ever been
-opened in a browser. This folder carries the sequence and the checks so the release
-is not improvised.
+in the remake plan is the release itself. This folder carries the sequence and the
+checks so the release is not improvised.
 
-The remake folder moved to `.claude/dev/closed/website-remake/` on 2026-08-01, once
-the release was split out into here. Its durable content was promoted to
-`.claude/docs/design.md` and `.claude/docs/frontend-architecture.md`. This folder
-also replaces the throwaway `NEXT.md` that used to sit alongside it.
+The remake folder moved to `.claude/dev/closed/website-remake/` on 2026-08-01. Its
+durable content was promoted to `.claude/docs/design.md` and
+`.claude/docs/frontend-architecture.md`.
 
-## State of the tree, checked again 2026-08-01, later
+## State of the tree, checked 2026-11-22
 
-The section this replaces was written before PR #3 merged and was out of date within
-the hour. What is actually true:
-
-- `feat/window-toss` **merged into `development` as PR #3** at 09:10. Steps 1 and 3
-  below are done, and `.github/workflows/close-merged-plan.yml` already moved
-  `window-toss/` into `dev/closed/`, which is most of step 7.
-- `development` is 141 commits ahead of `origin/main` and 3 behind it. Local `main`
-  is still ahead 6 and behind 3, unchanged, and still has to be sorted before a
-  release PR or the diff reads as noise. That is step 4 and it is the real next move.
-- Six PRs are open into `development` from the backlog: #4 open-detail-timing,
-  #5 seam-cascade, #6 scrollbar-style, #7 lighthouse-pass, #8 dependency-housekeeping,
-  #9 site-assets. Four of those change what the browser pass would be looking at, so
-  the pass wants to happen after they merge, not before.
+- Every PR up to #16 is merged. The six backlog PRs this plan was waiting on (#4 to
+  #9) merged long ago, and their plans are in `dev/closed/`.
+- Chat and ssh were taken off `development` on 2026-11-22 and parked on side
+  branches (`closed/park-chat-and-ssh/`). They are not part of this release.
+- `development` is 231 commits ahead of `origin/main` and 3 behind. Local `main` is
+  6 ahead and 3 behind `origin/main`. Step 4 still applies.
+- A code review on 2026-11-22 found the code itself in good shape and raised two
+  things to fix before the release: `active/release-hardening/` (the login limit behind
+  the tunnel, the Pi compose, small image fixes) and `active/content-pass/` (private
+  repo links, skills with no projects, references, the cv PDF). Two small backend
+  cleanups went to `proposed/backend-tidy/` and wait until after.
 
 ## Approach
 
-Order matters: look at the thing in a browser before asking anyone to review it,
-and reconcile `main` before opening a PR into it.
+Order matters: fix what a visitor would hit, look at the thing in a browser before
+asking anyone to review it, and reconcile `main` before opening a PR into it.
 
 ## Steps
 
 - [x] **1. Decide what ships in `feat/window-toss`.** Settled by merging PR #3.
-- [ ] **2. Browser pass**, after the six open PRs merge. See the checklist below,
-      plus the four things those PRs changed: the timing of a project opening, a seam
-      dragged past its neighbour's minimum, the scrollbars, and every quiet line of
-      text now that it is brighter. Still the highest-value hour of the release.
+- [ ] **2. Browser pass**, after release-hardening and content-pass land. See the
+      checklist below. Still the highest-value hour of the release.
 - [x] **3. `feat/window-toss` merged as PR #3.**
 - [ ] **4. Reconcile local `main` with `origin/main`** (ahead 6, behind 3).
 - [ ] **5. Release PR `development` -> `main`.**
-- [ ] **6. Deploy to the Pi** with the compose stack.
-- [ ] **7. `git mv` `window-toss/` into `dev/closed/`**, and this folder with it.
-      Promote anything with lasting value into `.claude/docs/` first.
-      `window-toss/` is already closed, and so are the six plans behind the open PRs
-      once those merge. Note that
-      `.github/workflows/close-merged-plan.yml` does this automatically when a
-      `feat/<slug>` PR merges and the slug matches the folder name, which it does for
-      `window-toss` and did not for the remake's phase branches.
+- [ ] **6. Deploy to the Pi** through the compose file from `release-hardening/`. The
+      Pi's database volume belongs to the old site, and `init.sql` only runs on a
+      fresh volume, so the remake starts on a new volume. Set `ADMIN_USER`,
+      `ADMIN_PASSWORD` and `DB_PASS` in the Pi's `.env` first.
+- [ ] **7. Housekeeping before closing:** `git mv` `admin-console/` (merged as #12)
+      and `project-refresh/` (all steps done) into `dev/closed/`. Remove the
+      `known-issues.md` entry about `main.cpp` including `queries.cpp`, since it no
+      longer does. Then close this folder, after promoting anything lasting into
+      `.claude/docs/`.
+
+## Blocked on Lars, not on code
+
+- Which repos go public, and their READMEs and photos (`content-pass/` steps 1 to 4).
+- How the home IP comes out of the Portfolio repo's history (`content-pass/` open
+  questions).
+- `frontend/public/cv.pdf`. The button stays hidden until it lands, so it does not
+  hold up the deploy.
 
 ## The browser pass
 
-Nothing here has been seen by a human. Phases 3 and 4, the grid rework, resize, the
-window toss and the handles all have tests and review behind them and no eyes.
+Before this, no one had looked at phases 3 and 4, the grid rework, resize, the window
+toss or the handles in a browser. All of them have tests and review behind them.
 
+- **on a phone first**, as a recruiter would: can someone get from the link to a
+  project's details within ten seconds without knowing what a tiling wm is
 - the terminal: `find`, `projects --lang`, `host`, the unix aliases
 - pop-out and the second window: presence, the map's sync, spatial lines
 - throwing a project both ways, and the shelf collecting several
@@ -74,22 +79,11 @@ Two things only Lars's own machine can settle:
 Record what the browser said the way `closed/website-remake/MAP.md` section 14 does.
 That is where the last four bugs came from.
 
-## Blocked on Lars, not on code
-
-Tracked in `site-assets/`. The cv download no longer 404s: PR #9 hides the offer
-until the file exists, so the deploy is not held up by it. Landing the real cv is two
-lines, `frontend/public/cv.pdf` plus flipping `CV_PDF_AVAILABLE`. Project imagery is
-untouched and still needs a yes or no.
-
 ## Decisions
 
 - **Browser pass before the PR** (from `NEXT.md`, 2026-07-31). A reviewer should not
   be the first person to load the page.
-- **Lighthouse is not in this plan.** It wants to be measured from the Pi over the
-  real network, so it can only happen after step 6. See
-  `active/lighthouse-pass/`.
-
-## Open questions
-
-- Does `feat/window-toss` go in as one PR, or does the unfinished half get stripped
-  out first? Step 1 settles it.
+- **Lighthouse is measured after step 6**, from the Pi over the real network. The
+  baseline and re-measure steps are still open in `closed/lighthouse-pass/`.
+- **Hardening and content before the browser pass** (2026-11-22). The pass should look
+  at what ships, not at private-repo 404s that are already known.
