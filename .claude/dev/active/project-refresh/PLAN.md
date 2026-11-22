@@ -19,7 +19,7 @@ lamp, drop the projects he no longer wants shown, fix the links after the GitHub
 - [x] Projects, skills, links and bullets updated in `db/init.sql`
 - [x] About intro rewritten
 - [x] Local DB re-seeded, `/api/projects`, `/api/skills`, `/api/about` checked
-- [ ] Commit on `feat/project-refresh`, PR into `development`
+- [x] Committed straight on `development`, as Lars asked. No feature branch.
 
 ## Decisions
 - Extra repos: only Game was picked. MagicMirror, cARds and Logo were offered and
