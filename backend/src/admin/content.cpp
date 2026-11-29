@@ -1,13 +1,12 @@
 #include "admin/content.hpp"
 
-#include "database/database.hpp"
+#include "database/transaction.hpp"
 
 #include <pqxx/pqxx>
 
 #include <algorithm>
 #include <array>
 #include <cctype>
-#include <mutex>
 #include <optional>
 #include <string>
 #include <utility>
@@ -91,36 +90,6 @@ namespace
         }
         return value.is_number_integer() && value.get<int>() >= MIN_YEAR
                && value.get<int>() <= MAX_YEAR;
-    }
-
-    template <typename Fn>
-    auto in_transaction(Fn&& build) -> decltype(build(std::declval<pqxx::work&>()))
-    {
-        using Result = decltype(build(std::declval<pqxx::work&>()));
-
-        Database& db = Database::instance();
-        std::lock_guard<std::mutex> lock(db.mutex());
-
-        auto conn = db.connection();
-        if (!conn)
-        {
-            return std::unexpected(ADMIN::CONTENT_ERRORS::QUERY_FAILED);
-        }
-
-        try
-        {
-            pqxx::work txn(conn->get());
-            Result result = std::forward<Fn>(build)(txn);
-            if (result)
-            {
-                txn.commit();
-            }
-            return result;
-        }
-        catch (const std::exception&)
-        {
-            return std::unexpected(ADMIN::CONTENT_ERRORS::QUERY_FAILED);
-        }
     }
 }  // namespace
 
@@ -236,7 +205,7 @@ namespace ADMIN
             }
         }
 
-        return in_transaction(
+        return DATABASE::in_transaction(
             [&](pqxx::work& txn) -> std::expected<json, CONTENT_ERRORS>
             {
                 const pqxx::result saved = txn.exec(
@@ -305,7 +274,9 @@ namespace ADMIN
                 return json{
                     {"slug", *slug}
                 };
-            });
+            },
+            CONTENT_ERRORS::QUERY_FAILED,
+            CONTENT_ERRORS::QUERY_FAILED);
     }
 
     std::expected<json, CONTENT_ERRORS> delete_project(const std::string& slug)
@@ -315,7 +286,7 @@ namespace ADMIN
             return std::unexpected(CONTENT_ERRORS::INVALID_INPUT);
         }
 
-        return in_transaction(
+        return DATABASE::in_transaction(
             [&](pqxx::work& txn) -> std::expected<json, CONTENT_ERRORS>
             {
                 const pqxx::result gone = txn.exec(
@@ -327,7 +298,9 @@ namespace ADMIN
                 return json{
                     {"slug", slug}
                 };
-            });
+            },
+            CONTENT_ERRORS::QUERY_FAILED,
+            CONTENT_ERRORS::QUERY_FAILED);
     }
 
 }  // namespace ADMIN

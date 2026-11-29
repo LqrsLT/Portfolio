@@ -1,6 +1,7 @@
 #include "admin/auth.hpp"
 
 #include "database/database.hpp"
+#include "database/transaction.hpp"
 
 #include <pqxx/pqxx>
 
@@ -65,38 +66,6 @@ namespace
     {
         const char* value = std::getenv(name);
         return value ? std::string(value) : std::string();
-    }
-
-    // Same shape as the read side: one lock, one connection, pqxx exceptions caught
-    // here and nowhere above.
-    template <typename Fn>
-    auto in_transaction(Fn&& build) -> decltype(build(std::declval<pqxx::work&>()))
-    {
-        using Result = decltype(build(std::declval<pqxx::work&>()));
-
-        Database& db = Database::instance();
-        std::lock_guard<std::mutex> lock(db.mutex());
-
-        auto conn = db.connection();
-        if (!conn)
-        {
-            return std::unexpected(ADMIN::AUTH_ERRORS::QUERY_FAILED);
-        }
-
-        try
-        {
-            pqxx::work txn(conn->get());
-            Result result = std::forward<Fn>(build)(txn);
-            if (result)
-            {
-                txn.commit();
-            }
-            return result;
-        }
-        catch (const std::exception&)
-        {
-            return std::unexpected(ADMIN::AUTH_ERRORS::QUERY_FAILED);
-        }
     }
 
     // bcrypt is a second of pi cpu. On the shared connection it would hold the lock
@@ -201,7 +170,7 @@ namespace ADMIN
             return false;
         }
 
-        return in_transaction(
+        return DATABASE::in_transaction(
             [&](pqxx::work& txn) -> std::expected<bool, AUTH_ERRORS>
             {
                 const pqxx::result existing = txn.exec("SELECT id FROM admin_users LIMIT 1");
@@ -214,7 +183,9 @@ namespace ADMIN
                          "VALUES ($1, crypt($2, gen_salt('bf', $3::integer)))",
                          pqxx::params{name, password, BCRYPT_COST});
                 return true;
-            });
+            },
+            AUTH_ERRORS::QUERY_FAILED,
+            AUTH_ERRORS::QUERY_FAILED);
     }
 
     std::expected<Session, AUTH_ERRORS> log_in(const std::string& name,
@@ -229,7 +200,7 @@ namespace ADMIN
 
         // Counted in a transaction of its own, which commits either way. Recording
         // it alongside the check below would roll it back on a wrong password.
-        auto allowed = in_transaction(
+        auto allowed = DATABASE::in_transaction(
             [&](pqxx::work& txn) -> std::expected<bool, AUTH_ERRORS>
             {
                 // anything older than the window can never be counted again, so the
@@ -252,7 +223,9 @@ namespace ADMIN
                 txn.exec("INSERT INTO admin_login_attempts (source) VALUES ($1)",
                          pqxx::params{source});
                 return true;
-            });
+            },
+            AUTH_ERRORS::QUERY_FAILED,
+            AUTH_ERRORS::QUERY_FAILED);
         if (!allowed)
         {
             return std::unexpected(allowed.error());
@@ -264,7 +237,7 @@ namespace ADMIN
 
         // Only the row lookup runs under the shared lock. The compare below is the
         // slow part and must not hold it.
-        auto account = in_transaction(
+        auto account = DATABASE::in_transaction(
             [&](pqxx::work& txn) -> std::expected<std::optional<Account>, AUTH_ERRORS>
             {
                 const pqxx::result found =
@@ -277,7 +250,9 @@ namespace ADMIN
                 return std::optional<Account>{
                     Account{.id = found[0][0].as<int>(), .hash = found[0][1].as<std::string>()}
                 };
-            });
+            },
+            AUTH_ERRORS::QUERY_FAILED,
+            AUTH_ERRORS::QUERY_FAILED);
         if (!account)
         {
             return std::unexpected(account.error());
@@ -310,7 +285,7 @@ namespace ADMIN
             return std::unexpected(AUTH_ERRORS::BAD_CREDENTIALS);
         }
 
-        return in_transaction(
+        return DATABASE::in_transaction(
             [&](pqxx::work& txn) -> std::expected<Session, AUTH_ERRORS>
             {
                 txn.exec("INSERT INTO admin_sessions (token_hash, user_id, expires_at) "
@@ -323,7 +298,9 @@ namespace ADMIN
                          pqxx::params{source});
 
                 return Session{.token = *token, .lifetime_seconds = SESSION_SECONDS};
-            });
+            },
+            AUTH_ERRORS::QUERY_FAILED,
+            AUTH_ERRORS::QUERY_FAILED);
     }
 
     std::expected<std::string, AUTH_ERRORS> whoami(const std::string& token)
@@ -333,7 +310,7 @@ namespace ADMIN
             return std::unexpected(AUTH_ERRORS::NO_SESSION);
         }
 
-        return in_transaction(
+        return DATABASE::in_transaction(
             [&](pqxx::work& txn) -> std::expected<std::string, AUTH_ERRORS>
             {
                 txn.exec("DELETE FROM admin_sessions WHERE expires_at < now()");
@@ -349,7 +326,9 @@ namespace ADMIN
                     return std::unexpected(AUTH_ERRORS::NO_SESSION);
                 }
                 return found[0][0].as<std::string>();
-            });
+            },
+            AUTH_ERRORS::QUERY_FAILED,
+            AUTH_ERRORS::QUERY_FAILED);
     }
 
     std::expected<void, AUTH_ERRORS> log_out(const std::string& token)
@@ -359,14 +338,16 @@ namespace ADMIN
             return {};
         }
 
-        return in_transaction(
+        return DATABASE::in_transaction(
             [&](pqxx::work& txn) -> std::expected<void, AUTH_ERRORS>
             {
                 txn.exec("DELETE FROM admin_sessions "
                          "WHERE token_hash = encode(digest($1, 'sha256'), 'hex')",
                          pqxx::params{token});
                 return {};
-            });
+            },
+            AUTH_ERRORS::QUERY_FAILED,
+            AUTH_ERRORS::QUERY_FAILED);
     }
 
     std::string token_from_cookies(const std::string& header)
