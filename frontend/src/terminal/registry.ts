@@ -1,5 +1,6 @@
 import type { Host, Project } from '../api/types';
 import { CV_PDF, CV_PDF_AVAILABLE } from '../assets';
+import { visibleSkills } from '../windows/visibleSkills';
 import { yearRange } from '../windows/years';
 import { isAbort } from './abort';
 import { hostFacts } from './host';
@@ -157,7 +158,7 @@ const find: Command = {
     ]);
 
     const foundProjects = matchProjects(allProjects, term);
-    const foundSkills = matchSkills(allSkills, term);
+    const foundSkills = matchSkills(visibleSkills(allSkills), term);
     const foundCv = matchCv(cvData, term);
 
     const lines: Line[] = [];
@@ -236,7 +237,7 @@ const skills: Command = {
   summary: 'the tools Lars works in',
   run: async ({ api, signal }) => {
     const data = await api.fetchSkills(signal);
-    return { lines: listSkills(data.map((s) => s.name)) };
+    return { lines: listSkills(visibleSkills(data).map((s) => s.name)) };
   },
 };
 
