@@ -9,12 +9,15 @@ services:
     environment:
       POSTGRES_DB: portfolio
       POSTGRES_USER: portfolio
-      POSTGRES_PASSWORD: portfolio
-      # the role the backend logs in as, made by init-role.sh
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-portfolio}
+      # the role the backend logs in as, made by init-role.sh. One DB_PASS feeds
+      # both this and the backend, so they cannot drift apart.
       APP_DB_USER: portfolio_app
-      APP_DB_PASS: portfolio
+      APP_DB_PASS: ${DB_PASS:-portfolio}
+    # loopback only. Docker's port publishing skips the host firewall, so a bare
+    # "5432:5432" is open to the whole network.
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       # numbered so the role is made after the tables it is granted on
@@ -38,7 +41,7 @@ services:
       DB_PORT: "5432"
       DB_NAME: portfolio
       DB_USER: portfolio_app
-      DB_PASS: portfolio
+      DB_PASS: ${DB_PASS:-portfolio}
       # whose X-Real-IP the login limit believes. Anyone else is counted by the
       # address they connected from.
       TRUSTED_PROXY: portfolio-frontend
