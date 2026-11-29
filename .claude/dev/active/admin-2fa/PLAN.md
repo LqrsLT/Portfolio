@@ -113,3 +113,11 @@ Held until the work starts (step 0). Each has a recommendation, not an answer.
   after a right password, for the account, closes that. Only someone who already
   has the password can trigger it, so it is not a lockout anyone else can use.
   Recommend yes.
+
+## Answers (Lars, 2026-11-29)
+
+- **Before the Pi release.**
+- **Fail closed:** yes.
+- **Log a right password with a wrong code:** yes, warn level, source only.
+- **Cap wrong codes for the account:** yes, but 5 wrong codes after a right password
+  (not 20), over the hour window.

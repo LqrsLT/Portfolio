@@ -96,3 +96,28 @@ Asked on 2026-11-22. Lars wants to tackle them when this plan starts.
   doing but not a release blocker once the database is unreachable from outside.
 - The Pi's existing database volume belongs to the old site. `init.sql` only runs on a
   fresh volume, so the remake needs a new one. Tracked in `release/` step 6.
+
+## Answers (Lars, 2026-11-29)
+
+- **Production compose:** `deploy/pi.compose.yml` in the repo.
+- **Pi access:** Claude may read and change things on `kut-pi` over ssh, asking
+  before each change.
+- **Least-privilege DB role:** do it in this plan.
+
+## Step 1 findings (read off `kut-pi`, 2026-11-29)
+
+- The EXPOSURE.md table is stale. `~/Projects/Docker` is gone. The live site is the
+  old one, run from a clone at `~/Projects/Zelf/Portfolio` on `main` (`e6e52e2`), with
+  `docker-compose.yml` plus a local `docker-compose.override.yml` (excluded via
+  `.git/info/exclude`) that adds the cloudflared service `tunnel` on `tunnel_net`.
+- Networks: `shared_tunnel_net` (external, 172.19.0.0/16) holds `tunnel` and
+  `website-frontend`. `internal_app_net` (internal, 172.21.0.0/16) holds frontend and
+  backend. `internal_db_net` (internal) holds backend and db. Nothing publishes a port.
+- Hardening in the Pi's compose: `no-new-privileges` on all three, backend
+  `read_only` with a `/tmp` tmpfs, db password from `${POSTGRES_PASSWORD}`.
+  The old backend image already runs as `appuser`.
+- `.env` holds `POSTGRES_PASSWORD` and `TUNNEL_TOKEN`.
+- The Pi's clone has one uncommitted change: `python3` added to the build deps in
+  `backend/Dockerfile`. Check whether the remake's Dockerfile needs it on arm64.
+- The db volume is `portfolio_pgdata` and belongs to the old site.
+- Kernel on the Pi: `6.18.65-2-rpi`.

@@ -97,3 +97,13 @@ Asked on 2026-11-22. Lars wants to tackle them when this plan starts.
   Either way, redact the addresses in EXPOSURE.md first so they do not come back.
 - Project imagery on the site itself is still the open question from
   `closed/site-assets/`. This plan only puts photos in the READMEs.
+
+## Answers (Lars, 2026-11-29)
+
+- **Public repos:** RGB-led-Lamp, VolumetricDisplay and Portfolio. WorldMap, Game and
+  Kalai stay private, so their GitHub links come out of the seed.
+- **Portfolio's IP:** `git filter-repo --replace-text` over every branch, then Lars
+  force-pushes. Redact EXPOSURE.md first.
+- **Reversing project-refresh:** yes. Drop the private links and hide the skills with
+  no project.
+- **References:** drop them from `/api/cv`, the `Cv` type and the seed.
