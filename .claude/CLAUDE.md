@@ -22,7 +22,7 @@ them back) in `.claude/dev/proposed/`. Don't rebuild either from scratch.
 - **Database:** Postgres 16 in docker, schema seeded from `db/init.sql`
   (about, skills, projects tables).
 - **Runtime:** `docker-compose.yml` runs db (5432), backend (5000), frontend
-  (nginx on 3000 in the container, published on 3305, proxies `/api/` to the backend). Deploy target is a Raspberry Pi
+  (nginx on 3305, proxies `/api/` to the backend). Deploy target is a Raspberry Pi
   running the same compose stack.
 - **Style enforcement:** `.clang-format` for C++ (LLVM base, Allman braces, 4-space
   indent, 100 col), prettier for the frontend. Both run automatically via claude-kit

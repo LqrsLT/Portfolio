@@ -18,6 +18,6 @@ conventions that don't warrant a rule.
 - API responses are JSON built with nlohmann_json; snake_case keys, matching the DB
   column names.
 - Frontend talks to the API with relative `/api/...` paths only.
-- Ports: 3305 frontend on the host (nginx listens on 3000 in the container, which the Pi tunnel points at), 5000 backend, 5432 db. Don't move them casually; the
+- Ports: 3305 frontend, 5000 backend, 5432 db. Don't move them casually; the
   Dockerfiles, nginx.conf, vite proxy, and compose file all agree on these.
 - Tailwind class order is handled by the prettier plugin — never hand-sort.
