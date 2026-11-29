@@ -60,10 +60,25 @@ on branch `fix/content-pass`.
 - [ ] **3. History scan** of each repo before it is flipped (Claude can run this on the
       local clones).
 - [ ] **4. Lars: README, photo/GIF, description** for each public repo, then flip it.
-- [ ] **5. Seed:** remove the links to repos that stay private.
-- [ ] **6. Hide zero-project skills** in the window and the terminal, with a test for
-      the filter.
-- [ ] **7. Drop references** from the query, the types and the seed.
+- [x] **5. Seed:** remove the links to repos that stay private. Done 2026-11-29: the
+      github links for Kalai, Game and WorldMap are out of `db/init.sql`. Kalai keeps
+      its live-site link. `ProjectDetail` already hides the links list when it is
+      empty, and the terminal never prints project links.
+- [x] **6. Hide zero-project skills** in the window and the terminal, with a test for
+      the filter. Done 2026-11-29: `frontend/src/windows/visibleSkills.ts`, used by
+      the Skills window and the terminal's `skills` and `find`. Tested in
+      `visibleSkills.test.ts` and `run.test.ts`. The api and the admin window still
+      get the full list.
+- [x] **7. Drop references** from the query, the types and the seed. Done 2026-11-29:
+      gone from `/api/cv`, the `Cv` type, the test fixtures and the seed. The
+      `resume_references` table and its grant in `db/init-role.sh` are gone too.
+      An existing database keeps the table until it is dropped by hand.
+- Also done 2026-11-29: the addresses in `proposed/site-over-ssh/EXPOSURE.md` are
+  placeholders now, ahead of Lars's history rewrite. Nothing else in the tree held
+  them.
+- Checked 2026-11-29 on a throwaway stack seeded from this branch: `/api/projects`
+  has no private github links, `/api/skills` still returns all 27, `/api/cv` has no
+  references. The local dev DB was not touched and still needs the manual SQL.
 - [ ] **8. Lars: `frontend/public/cv.pdf`**, then flip `CV_PDF_AVAILABLE` in
       `frontend/src/assets.ts`.
 - [ ] **9. Re-seed the local DB** the way `project-refresh/` notes describe, and check
