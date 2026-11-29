@@ -220,16 +220,6 @@ namespace QUERIES
                     string_column(txn.exec("SELECT name FROM skills WHERE kind = 'domain' "
                                            "ORDER BY sort_order"));
 
-                json references = json::array();
-                for (const auto& row : txn.exec("SELECT name, title FROM resume_references"))
-                {
-                    references.push_back({
-                        {"name",  row["name"].as<std::string>() },
-                        {"title", row["title"].as<std::string>()}
-                    });
-                }
-                payload["references"] = references;
-
                 return payload;
             },
             DB_ERRORS::CONNECTION_FAILED,

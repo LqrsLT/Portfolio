@@ -93,12 +93,6 @@ CREATE TABLE IF NOT EXISTS resume_education (
     sort_order  INT NOT NULL DEFAULT 0
 );
 
-CREATE TABLE IF NOT EXISTS resume_references (
-    id      SERIAL PRIMARY KEY,
-    name    VARCHAR(255) NOT NULL,
-    title   VARCHAR(255) NOT NULL
-);
-
 -- ============================================================
 -- Admin
 --
@@ -255,12 +249,9 @@ JOIN skills   s ON s.slug = t.skill_slug;
 -- Project links
 INSERT INTO project_links (project_id, link_type, label, url) VALUES
 (0, 'link', 'rijschoolkalai.nl', 'https://rijschoolkalai.nl'),
-(0, 'github', 'LqrsLT/Kalai', 'https://github.com/LqrsLT/Kalai'),
 (1, 'github', 'LqrsLT/RGB-led-Lamp', 'https://github.com/LqrsLT/RGB-led-Lamp'),
 (2, 'github', 'LqrsLT/VolumetricDisplay', 'https://github.com/LqrsLT/VolumetricDisplay'),
-(3, 'github', 'LqrsLT/Portfolio', 'https://github.com/LqrsLT/Portfolio'),
-(4, 'github', 'LqrsLT/Game', 'https://github.com/LqrsLT/Game'),
-(5, 'github', 'LqrsLT/WorldMap', 'https://github.com/LqrsLT/WorldMap');
+(3, 'github', 'LqrsLT/Portfolio', 'https://github.com/LqrsLT/Portfolio');
 
 -- What the internship actually involved
 INSERT INTO project_bullets (project_id, bullet, sort_order) VALUES
@@ -284,8 +275,3 @@ INSERT INTO resume_profile (text) VALUES
 INSERT INTO resume_education (degree, school, start_year, end_year, sort_order) VALUES
 ('HBO ICT, Technische Informatica', 'Hogeschool Utrecht', 2023, 2027, 0),
 ('HAVO Technasium', 'Groene Hart Lyceum, Alphen aan den Rijn', 2018, 2023, 1);
-
--- Resume references
-INSERT INTO resume_references (name, title) VALUES
-('Marcel Grauwen', 'Owner, Digitect'),
-('Thomas Nieboer', 'Product Owner');

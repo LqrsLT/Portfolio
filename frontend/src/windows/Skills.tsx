@@ -2,6 +2,7 @@ import { WindowError, WindowSkeleton } from '../Components/Window/WindowState';
 import { fetchSkills } from '../api/client';
 import { useApi } from '../state/useApi';
 import type { Skill, SkillKind } from '../api/types';
+import { visibleSkills } from './visibleSkills';
 
 // domains are the broad claims and have no projects under them, so they read as
 // their own group rather than as unused technologies
@@ -50,13 +51,15 @@ export default function Skills() {
     return <WindowError message={error} onRetry={retry} />;
   }
 
+  const shown = visibleSkills(data ?? []);
+
   return (
     <div className="flex flex-col gap-4">
       {GROUPS.map((group) => (
         <Group
           key={group.kind}
           title={group.title}
-          skills={data?.filter((skill) => skill.kind === group.kind) ?? []}
+          skills={shown.filter((skill) => skill.kind === group.kind)}
         />
       ))}
     </div>

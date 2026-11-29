@@ -80,7 +80,6 @@ const CV: Cv = {
     },
   ],
   expertise: ['C++'],
-  references: [],
 };
 
 const HOST: Host = {
@@ -299,11 +298,17 @@ describe('runInput', () => {
     );
   });
 
-  it('prints every skill', async () => {
+  it('prints the skills that have a project behind them', async () => {
     const out = flatten(await runInput('skills', deps()));
-    for (const skill of SKILLS) {
-      expect(out).toContain(skill.name);
+    expect(out).toContain('C++');
+    for (const name of ['React', 'TypeScript', 'Docker', 'Linux']) {
+      expect(out).not.toContain(name);
     }
+  });
+
+  it('does not find a skill with no project behind it', async () => {
+    const out = flatten(await runInput('find docker', deps()));
+    expect(out).toContain('Nothing here matches "docker"');
   });
 
   it('prints the cv, offering the pdf only when the build found one', async () => {
