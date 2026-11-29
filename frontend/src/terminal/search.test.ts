@@ -68,7 +68,6 @@ const CV: Cv = {
     },
   ],
   expertise: ['C++23'],
-  references: [],
 };
 
 describe('byLanguage', () => {

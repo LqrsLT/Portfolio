@@ -30,8 +30,7 @@ GRANT USAGE ON SCHEMA public TO :"app_user";
 
 -- the public site only reads
 GRANT SELECT ON about, skills, projects, project_skills, project_links, project_bullets,
-    resume_contact, resume_languages, resume_profile, resume_education, resume_references
-    TO :"app_user";
+    resume_contact, resume_languages, resume_profile, resume_education TO :"app_user";
 
 -- the admin window saves and deletes projects and replaces their lists
 GRANT INSERT, UPDATE, DELETE ON projects TO :"app_user";

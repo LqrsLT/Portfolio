@@ -93,12 +93,6 @@ CREATE TABLE IF NOT EXISTS resume_education (
     sort_order  INT NOT NULL DEFAULT 0
 );
 
-CREATE TABLE IF NOT EXISTS resume_references (
-    id      SERIAL PRIMARY KEY,
-    name    VARCHAR(255) NOT NULL,
-    title   VARCHAR(255) NOT NULL
-);
-
 -- ============================================================
 -- Admin
 --
@@ -281,8 +275,3 @@ INSERT INTO resume_profile (text) VALUES
 INSERT INTO resume_education (degree, school, start_year, end_year, sort_order) VALUES
 ('HBO ICT, Technische Informatica', 'Hogeschool Utrecht', 2023, 2027, 0),
 ('HAVO Technasium', 'Groene Hart Lyceum, Alphen aan den Rijn', 2018, 2023, 1);
-
--- Resume references
-INSERT INTO resume_references (name, title) VALUES
-('Marcel Grauwen', 'Owner, Digitect'),
-('Thomas Nieboer', 'Product Owner');

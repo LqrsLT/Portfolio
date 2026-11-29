@@ -80,7 +80,6 @@ const CV: Cv = {
     },
   ],
   expertise: ['C++'],
-  references: [],
 };
 
 const HOST: Host = {

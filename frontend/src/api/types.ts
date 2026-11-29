@@ -66,11 +66,6 @@ export interface CvEducation {
   endYear: number | null;
 }
 
-export interface CvReference {
-  name: string;
-  title: string;
-}
-
 // model and cpuCelsius are null on a machine that does not publish them, which is
 // every dev laptop and no raspberry pi
 export interface Host {
@@ -87,5 +82,4 @@ export interface Cv {
   experience: CvExperience[];
   education: CvEducation[];
   expertise: string[];
-  references: CvReference[];
 }
