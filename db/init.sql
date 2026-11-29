@@ -5,7 +5,8 @@
 -- with kind = 'work'. Nothing is spelled two ways in two tables.
 -- ============================================================
 
--- bcrypt lives in the database, so the backend needs no crypto library of its own
+-- bcrypt and the TOTP hmac live in the database, so the backend needs no crypto
+-- library of its own
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- About / profile info shown on the home page
@@ -113,6 +114,11 @@ CREATE TABLE IF NOT EXISTS admin_users (
     created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- The last 30 second step whose code got someone in. A login only succeeds with a
+-- newer step, so a code that was seen once cannot be used again. Added this way so
+-- a database made before the second factor picks it up too.
+ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS totp_last_step BIGINT;
+
 -- The token itself is never stored, only its digest, so a dump of this table
 -- cannot be replayed as a login.
 CREATE TABLE IF NOT EXISTS admin_sessions (
@@ -136,6 +142,16 @@ CREATE INDEX IF NOT EXISTS admin_login_attempts_source ON admin_login_attempts (
 
 -- every attempt first deletes what has fallen out of the window, which is this index
 CREATE INDEX IF NOT EXISTS admin_login_attempts_at ON admin_login_attempts (at);
+
+-- A right password with a wrong code. Only someone who has the password can add a
+-- row, and a handful of them in an hour shuts the login for that account.
+CREATE TABLE IF NOT EXISTS admin_code_failures (
+    id          SERIAL PRIMARY KEY,
+    user_id     INT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,
+    at          TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS admin_code_failures_user ON admin_code_failures (user_id, at);
 
 -- ============================================================
 -- Seed data
