@@ -37,6 +37,8 @@ browser ──> frontend (nginx :3305)
   a base32 TOTP secret of at least 16 bytes, from the environment and never the
   database. Without a usable one the backend logs it at start and every login is a
   `500`. The code is checked in `src/admin/totp.cpp`, with pgcrypto doing the hmac.
+  Sessions made before the second factor stay valid until they expire, so an
+  existing database upgraded to it wants `DELETE FROM admin_sessions` once.
 - The runtime image runs as `appuser`, not root.
 - `/api/host` reports the kernel as `major.minor` only, so it does not name the
   exact build.

@@ -50,6 +50,10 @@ Codes are checked against the database's clock, so the Pi has to keep time.
 `timedatectl` should say `System clock synchronized: yes`. Each code is good for
 30 seconds either side, a clock further off than that turns every code away.
 
+A code works once. Signing in again within the same 30 seconds is refused and
+logged as a wrong code, so wait for the next one. Five wrong codes after the right
+password shut the login for up to an hour, with the same `401` as any other failure.
+
 ## Command
 
 From the root of the clone:
