@@ -49,8 +49,13 @@ RUN apt-get update && apt-get install -y \
     libpq5 \
     && rm -rf /var/lib/apt/lists/*
 
+# the binary stays owned by root, so the process cannot rewrite itself
+RUN useradd --system --no-create-home --shell /usr/sbin/nologin appuser
+
 WORKDIR /app
 COPY --from=builder /app/build/main .
+
+USER appuser
 
 EXPOSE 5000
 
