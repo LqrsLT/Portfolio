@@ -10,11 +10,16 @@ services:
       POSTGRES_DB: portfolio
       POSTGRES_USER: portfolio
       POSTGRES_PASSWORD: portfolio
+      # the role the backend logs in as, made by init-role.sh
+      APP_DB_USER: portfolio_app
+      APP_DB_PASS: portfolio
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+      # numbered so the role is made after the tables it is granted on
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./db/init-role.sh:/docker-entrypoint-initdb.d/02-role.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U portfolio"]
       interval: 5s
@@ -32,7 +37,7 @@ services:
       DB_HOST: portfolio-db
       DB_PORT: "5432"
       DB_NAME: portfolio
-      DB_USER: portfolio
+      DB_USER: portfolio_app
       DB_PASS: portfolio
       # whose X-Real-IP the login limit believes. Anyone else is counted by the
       # address they connected from.
