@@ -115,7 +115,8 @@ CREATE TABLE IF NOT EXISTS admin_users (
 );
 
 -- The last 30 second step whose code got someone in. A login only succeeds with a
--- newer step, so a code that was seen once cannot be used again. Added this way so
+-- newer step, so a code that was seen once cannot be used again. One secret serves
+-- the whole site, so this assumes the one account bootstrap makes. Added this way so
 -- a database made before the second factor picks it up too.
 ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS totp_last_step BIGINT;
 

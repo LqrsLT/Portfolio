@@ -8,6 +8,7 @@
 #include <cstdlib>
 #include <format>
 #include <string>
+#include <string_view>
 
 namespace
 {
@@ -66,11 +67,9 @@ namespace
         }
         return out;
     }
-}  // namespace
 
-namespace TOTP
-{
-    std::expected<std::vector<std::uint8_t>, TOTP_ERRORS> decode_base32(std::string_view text)
+    // base32 as authenticator apps write it
+    std::expected<std::vector<std::uint8_t>, TOTP::TOTP_ERRORS> decode_base32(std::string_view text)
     {
         std::vector<std::uint8_t> out;
         unsigned int buffer = 0;
@@ -86,7 +85,7 @@ namespace TOTP
             const int value = base32_value(c);
             if (value < 0)
             {
-                return std::unexpected(TOTP_ERRORS::MALFORMED_SECRET);
+                return std::unexpected(TOTP::TOTP_ERRORS::MALFORMED_SECRET);
             }
 
             buffer = (buffer << BITS_PER_CHAR) | static_cast<unsigned int>(value);
@@ -99,7 +98,10 @@ namespace TOTP
         }
         return out;
     }
+}  // namespace
 
+namespace TOTP
+{
     std::expected<std::vector<std::uint8_t>, TOTP_ERRORS> configured_secret()
     {
         const char* value = std::getenv(SECRET_ENV);

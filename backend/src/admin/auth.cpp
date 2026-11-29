@@ -150,6 +150,9 @@ namespace
         auto locked = DATABASE::in_transaction(
             [&](pqxx::work& txn) -> std::expected<bool, ADMIN::AUTH_ERRORS>
             {
+                // the row lock keeps the count and the write together without the shared lock
+                txn.exec("SELECT 1 FROM admin_users WHERE id = $1 FOR UPDATE",
+                         pqxx::params{user_id});
                 if (recent_wrong_codes(txn, user_id) >= MAX_WRONG_CODES)
                 {
                     return true;
@@ -332,8 +335,8 @@ namespace ADMIN
             return std::unexpected(matched.error());
         }
 
-        // checked whatever the password said, so the time taken never shows that
-        // only the code was wrong
+        // the hmac runs whatever the password said, so a wrong code costs about what
+        // a wrong password does
         auto step = TOTP::matching_step(*secret, code);
         if (!step)
         {
@@ -354,6 +357,10 @@ namespace ADMIN
         auto session = DATABASE::in_transaction(
             [&](pqxx::work& txn) -> std::expected<Session, AUTH_ERRORS>
             {
+                // the row lock keeps the count and the write together without the shared lock
+                txn.exec("SELECT 1 FROM admin_users WHERE id = $1 FOR UPDATE",
+                         pqxx::params{user_id});
+
                 // a right code does not get past the cap either, or the cap
                 // would only slow a guesser down
                 if (recent_wrong_codes(txn, user_id) >= MAX_WRONG_CODES)
