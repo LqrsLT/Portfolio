@@ -1,46 +1,15 @@
 #include "database/queries.hpp"
 
+#include "database/transaction.hpp"
+
 #include <pqxx/pqxx>
 
-#include <functional>
-#include <mutex>
 #include <string>
-#include <utility>
 
 using json = nlohmann::json;
 
 namespace
 {
-    // Every query runs the same way: take the lock, get the connection, hand a
-    // transaction to the caller. This is the only place pqxx exceptions are caught.
-    template <typename Fn>
-    std::expected<json, DB_ERRORS> in_transaction(Fn&& build)
-    {
-        Database& db = Database::instance();
-        std::lock_guard<std::mutex> lock(db.mutex());
-
-        auto conn = db.connection();
-        if (!conn)
-        {
-            return std::unexpected(conn.error());
-        }
-
-        try
-        {
-            pqxx::work txn(conn->get());
-            auto result = std::forward<Fn>(build)(txn);
-            if (result)
-            {
-                txn.commit();
-            }
-            return result;
-        }
-        catch (const std::exception&)
-        {
-            return std::unexpected(DB_ERRORS::QUERY_FAILED);
-        }
-    }
-
     json string_column(const pqxx::result& rows)
     {
         json values = json::array();
@@ -71,7 +40,7 @@ namespace QUERIES
 
     std::expected<json, DB_ERRORS> about()
     {
-        return in_transaction(
+        return DATABASE::in_transaction(
             [](pqxx::work& txn) -> std::expected<json, DB_ERRORS>
             {
                 const pqxx::result rows = txn.exec("SELECT intro, email FROM about LIMIT 1");
@@ -85,12 +54,14 @@ namespace QUERIES
                     {"intro", row["intro"].as<std::string>()},
                     {"email", row["email"].as<std::string>()}
                 };
-            });
+            },
+            DB_ERRORS::CONNECTION_FAILED,
+            DB_ERRORS::QUERY_FAILED);
     }
 
     std::expected<json, DB_ERRORS> skills()
     {
-        return in_transaction(
+        return DATABASE::in_transaction(
             [](pqxx::work& txn) -> std::expected<json, DB_ERRORS>
             {
                 // the count is what makes the window derived rather than declared,
@@ -106,19 +77,21 @@ namespace QUERIES
                 for (const auto& row : rows)
                 {
                     payload.push_back({
-                        {"slug", row["slug"].as<std::string>()},
-                        {"name", row["name"].as<std::string>()},
-                        {"kind", row["kind"].as<std::string>()},
-                        {"projectCount", row["uses"].as<int>()}
+                        {"slug",         row["slug"].as<std::string>()},
+                        {"name",         row["name"].as<std::string>()},
+                        {"kind",         row["kind"].as<std::string>()},
+                        {"projectCount", row["uses"].as<int>()        }
                     });
                 }
                 return payload;
-            });
+            },
+            DB_ERRORS::CONNECTION_FAILED,
+            DB_ERRORS::QUERY_FAILED);
     }
 
     std::expected<json, DB_ERRORS> projects()
     {
-        return in_transaction(
+        return DATABASE::in_transaction(
             [](pqxx::work& txn) -> std::expected<json, DB_ERRORS>
             {
                 const pqxx::result rows =
@@ -161,25 +134,27 @@ namespace QUERIES
                     }
 
                     payload.push_back({
-                        {"slug", row["slug"].as<std::string>()},
-                        {"kind", row["kind"].as<std::string>()},
-                        {"company", text_or_null(row["company"])},
-                        {"title", row["title"].as<std::string>()},
-                        {"startYear", year_or_null(row["start_year"])},
-                        {"endYear", year_or_null(row["end_year"])},
+                        {"slug",             row["slug"].as<std::string>()             },
+                        {"kind",             row["kind"].as<std::string>()             },
+                        {"company",          text_or_null(row["company"])              },
+                        {"title",            row["title"].as<std::string>()            },
+                        {"startYear",        year_or_null(row["start_year"])           },
+                        {"endYear",          year_or_null(row["end_year"])             },
                         {"shortDescription", row["short_description"].as<std::string>()},
-                        {"longDescription", row["long_description"].as<std::string>()},
-                        {"skills", skills},
-                        {"links", links}
+                        {"longDescription",  row["long_description"].as<std::string>() },
+                        {"skills",           skills                                    },
+                        {"links",            links                                     }
                     });
                 }
                 return payload;
-            });
+            },
+            DB_ERRORS::CONNECTION_FAILED,
+            DB_ERRORS::QUERY_FAILED);
     }
 
     std::expected<json, DB_ERRORS> cv()
     {
-        return in_transaction(
+        return DATABASE::in_transaction(
             [](pqxx::work& txn) -> std::expected<json, DB_ERRORS>
             {
                 const pqxx::result contact_rows =
@@ -241,9 +216,9 @@ namespace QUERIES
                 }
                 payload["education"] = education;
 
-                payload["expertise"] = string_column(
-                    txn.exec("SELECT name FROM skills WHERE kind = 'domain' "
-                             "ORDER BY sort_order"));
+                payload["expertise"] =
+                    string_column(txn.exec("SELECT name FROM skills WHERE kind = 'domain' "
+                                           "ORDER BY sort_order"));
 
                 json references = json::array();
                 for (const auto& row : txn.exec("SELECT name, title FROM resume_references"))
@@ -256,7 +231,9 @@ namespace QUERIES
                 payload["references"] = references;
 
                 return payload;
-            });
+            },
+            DB_ERRORS::CONNECTION_FAILED,
+            DB_ERRORS::QUERY_FAILED);
     }
 
 }  // namespace QUERIES
