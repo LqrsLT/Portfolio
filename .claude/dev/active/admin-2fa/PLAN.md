@@ -89,6 +89,11 @@ was reused, phished or read off a screen. A second factor fixes that.
       time with NTP.
 - [ ] **8. Review and PR.** Run the code-reviewer agent over the diff, commit each
       unit, then open a PR into `development` once the branch is pushed.
+      Review done 2026-11-29, no blockers. Fixed from it: a row lock around the
+      wrong code count, a pasted `123 456` keeping all six digits, base32 decoding
+      private, a softer timing comment, notes on single use codes and old sessions.
+      Left as is: `code_from` returns `std::optional` like the other body helpers.
+      Still open: push the branch and open the PR.
 
 ## Decisions
 
