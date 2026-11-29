@@ -1,7 +1,8 @@
 # Architecture
 
-Three services, wired by `docker-compose.yml`. Deploy target is a Raspberry Pi
-running the same compose stack.
+Three services, wired by `docker-compose.yml` for dev. The Raspberry Pi runs the
+same services from `deploy/pi.compose.yml`, behind a Cloudflare tunnel (see
+`deploy/README.md`).
 
 ```
 browser ──> frontend (nginx :3305)
@@ -30,7 +31,11 @@ browser ──> frontend (nginx :3305)
   `/api/host`. `/api/cv` aggregates the `resume_*` tables; there is no separate `cv`
   table and `/api/resume` is gone. Everything stays read-only `GET`.
 - DB connection config from env: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`,
-  `DB_PASS` (set by compose).
+  `DB_PASS` (set by compose). It connects as `portfolio_app`, a role with only the
+  grants its queries need, never as the superuser.
+- The runtime image runs as `appuser`, not root.
+- `/api/host` reports the kernel as `major.minor` only, so it does not name the
+  exact build.
 - **Published on `127.0.0.1:5000` only.** nginx reaches it by service name inside the
   compose network, so nothing is lost, and the api cannot be called directly from
   another machine. That matters because the login rate limit trusts `X-Real-IP`, and it
@@ -46,6 +51,13 @@ browser ──> frontend (nginx :3305)
 - Postgres 16 (alpine). Schema + seed in `db/init.sql`, applied on first container
   start via the compose volume mount (a schema change needs `docker compose down -v`
   to re-run, which wipes data).
+- `db/init-role.sh` runs after it and creates `portfolio_app` with the password from
+  `DB_PASS`. Like `init.sql` it only runs on a fresh volume, but it is safe to run by
+  hand on an existing one: `docker compose exec portfolio-db sh
+  /docker-entrypoint-initdb.d/02-role.sh`. A dev volume from before this needs that
+  (or `/db reset`), or the backend cannot log in.
+- Dev publishes 5432 on `127.0.0.1` only. Passwords come from `POSTGRES_PASSWORD`
+  and `DB_PASS` in `.env`, both defaulting to `portfolio`.
 - Tables: `about`, `skills`, `projects`, `project_skills`, `project_links`,
   `project_bullets` and the `resume_*` set. All the site's content lives here, so
   adding a project is a row, not a code change.
@@ -63,6 +75,16 @@ docker compose up -d --build             # full stack
 docker compose up -d portfolio-db portfolio-backend && cd frontend && npm run dev   # dev loop
 docker compose exec portfolio-db psql -U portfolio portfolio                      # db shell
 ```
+
+## Deploy (`deploy/`)
+
+- `pi.compose.yml` is what the Pi runs: no published ports, `internal_app_net` and
+  `internal_db_net` internal, the frontend also on the external `shared_tunnel_net`
+  that cloudflared lives on, `no-new-privileges` everywhere and a read-only backend.
+  Its db volume is `website_pgdata`, not the old site's `portfolio_pgdata`.
+- cloudflared is not in the repo. It stays in the Pi's local
+  `docker-compose.override.yml` with its token. Command, `.env` and first-deploy
+  volume steps are in `deploy/README.md`.
 
 ## CI (`.github/workflows/`)
 

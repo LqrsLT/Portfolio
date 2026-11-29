@@ -8,9 +8,9 @@ XSS via DB-sourced content, leaked credentials, and a compromised Pi.
 
 - DB credentials and any future API keys come from environment variables
   (compose `environment:`, or an `.env` file — `.env*` is gitignored).
-- The `portfolio/portfolio` credentials in `docker-compose.yml` are local-dev
-  defaults for a DB that is not internet-reachable. Production values on the Pi
-  must be overridden via env, never committed.
+- The `portfolio` password defaults in `docker-compose.yml` are local-dev values
+  for a DB published on `127.0.0.1` only. `deploy/pi.compose.yml` has no defaults:
+  every password there is `${VAR:?}`, so the Pi refuses to start without its `.env`.
 - If a real secret ever lands in chat or a commit, rotate it.
 
 ## S2. Frontend bundle is public
@@ -24,8 +24,11 @@ XSS via DB-sourced content, leaked credentials, and a compromised Pi.
 - All queries through libpqxx parameterized/prepared statements
   (`exec_params`, `exec_prepared`). Never build SQL by string concatenation or
   interpolation, not even for "safe" values.
-- The DB user the backend uses should only have the rights it needs; schema
-  changes go through `db/init.sql`, not ad-hoc superuser sessions.
+- The backend logs in as `portfolio_app`, not the superuser. `db/init-role.sh`
+  creates it after `init.sql` and grants exactly what the queries use: `SELECT` on
+  the content tables, the writes the admin routes make, and the admin tables.
+  A new query that writes somewhere new needs its grant added there. Schema changes
+  go through `db/init.sql`, not ad-hoc superuser sessions.
 
 ## S4. XSS
 
@@ -81,6 +84,9 @@ and it is the only place worth attacking.
   the caller, so the source the limit counts comes from the header only when the peer
   is `TRUSTED_PROXY`, and from the peer's own address otherwise. The backend is
   published on loopback so there is no way to reach it without going through nginx.
+  On the Pi every request comes from cloudflared, so nginx takes `$remote_addr`
+  from `CF-Connecting-IP`, trusted only from the tunnel network's subnet. That is
+  safe only while cloudflared is the one way in.
 - **The first account comes from `ADMIN_USER` and `ADMIN_PASSWORD`** and only when no
   account exists. Those belong in `.env` on the Pi, never in the compose file.
 - Every write validates types, lengths and enums before touching the database, caps

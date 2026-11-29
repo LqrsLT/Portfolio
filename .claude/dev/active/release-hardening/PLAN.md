@@ -57,22 +57,43 @@ The Pi facts below come from `proposed/site-over-ssh/EXPOSURE.md`, read off `kut
 
 ## Steps
 
-- [ ] **1. Re-read the Pi's compose and the tunnel config** (Lars, or Claude over
-      Tailscale if Lars allows it, since the auto-mode check blocked ssh this
-      session). Confirm the EXPOSURE.md table still holds, and note the tunnel
-      network's subnet and the cloudflared service name.
-- [ ] **2. nginx real IP** from `CF-Connecting-IP`, trusted from the tunnel network only.
-- [ ] **3. `deploy/pi.compose.yml`** with the Pi's hardening plus `TRUSTED_PROXY`
-      (the nginx service name as the backend resolves it on that network) and
-      `ADMIN_USER`/`ADMIN_PASSWORD`.
-- [ ] **4. Dev compose:** 5432 on loopback, `DB_PASS` from env, `.env.example` updated.
-- [ ] **5. Kernel trimmed** to major.minor in `host.cpp`. Update the terminal test if
-      it asserts the full string.
-- [ ] **6. Dockerfiles:** `npm ci`, Node 22, non-root backend user.
-- [ ] **7. Verify:** `npm run build` + `npm run lint`, `docker compose build`,
-      `ss -ltn` shows 5432 on 127.0.0.1 only, `/api/host` shows the short kernel.
-      After the deploy: ten wrong logins from a phone on mobile data must not lock the
-      laptop out.
+- [x] **1. Re-read the Pi's compose and the tunnel config.** Done 2026-11-29, see
+      "Step 1 findings" below. Tunnel network `shared_tunnel_net`, 172.19.0.0/16,
+      cloudflared service `tunnel` in the Pi's local override.
+- [x] **2. nginx real IP** from `CF-Connecting-IP`, trusted from 172.19.0.0/16 only.
+      A request without the header, or from any other peer, keeps its own address,
+      checked in a throwaway stack.
+- [x] **3. `deploy/pi.compose.yml`** with the Pi's hardening plus `TRUSTED_PROXY`
+      and `ADMIN_USER`/`ADMIN_PASSWORD`. `TRUSTED_PROXY` is a name the backend
+      resolves with getaddrinfo and compares to the peer ip, so it is the service
+      name `portfolio-frontend`, which resolves to its address on `internal_app_net`.
+      Container names `website-frontend`/`website-backend`, frontend reached as
+      `website-frontend:3305` (the port from PR #18). New volume `website_pgdata`.
+      cloudflared stays in the Pi's override. Command and first-deploy steps in
+      `deploy/README.md`. Needs `--env-file .env`, compose reads `.env` from the
+      first `-f` file's folder otherwise.
+- [x] **3b. Least-privilege role.** `db/init-role.sh`, mounted as `02-role.sh` after
+      `01-init.sql`, makes `portfolio_app` with the password from `DB_PASS` and grants
+      only what the queries use. Safe to rerun by hand on an existing volume.
+      Checked in a throwaway stack: public reads, admin login, save, upsert, delete
+      and logout all work as the role; `DROP TABLE` and `UPDATE admin_users` are
+      refused.
+- [x] **4. Dev compose:** 5432 on `127.0.0.1`, `POSTGRES_PASSWORD` and `DB_PASS` from
+      env with `portfolio` defaults, `.env.example` updated. A dev volume from before
+      this has no `portfolio_app` role: run the role script by hand or `/db reset`.
+- [x] **5. Kernel trimmed** to major.minor in `host.cpp`. The terminal tests only
+      used it as fixture data, changed to `6.18` to match the new shape.
+- [x] **6. Dockerfiles:** `npm ci`, Node 22, backend runs as `appuser`. `python3` was
+      already in the backend build deps on `development` (b7145e7), so the Pi's
+      local patch is no longer needed.
+- [ ] **7. Verify:** done so far: frontend `npm ci`, build, lint, typecheck and tests
+      green, `docker compose build` green, both compose files pass `config`,
+      `/api/host` returns `7.2` on this machine. `docker compose config` shows 5432
+      on 127.0.0.1; `ss -ltn` not checked because the running dev stack was left
+      alone. Still to do after the deploy: ten wrong logins from a phone on mobile
+      data must not lock the laptop out.
+- [ ] **8. Deploy to the Pi** with `deploy/README.md`, after PR #18 (port 3305) and
+      this branch are merged.
 
 ## Decisions
 
