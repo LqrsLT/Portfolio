@@ -39,10 +39,13 @@ GRANT INSERT, DELETE ON project_skills, project_links, project_bullets TO :"app_
 GRANT USAGE ON SEQUENCE projects_id_seq, project_links_id_seq, project_bullets_id_seq
     TO :"app_user";
 
--- login, sessions and the attempt counter. Accounts are only ever created, the
--- first one from ADMIN_USER on start.
+-- login, sessions and the attempt counters. Accounts are only ever created, the
+-- first one from ADMIN_USER on start. The one column a login writes is the step of
+-- the code it spent.
 GRANT SELECT, INSERT ON admin_users TO :"app_user";
-GRANT SELECT, INSERT, DELETE ON admin_sessions, admin_login_attempts TO :"app_user";
-GRANT USAGE ON SEQUENCE admin_users_id_seq, admin_sessions_id_seq, admin_login_attempts_id_seq
+GRANT UPDATE (totp_last_step) ON admin_users TO :"app_user";
+GRANT SELECT, INSERT, DELETE ON admin_sessions, admin_login_attempts, admin_code_failures
     TO :"app_user";
+GRANT USAGE ON SEQUENCE admin_users_id_seq, admin_sessions_id_seq, admin_login_attempts_id_seq,
+    admin_code_failures_id_seq TO :"app_user";
 EOSQL

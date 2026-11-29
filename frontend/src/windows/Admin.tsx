@@ -22,6 +22,7 @@ const BUTTON =
 function LogIn({ onDone }: { onDone: (name: string) => void }) {
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -30,7 +31,7 @@ function LogIn({ onDone }: { onDone: (name: string) => void }) {
     setBusy(true);
     setError(null);
     try {
-      await adminLogIn(name, password);
+      await adminLogIn(name, password, code);
       onDone(name);
     } catch (cause) {
       setError(
@@ -60,6 +61,21 @@ function LogIn({ onDone }: { onDone: (name: string) => void }) {
           value={password}
           autoComplete="current-password"
           onChange={(e) => setPassword(e.target.value)}
+        />
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className="font-mono text-xs text-stroke/70">code</span>
+        <input
+          className={FIELD}
+          value={code}
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          pattern="[0-9]{6}"
+          required
+          title="the six digits from the authenticator app"
+          onChange={(e) =>
+            setCode(e.target.value.replace(/\D/g, '').slice(0, 6))
+          }
         />
       </label>
       {error && (

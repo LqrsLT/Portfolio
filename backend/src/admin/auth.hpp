@@ -8,8 +8,14 @@ namespace ADMIN
     enum class AUTH_ERRORS
     {
         BAD_CREDENTIALS,
+        // the password was right and the code was not, or it was already spent
+        WRONG_CODE,
+        // too many wrong codes after a right password, the account is shut for now
+        CODE_LOCKED,
         RATE_LIMITED,
         NO_SESSION,
+        // no usable ADMIN_TOTP_SECRET, so nobody can log in
+        NOT_CONFIGURED,
         QUERY_FAILED
     };
 
@@ -25,8 +31,11 @@ namespace ADMIN
     // Does nothing when either is unset or an account already exists.
     std::expected<bool, AUTH_ERRORS> bootstrap();
 
+    // The code is the six digits from the authenticator app, already checked to be
+    // six digits by the caller.
     std::expected<Session, AUTH_ERRORS> log_in(const std::string& name,
                                                const std::string& password,
+                                               int code,
                                                const std::string& source);
 
     std::expected<std::string, AUTH_ERRORS> whoami(const std::string& token);

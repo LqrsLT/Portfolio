@@ -31,11 +31,28 @@ POSTGRES_PASSWORD=   # db superuser, only for psql and init
 DB_PASS=             # the backend's own role, portfolio_app
 ADMIN_USER=          # first admin account, made while none exists
 ADMIN_PASSWORD=
+ADMIN_TOTP_SECRET=   # base32, the authenticator app's secret
 TUNNEL_TOKEN=        # read by the override, not by pi.compose.yml
 ```
 
 Use letters and digits for `DB_PASS` (`openssl rand -hex 24`), the backend puts it
 in a libpq connection string unquoted.
+
+`ADMIN_TOTP_SECRET` is the second factor on the admin login. Make it on the Pi and
+scan it with the phone, it never needs to leave the Pi otherwise:
+
+```bash
+head -c 20 /dev/urandom | base32
+qrencode -t ansiutf8 'otpauth://totp/Portfolio:lars?secret=SECRET&issuer=Portfolio'
+```
+
+Codes are checked against the database's clock, so the Pi has to keep time.
+`timedatectl` should say `System clock synchronized: yes`. Each code is good for
+30 seconds either side, a clock further off than that turns every code away.
+
+A code works once. Signing in again within the same 30 seconds is refused and
+logged as a wrong code, so wait for the next one. Five wrong codes after the right
+password shut the login for up to an hour, with the same `401` as any other failure.
 
 ## Command
 

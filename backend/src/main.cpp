@@ -1,9 +1,14 @@
 #include "admin/auth.hpp"
 #include "admin/content.hpp"
+#include "admin/totp.hpp"
 #include "crow.h"
 #include "database/queries.hpp"
 #include "host/host.hpp"
 #include "http/proxy.hpp"
+
+#include <cstddef>
+#include <optional>
+#include <string>
 
 namespace
 {
@@ -15,6 +20,11 @@ namespace
     constexpr int HTTP_NOT_FOUND    = 404;
     constexpr int HTTP_TOO_MANY     = 429;
     constexpr int HTTP_SERVER_ERROR = 500;
+
+    constexpr std::size_t CODE_DIGITS = 6;
+
+    // the longest source the attempt tables hold
+    constexpr std::size_t SOURCE_CHARS = 64;
 
     constexpr const char* ERROR_BODY = R"({"error":"request failed"})";
 
@@ -75,8 +85,13 @@ namespace
         case ADMIN::AUTH_ERRORS::RATE_LIMITED:
             return json_response(HTTP_TOO_MANY, R"({"error":"too many attempts"})");
         case ADMIN::AUTH_ERRORS::BAD_CREDENTIALS:
+        case ADMIN::AUTH_ERRORS::WRONG_CODE:
+        case ADMIN::AUTH_ERRORS::CODE_LOCKED:
         case ADMIN::AUTH_ERRORS::NO_SESSION:
             return json_response(HTTP_UNAUTHORISED, R"({"error":"not signed in"})");
+        case ADMIN::AUTH_ERRORS::NOT_CONFIGURED:
+            CROW_LOG_ERROR << "admin login is off: ADMIN_TOTP_SECRET is missing or malformed";
+            return json_response(HTTP_SERVER_ERROR, ERROR_BODY);
         case ADMIN::AUTH_ERRORS::QUERY_FAILED:
         default:
             CROW_LOG_ERROR << "admin auth failed";
@@ -99,6 +114,31 @@ namespace
         }
     }
 
+    // Exactly six ascii digits. Anything else is a malformed request, not a wrong code.
+    std::optional<int> code_from(const nlohmann::json& value)
+    {
+        if (!value.is_string())
+        {
+            return std::nullopt;
+        }
+        const auto& text = value.get_ref<const std::string&>();
+        if (text.size() != CODE_DIGITS)
+        {
+            return std::nullopt;
+        }
+
+        int code = 0;
+        for (const char c : text)
+        {
+            if (c < '0' || c > '9')
+            {
+                return std::nullopt;
+            }
+            code = code * 10 + (c - '0');
+        }
+        return code;
+    }
+
     // Every write goes through here first. No session, no work done.
     std::expected<std::string, ADMIN::AUTH_ERRORS> signed_in(const crow::request& req)
     {
@@ -113,6 +153,11 @@ int main()
     if (auto made = ADMIN::bootstrap(); made && *made)
     {
         CROW_LOG_INFO << "created the first admin account from the environment";
+    }
+
+    if (!TOTP::configured_secret())
+    {
+        CROW_LOG_ERROR << "ADMIN_TOTP_SECRET is missing or malformed, admin login is off";
     }
 
     CROW_ROUTE(app, "/")([]() { return "Portfolio API is running"; });
@@ -133,8 +178,14 @@ int main()
             {
                 const auto body = nlohmann::json::parse(req.body, nullptr, false);
                 if (body.is_discarded() || !body.is_object() || !body.contains("name")
-                    || !body.contains("password") || !body["name"].is_string()
-                    || !body["password"].is_string())
+                    || !body.contains("password") || !body.contains("code")
+                    || !body["name"].is_string() || !body["password"].is_string())
+                {
+                    return json_response(HTTP_BAD_REQUEST, R"({"error":"invalid input"})");
+                }
+
+                const std::optional<int> code = code_from(body["code"]);
+                if (!code)
                 {
                     return json_response(HTTP_BAD_REQUEST, R"({"error":"invalid input"})");
                 }
@@ -144,11 +195,26 @@ int main()
                 const std::string source =
                     PROXY::client_address(req.remote_ip_address, req.get_header_value("X-Real-IP"));
 
+                const std::string short_source = source.substr(0, SOURCE_CHARS);
+
                 auto session = ADMIN::log_in(body["name"].get<std::string>(),
                                              body["password"].get<std::string>(),
-                                             source.substr(0, 64));
+                                             *code,
+                                             short_source);
                 if (!session)
                 {
+                    // the password is out when this happens, so it gets a warning
+                    if (session.error() == ADMIN::AUTH_ERRORS::WRONG_CODE)
+                    {
+                        CROW_LOG_WARNING << "admin login: right password, wrong code, from "
+                                         << short_source;
+                    }
+                    else if (session.error() == ADMIN::AUTH_ERRORS::CODE_LOCKED)
+                    {
+                        CROW_LOG_WARNING << "admin login: right password refused, too many "
+                                            "wrong codes this hour, from "
+                                         << short_source;
+                    }
                     return admin_error(session.error());
                 }
 
