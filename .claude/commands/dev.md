@@ -9,7 +9,7 @@ docker compose up -d portfolio-db portfolio-backend
 cd frontend && npm run dev
 ```
 
-Vite serves on http://localhost:3000 with hot reload and proxies `/api` to the
+Vite serves on http://localhost:3305 with hot reload and proxies `/api` to the
 backend on :5000.
 
 If `$ARGUMENTS` is `full` (or the user asked for the whole stack / "what the Pi

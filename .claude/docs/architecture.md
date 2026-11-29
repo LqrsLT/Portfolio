@@ -4,7 +4,7 @@ Three services, wired by `docker-compose.yml`. Deploy target is a Raspberry Pi
 running the same compose stack.
 
 ```
-browser ──> frontend (nginx :3000)
+browser ──> frontend (nginx :3305)
               ├── static SPA (React build, SPA fallback to index.html)
               └── /api/* ──proxy──> backend (Crow :5000) ──> db (Postgres :5432)
 ```
@@ -14,10 +14,10 @@ browser ──> frontend (nginx :3000)
 - React 18 + Vite 7 + Tailwind 3, TypeScript. No router: the site is one route.
   `lucide-react` is the only runtime dependency. Structure and the wm core are in
   `frontend-architecture.md`; the visual side is in `design.md`.
-- `npm run dev` serves on :3000 with `/api` proxied to `localhost:5000`
+- `npm run dev` serves on :3305 with `/api` proxied to `localhost:5000`
   (`vite.config.js`), so the dev loop runs against the real backend.
 - Production: multi-stage Dockerfile — `npm run build`, then nginx serves `dist/`
-  on :3000 and proxies `/api/` to `portfolio-backend:5000` (`nginx.conf`).
+  on :3305 and proxies `/api/` to `portfolio-backend:5000` (`nginx.conf`).
 - Tooling: prettier (+ tailwind class sorting) and ESLint 9 flat config
   (`eslint.config.mjs`). `npm run lint`, `npm run format`.
 
