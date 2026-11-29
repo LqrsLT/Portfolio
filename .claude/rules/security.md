@@ -77,6 +77,19 @@ and it is the only place worth attacking.
 - **Session tokens come from `/dev/urandom`** and only their sha256 digest is stored,
   so a dump of `admin_sessions` cannot be replayed as a login. The cookie is
   `HttpOnly`, `SameSite=Strict` and `Secure`.
+- **A second factor on top of the password.** A six digit TOTP code (RFC 6238,
+  SHA1, 30 second steps) is checked in the same request, and any wrong part of
+  the login is the same `401`. The secret is `ADMIN_TOTP_SECRET` in `.env`, never in
+  the database, and pgcrypto computes the code. A missing or malformed secret
+  turns login off with a `500`, never back to password only. A code is spent once:
+  `admin_users.totp_last_step` only moves forward, in one conditional `UPDATE`.
+  A right password with a wrong code is logged at warn level with the source, never
+  the code or the secret.
+- **Wrong codes are capped per account.** Five wrong codes after a right password in
+  an hour (`admin_code_failures`, recorded in its own committed transaction) shut the
+  login for that account until the window moves on, even for the right code. The
+  answer stays the neutral `401`, so the lock does not tell a caller without the
+  password that a password was right.
 - **Login is rate limited twice**: in nginx per address, and in the database per
   source over a 15 minute window. The attempt is recorded in its own committed
   transaction, or a failed login would roll its own record back and limit nothing.
