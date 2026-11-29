@@ -1,5 +1,6 @@
 #include "host/host.hpp"
 
+#include <cstddef>
 #include <fstream>
 #include <optional>
 #include <string>
@@ -86,7 +87,16 @@ namespace
         {
             return "unknown";
         }
-        return {static_cast<const char*>(info.release)};
+        // major.minor only. The full release names the exact build, which tells
+        // anyone looking which known exploits are worth trying.
+        const std::string release(static_cast<const char*>(info.release));
+        const std::size_t major_end = release.find('.');
+        if (major_end == std::string::npos)
+        {
+            return release;
+        }
+        const std::size_t minor_end = release.find_first_not_of("0123456789", major_end + 1);
+        return release.substr(0, minor_end);
     }
 }  // namespace
 
