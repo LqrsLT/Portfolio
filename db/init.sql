@@ -255,12 +255,9 @@ JOIN skills   s ON s.slug = t.skill_slug;
 -- Project links
 INSERT INTO project_links (project_id, link_type, label, url) VALUES
 (0, 'link', 'rijschoolkalai.nl', 'https://rijschoolkalai.nl'),
-(0, 'github', 'LqrsLT/Kalai', 'https://github.com/LqrsLT/Kalai'),
 (1, 'github', 'LqrsLT/RGB-led-Lamp', 'https://github.com/LqrsLT/RGB-led-Lamp'),
 (2, 'github', 'LqrsLT/VolumetricDisplay', 'https://github.com/LqrsLT/VolumetricDisplay'),
-(3, 'github', 'LqrsLT/Portfolio', 'https://github.com/LqrsLT/Portfolio'),
-(4, 'github', 'LqrsLT/Game', 'https://github.com/LqrsLT/Game'),
-(5, 'github', 'LqrsLT/WorldMap', 'https://github.com/LqrsLT/WorldMap');
+(3, 'github', 'LqrsLT/Portfolio', 'https://github.com/LqrsLT/Portfolio');
 
 -- What the internship actually involved
 INSERT INTO project_bullets (project_id, bullet, sort_order) VALUES
