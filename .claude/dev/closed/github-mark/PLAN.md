@@ -1,6 +1,6 @@
 # The github mark looks bad at 16px
 
-Status: proposed, not started. Written 2026-11-22.
+Status: closed 2026-11-29. Written 2026-11-22. Option 1 was taken.
 
 ## What's wrong
 
@@ -38,5 +38,14 @@ investigating. Redo it with `rsvg-convert` if needed.
 
 ## Done when
 
-- The icon is recognisable at 16px in the bar and the project window links.
-- `npm run build` and `npm run lint` are green.
+- [x] The icon is recognisable at 16px in the bar and the project window links.
+- [x] `npm run build` and `npm run lint` are green.
+
+## What was done
+
+`GithubMark.tsx` now draws lucide's old `github` glyph (ISC): two paths on a 24 grid,
+stroke 1.5, round caps and joins, no circle. Same props (`className`, default
+`h-4 w-4`) and still `aria-hidden`, so the bar's `aria-label="github"` and the link
+text in the project windows keep labelling it. Rendered with `rsvg-convert` at 16px
+and 32px, it reads as the cat with its tail at both sizes. Build, lint, typecheck and
+the vitest suite are green.
