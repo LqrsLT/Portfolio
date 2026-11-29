@@ -41,8 +41,8 @@ asking anyone to review it, and reconcile `main` before opening a PR into it.
       Pi's database volume belongs to the old site, and `init.sql` only runs on a
       fresh volume, so the remake starts on a new volume. Set `ADMIN_USER`,
       `ADMIN_PASSWORD` and `DB_PASS` in the Pi's `.env` first.
-- [ ] **7. Housekeeping before closing:** `git mv` `admin-console/` (merged as #12)
-      and `project-refresh/` (all steps done) into `dev/closed/`. Remove the
+- [ ] **7. Housekeeping before closing:** ~~`git mv` `admin-console/` (merged as #12)
+      and `project-refresh/` (all steps done) into `dev/closed/`~~ done 2026-11-29. Remove the
       `known-issues.md` entry about `main.cpp` including `queries.cpp`, since it no
       longer does. Then close this folder, after promoting anything lasting into
       `.claude/docs/`.
