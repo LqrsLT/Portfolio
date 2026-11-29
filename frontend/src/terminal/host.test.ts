@@ -4,7 +4,7 @@ import { formatCelsius, formatLoad, formatUptime, hostFacts } from './host';
 
 const PI: Host = {
   model: 'Raspberry Pi 5 Model B Rev 1.0',
-  kernel: '6.6.31+rpt-rpi-v8',
+  kernel: '6.18',
   uptimeSeconds: 1567890,
   load: [0.14, 0.09, 0.081],
   cpuCelsius: 47.234,
@@ -46,7 +46,7 @@ describe('hostFacts', () => {
   it('lists everything a pi reports', () => {
     expect(hostFacts(PI)).toEqual([
       ['model', 'Raspberry Pi 5 Model B Rev 1.0'],
-      ['kernel', '6.6.31+rpt-rpi-v8'],
+      ['kernel', '6.18'],
       ['uptime', '18 days, 3:31'],
       ['load', '0.14 0.09 0.08'],
       ['cpu', '47.2 C'],

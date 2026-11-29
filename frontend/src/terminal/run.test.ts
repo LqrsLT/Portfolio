@@ -85,7 +85,7 @@ const CV: Cv = {
 
 const HOST: Host = {
   model: 'Raspberry Pi 5 Model B Rev 1.0',
-  kernel: '6.6.31',
+  kernel: '6.18',
   uptimeSeconds: 90000,
   load: [0.14, 0.09, 0.08],
   cpuCelsius: 47.25,

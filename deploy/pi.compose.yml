@@ -1,0 +1,90 @@
+# What the Pi runs. See deploy/README.md for the command and the .env it needs.
+#
+# Nothing here publishes a port. The only way in is cloudflared on the tunnel
+# network, which reaches the frontend as website-frontend:3305. The cloudflared
+# service itself lives in the Pi's local docker-compose.override.yml, with its token.
+name: website
+
+services:
+  portfolio-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      POSTGRES_DB: portfolio
+      POSTGRES_USER: portfolio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      APP_DB_USER: portfolio_app
+      APP_DB_PASS: ${DB_PASS:?set DB_PASS in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # numbered so the role is made after the tables it is granted on
+      - ../db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ../db/init-role.sh:/docker-entrypoint-initdb.d/02-role.sh:ro
+    networks:
+      - db_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U portfolio"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  portfolio-backend:
+    build: ../backend
+    container_name: website-backend
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      DB_HOST: portfolio-db
+      DB_PORT: "5432"
+      DB_NAME: portfolio
+      DB_USER: portfolio_app
+      DB_PASS: ${DB_PASS:?set DB_PASS in .env}
+      # resolved by name and compared with the peer address, so this is the
+      # frontend's address on app_net, the one network the two share
+      TRUSTED_PROXY: portfolio-frontend
+      # only used while no admin account exists yet
+      ADMIN_USER: ${ADMIN_USER:?set ADMIN_USER in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+    networks:
+      - app_net
+      - db_net
+    depends_on:
+      portfolio-db:
+        condition: service_healthy
+
+  portfolio-frontend:
+    build: ../frontend
+    container_name: website-frontend
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - tunnel_net
+      - app_net
+    depends_on:
+      - portfolio-backend
+
+networks:
+  # made outside this file and shared with cloudflared. nginx.conf trusts
+  # CF-Connecting-IP from its subnet, 172.19.0.0/16.
+  tunnel_net:
+    name: shared_tunnel_net
+    external: true
+  app_net:
+    name: internal_app_net
+    internal: true
+  db_net:
+    name: internal_db_net
+    internal: true
+
+volumes:
+  # not portfolio_pgdata, that one holds the old site's schema and init.sql would
+  # never run on it
+  pgdata:
+    name: website_pgdata
