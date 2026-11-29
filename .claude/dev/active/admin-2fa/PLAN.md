@@ -48,32 +48,42 @@ was reused, phished or read off a screen. A second factor fixes that.
 
 ## Steps
 
-- [ ] **0. Ask Lars the open questions below**, then branch `feat/admin-2fa` off
+- [x] **0. Ask Lars the open questions below**, then branch `feat/admin-2fa` off
       `development`. Lars, 2026-11-22: "ask the questions when we actually fix it".
-- [ ] **1. Schema.** Add `totp_last_step BIGINT` to `admin_users` in `db/init.sql`,
+      Answered 2026-11-29, see below.
+- [x] **1. Schema.** Add `totp_last_step BIGINT` to `admin_users` in `db/init.sql`,
       plus an `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` so an existing database picks
       it up. Apply it to the local database by hand (the Pi starts fresh).
-- [ ] **2. `backend/src/admin/totp.hpp/.cpp`.** Decode base32 (ignore case, spaces and
+      Done on the branch, plus `admin_code_failures` and the grants. Not yet applied
+      to the local dev database: run `init.sql`'s new lines and `02-role.sh` against
+      it after the merge.
+- [x] **2. `backend/src/admin/totp.hpp/.cpp`.** Decode base32 (ignore case, spaces and
       `=` padding) into `std::expected<bytes, ...>`, plus a function that runs the
       code query over the steps `now-1 .. now+1` and returns the step that matched,
       or none. Compare codes as integers, so a leading zero like `081804` still matches.
-- [ ] **3. Wire it into `ADMIN::log_in`.** It takes the code. The route answers `400`
+      The truncation query matched all six RFC 6238 SHA1 vectors on 2026-11-29.
+- [x] **3. Wire it into `ADMIN::log_in`.** It takes the code. The route answers `400`
       unless `code` is a string of exactly six ASCII digits. The step is only spent
       once the password and code are both right. Add a new `AUTH_ERRORS::NOT_CONFIGURED`
       that maps to a `500` with a server-side log line. `main.cpp` logs at start when
       the secret is missing or bad.
-- [ ] **4. Env plumbing.** Pass the secret through in `docker-compose.yml`. Add it to
+- [x] **4. Env plumbing.** Pass the secret through in `docker-compose.yml`. Add it to
       `.env.example` with the two commands above. Put a dev-only secret in the local `.env`.
-- [ ] **5. Frontend.** Add a `code` field to `LogIn` in `windows/Admin.tsx`
+      Also in `deploy/pi.compose.yml` (required) and `deploy/README.md`. The local
+      `.env` is outside the branch and still needs the dev secret by hand.
+- [x] **5. Frontend.** Add a `code` field to `LogIn` in `windows/Admin.tsx`
       (`inputMode="numeric"`, `autoComplete="one-time-code"`, `pattern="[0-9]{6}"`,
       a real label) and change `adminLogIn(name, password, code)` in `api/client.ts`.
       `npm run build`, `npm run lint` and the tests all pass.
-- [ ] **6. Verify against the running stack** with curl and `oathtool --totp -b`:
+- [x] **6. Verify against the running stack** with curl and `oathtool --totp -b`:
       right code gives `200` and a cookie. The same code a second time gives `401`.
       A wrong code gives `401`. A missing or 5-digit code gives `400`. A code from two
       steps ago gives `401`. An unset secret gives `500` and the log line. The 11th
       attempt in 15 minutes gives `429`. Then log in once in the browser.
-- [ ] **7. Docs.** Add the second factor to S9 in `.claude/rules/security.md`, add the
+      All of it passed on 2026-11-29 against a throwaway stack as `portfolio_app`,
+      plus the wrong-code cap, one step of drift, three racing requests with one
+      code (one `200`) and the column-level grant. The browser login is still to do.
+- [x] **7. Docs.** Add the second factor to S9 in `.claude/rules/security.md`, add the
       env var to `.claude/docs/architecture.md`, and add two lines to the release
       plan: set `ADMIN_TOTP_SECRET` in the Pi's `.env`, and check that the Pi keeps
       time with NTP.
@@ -121,3 +131,26 @@ Held until the work starts (step 0). Each has a recommendation, not an answer.
 - **Log a right password with a wrong code:** yes, warn level, source only.
 - **Cap wrong codes for the account:** yes, but 5 wrong codes after a right password
   (not 20), over the hour window.
+
+## The wrong-code cap, decided 2026-11-29
+
+- **Stored as rows in `admin_code_failures`** (`user_id`, `at`), one per right password
+  with a wrong code. Recorded in its own committed transaction, like the login
+  attempts, so the refusal that follows cannot roll its own record back. Rows older
+  than the hour are deleted on every check, so the table holds at most five rows for
+  the account. A successful login clears the account's rows.
+- **A spent code counts as a wrong one.** A right password with a code whose step was
+  already used is someone replaying what they saw.
+- **When it trips, the answer is the same neutral `401`**, not a `429`. The cap is only
+  looked at after the password matched. A `429` there would turn into a password
+  oracle while the account is shut: a wrong password would get `401` and the right
+  one `429`. With `401` a caller without the password sees nothing change. Lars sees
+  a warn line per refused attempt ("right password refused, too many wrong codes
+  this hour, from <source>"), and every wrong code before it is logged too.
+- **The right code does not get past it either**, otherwise the cap only slows a
+  guesser down. While shut, no new rows are added, so the lock ends an hour after the
+  oldest of the five, and at most five codes per hour can ever be guessed.
+- Five wrong codes give `401`. The sixth attempt after a right password, wrong code or
+  right code, is refused by the cap.
+- Grants: `SELECT, INSERT, DELETE` on `admin_code_failures`, `USAGE` on its sequence,
+  and `UPDATE (totp_last_step)` on `admin_users`, column level, in `db/init-role.sh`.
