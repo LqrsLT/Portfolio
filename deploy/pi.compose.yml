@@ -51,6 +51,8 @@ services:
       # only used while no admin account exists yet
       ADMIN_USER: ${ADMIN_USER:?set ADMIN_USER in .env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+      # the second factor, read on every login
+      ADMIN_TOTP_SECRET: ${ADMIN_TOTP_SECRET:?set ADMIN_TOTP_SECRET in .env}
     networks:
       - app_net
       - db_net
