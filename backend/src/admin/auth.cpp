@@ -1,10 +1,12 @@
 #include "admin/auth.hpp"
 
+#include "admin/totp.hpp"
 #include "database/database.hpp"
 #include "database/transaction.hpp"
 
 #include <pqxx/pqxx>
 
+#include <cstdint>
 #include <cstdlib>
 #include <format>
 #include <fstream>
@@ -25,6 +27,11 @@ namespace
     // Enough for a person who mistyped, far too few for a guessing run.
     constexpr int MAX_ATTEMPTS       = 10;
     constexpr int ATTEMPT_WINDOW_MIN = 15;
+
+    // Wrong codes after a right password, per account. Each one is a 3 in a million
+    // guess, and every one of them shows up in the log.
+    constexpr int MAX_WRONG_CODES       = 5;
+    constexpr int WRONG_CODE_WINDOW_MIN = 60;
 
     // Slow on purpose. Every extra round doubles what a guessing run costs.
     constexpr int BCRYPT_COST = 12;
@@ -124,6 +131,42 @@ namespace
         }
     }
 
+    // Wrong codes for this account inside the window, after dropping the older ones.
+    int recent_wrong_codes(pqxx::work& txn, int user_id)
+    {
+        txn.exec("DELETE FROM admin_code_failures "
+                 "WHERE at < now() - ($1 || ' minutes')::interval",
+                 pqxx::params{WRONG_CODE_WINDOW_MIN});
+
+        const pqxx::result recent = txn.exec(
+            "SELECT COUNT(*) FROM admin_code_failures WHERE user_id = $1", pqxx::params{user_id});
+        return recent[0][0].as<int>();
+    }
+
+    // Counts a right password with a wrong code, in a transaction of its own so the
+    // record commits. Says which of the two errors the caller ends up with.
+    ADMIN::AUTH_ERRORS record_wrong_code(int user_id)
+    {
+        auto locked = DATABASE::in_transaction(
+            [&](pqxx::work& txn) -> std::expected<bool, ADMIN::AUTH_ERRORS>
+            {
+                if (recent_wrong_codes(txn, user_id) >= MAX_WRONG_CODES)
+                {
+                    return true;
+                }
+                txn.exec("INSERT INTO admin_code_failures (user_id) VALUES ($1)",
+                         pqxx::params{user_id});
+                return false;
+            },
+            ADMIN::AUTH_ERRORS::QUERY_FAILED,
+            ADMIN::AUTH_ERRORS::QUERY_FAILED);
+        if (!locked)
+        {
+            return locked.error();
+        }
+        return *locked ? ADMIN::AUTH_ERRORS::CODE_LOCKED : ADMIN::AUTH_ERRORS::WRONG_CODE;
+    }
+
     // A hash of a value nothing knows. A name that does not exist is compared against
     // it, so a wrong name costs the same second as a wrong password.
     std::expected<std::string, ADMIN::AUTH_ERRORS> decoy_hash()
@@ -190,6 +233,7 @@ namespace ADMIN
 
     std::expected<Session, AUTH_ERRORS> log_in(const std::string& name,
                                                const std::string& password,
+                                               int code,
                                                const std::string& source)
     {
         auto token = random_token();
@@ -233,6 +277,13 @@ namespace ADMIN
         if (!*allowed)
         {
             return std::unexpected(AUTH_ERRORS::RATE_LIMITED);
+        }
+
+        // without a usable secret the login is off, never password only
+        auto secret = TOTP::configured_secret();
+        if (!secret)
+        {
+            return std::unexpected(AUTH_ERRORS::NOT_CONFIGURED);
         }
 
         // Only the row lookup runs under the shared lock. The compare below is the
@@ -280,14 +331,47 @@ namespace ADMIN
         {
             return std::unexpected(matched.error());
         }
+
+        // checked whatever the password said, so the time taken never shows that
+        // only the code was wrong
+        auto step = TOTP::matching_step(*secret, code);
+        if (!step)
+        {
+            return std::unexpected(AUTH_ERRORS::QUERY_FAILED);
+        }
+
         if (!*matched || !*account)
         {
             return std::unexpected(AUTH_ERRORS::BAD_CREDENTIALS);
         }
 
-        return DATABASE::in_transaction(
+        const int user_id = (*account)->id;
+        if (!*step)
+        {
+            return std::unexpected(record_wrong_code(user_id));
+        }
+
+        auto session = DATABASE::in_transaction(
             [&](pqxx::work& txn) -> std::expected<Session, AUTH_ERRORS>
             {
+                // a right code does not get past the cap either, or the cap
+                // would only slow a guesser down
+                if (recent_wrong_codes(txn, user_id) >= MAX_WRONG_CODES)
+                {
+                    return std::unexpected(AUTH_ERRORS::CODE_LOCKED);
+                }
+
+                // Spends the step. Two requests racing with one code cannot both
+                // pass this, the second finds the step no longer newer.
+                const pqxx::result spent =
+                    txn.exec("UPDATE admin_users SET totp_last_step = $1 "
+                             "WHERE id = $2 AND (totp_last_step IS NULL OR totp_last_step < $1)",
+                             pqxx::params{**step, user_id});
+                if (spent.affected_rows() == 0)
+                {
+                    return std::unexpected(AUTH_ERRORS::WRONG_CODE);
+                }
+
                 txn.exec("INSERT INTO admin_sessions (token_hash, user_id, expires_at) "
                          "VALUES (encode(digest($1, 'sha256'), 'hex'), $2, "
                          "now() + ($3 || ' seconds')::interval)",
@@ -296,11 +380,20 @@ namespace ADMIN
                 // a successful login clears the count, so normal use never trips it
                 txn.exec("DELETE FROM admin_login_attempts WHERE source = $1",
                          pqxx::params{source});
+                txn.exec("DELETE FROM admin_code_failures WHERE user_id = $1",
+                         pqxx::params{user_id});
 
                 return Session{.token = *token, .lifetime_seconds = SESSION_SECONDS};
             },
             AUTH_ERRORS::QUERY_FAILED,
             AUTH_ERRORS::QUERY_FAILED);
+
+        // a spent code counts as a wrong one, it is someone replaying what they saw
+        if (!session && session.error() == AUTH_ERRORS::WRONG_CODE)
+        {
+            return std::unexpected(record_wrong_code(user_id));
+        }
+        return session;
     }
 
     std::expected<std::string, AUTH_ERRORS> whoami(const std::string& token)

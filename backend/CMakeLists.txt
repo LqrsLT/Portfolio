@@ -20,6 +20,7 @@ set(
     src/http/proxy.cpp
     src/admin/auth.cpp
     src/admin/content.cpp
+    src/admin/totp.cpp
 )
 
 add_executable(main ${CPP_TEMPLATE_SOURCES})
