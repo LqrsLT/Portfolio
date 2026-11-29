@@ -60,6 +60,15 @@ describe('admin log in form', () => {
     expect((code as HTMLInputElement).value).toBe('123456');
   });
 
+  it('keeps all six digits of a code pasted with a space', async () => {
+    render(<Admin />);
+    const code = await screen.findByLabelText('code');
+
+    fireEvent.change(code, { target: { value: '123 456' } });
+    expect((code as HTMLInputElement).value).toBe('123456');
+    expect(code.hasAttribute('maxlength')).toBe(false);
+  });
+
   it('sends the code with the name and password', async () => {
     render(<Admin />);
 

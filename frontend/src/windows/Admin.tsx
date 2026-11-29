@@ -71,10 +71,11 @@ function LogIn({ onDone }: { onDone: (name: string) => void }) {
           inputMode="numeric"
           autoComplete="one-time-code"
           pattern="[0-9]{6}"
-          maxLength={6}
           required
           title="the six digits from the authenticator app"
-          onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+          onChange={(e) =>
+            setCode(e.target.value.replace(/\D/g, '').slice(0, 6))
+          }
         />
       </label>
       {error && (
