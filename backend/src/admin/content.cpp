@@ -151,7 +151,13 @@ namespace ADMIN
                 {
                     return std::unexpected(CONTENT_ERRORS::INVALID_INPUT);
                 }
-                tags.values.push_back(tag.get<std::string>());
+                // a repeat is ignored, the join would read its second copy as not a skill
+                const std::string tag_slug = tag.get<std::string>();
+                if (std::find(tags.values.begin(), tags.values.end(), tag_slug)
+                    == tags.values.end())
+                {
+                    tags.values.push_back(tag_slug);
+                }
             }
         }
 
