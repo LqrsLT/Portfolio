@@ -22,7 +22,10 @@ async function request<T>(path: string, signal?: AbortSignal): Promise<T> {
   let response: Response;
 
   try {
-    response = await fetch(path, { signal, headers: { Accept: 'application/json' } });
+    response = await fetch(path, {
+      signal,
+      headers: { Accept: 'application/json' },
+    });
   } catch (cause) {
     // an aborted request is the caller leaving, not a failure to report
     if (isAbort(cause)) {
@@ -120,8 +123,14 @@ function sendJson<T>(path: string, body: unknown): Promise<T> {
   });
 }
 
-export function adminLogIn(name: string, password: string): Promise<void> {
-  return sendJson('/api/admin/login', { name, password });
+// code is the six digits from the authenticator app, sent as a string so a
+// leading zero survives
+export function adminLogIn(
+  name: string,
+  password: string,
+  code: string,
+): Promise<void> {
+  return sendJson('/api/admin/login', { name, password, code });
 }
 
 export function adminLogOut(): Promise<void> {
