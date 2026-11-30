@@ -29,10 +29,14 @@ old one is deleted and work continues in the new one.
 
 - [x] **1. Scan** RGB-led-Lamp, VolumetricDisplay and Portfolio history (2026-11-30).
       The first two are clean. Portfolio: the addresses and the key above.
-- [ ] **2. Rewrite** a mirror of the local repo in the scratchpad with
+- [x] **2. Rewrite** a mirror of the local repo in the scratchpad with
       `git filter-repo`: the four addresses become the placeholders EXPOSURE.md
       uses now, `ssh/.keys/` is dropped, `refs/pull/*` and `worktree-agent-*` refs
-      are left out. Then re-scan the result.
+      are left out. Done 2026-11-30, re-scan clean: no address, no key bytes, no
+      file under `ssh/.keys/`. `main` is taken from `origin/main` (it held 3 commits
+      local `main` lacked). Local `main`'s 6 unpushed commits ride along as
+      `main-local` until release step 4 reconciles them. The old repo had no
+      secrets, variables, branch protection or issues, so nothing else is lost.
 - [ ] **3. Lars confirms** the outward steps below.
 - [ ] **4. Rename** the old repo to `Portfolio-old` (private, archived), create a new
       private `LqrsLT/Portfolio`, push the rewritten branches, set default branch.
