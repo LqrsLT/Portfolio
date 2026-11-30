@@ -32,8 +32,8 @@ asking anyone to review it, and reconcile `main` before opening a PR into it.
 ## Steps
 
 - [x] **1. Decide what ships in `feat/window-toss`.** Settled by merging PR #3.
-- [ ] **2. Browser pass**, after release-hardening and content-pass land. See the
-      checklist below. Still the highest-value hour of the release.
+- [x] **2. Browser pass**, after release-hardening and content-pass land. See the
+      checklist below. Done 2026-11-30, findings at the bottom.
 - [x] **3. `feat/window-toss` merged as PR #3.**
 - [x] **4. Reconcile local `main` with `origin/main`** (ahead 6, behind 3). Done
       2026-11-30: the 6 local commits were already in `development`, and the 3
@@ -44,8 +44,9 @@ asking anyone to review it, and reconcile `main` before opening a PR into it.
       dotfile 404s, `Permissions-Policy`, `client_max_body_size 1m` and the general
       rate limits (30r/s site, 10r/s api). Left out on purpose: the old CSP and the
       `/admin` path block, which would break the remake. Merged as PR #3.
-- [ ] **5. Release PR `development` -> `main`.**
-- [ ] **6. Deploy to the Pi** through the compose file from `release-hardening/`. The
+- [x] **5. Release PR `development` -> `main`.** Merged as PR #7 on 2026-11-30, a
+      merge commit. Tests and Build green on `main`.
+- [x] **6. Deploy to the Pi** through the compose file from `release-hardening/`. The
       Pi's database volume belongs to the old site, and `init.sql` only runs on a
       fresh volume, so the remake starts on a new volume. Set `ADMIN_USER`,
       `ADMIN_PASSWORD` and `DB_PASS` in the Pi's `.env` first.
@@ -55,14 +56,23 @@ asking anyone to review it, and reconcile `main` before opening a PR into it.
       - Check the Pi keeps time with NTP (`timedatectl` says the clock is
         synchronized). Codes are checked against the db's clock with one step of
         slack either side, so a clock more than about 30 seconds off refuses them.
-- [ ] **7. Housekeeping before closing:** ~~`git mv` `admin-console/` (merged as #12)
+      - Done 2026-11-30. The Pi's checkout was still the pre-rewrite history, so it got
+        a fresh clone at `~/Projects/Zelf/Portfolio` with `.env` and the tunnel
+        override carried over. The stack runs as compose project `website` on
+        `website_pgdata`. Cloudflare already targeted `website-frontend:3305`, so the
+        old site (nginx on 3000) had been unreachable until the swap. Checked from
+        outside: pages, api and cv 200, `/.env` 404, headers present, admin 401
+        without a session. The old `portfolio_pgdata` volume and checkout were
+        removed afterwards on Lars's word.
+- [x] **7. Housekeeping before closing:** ~~`git mv` `admin-console/` (merged as #12)
       and `project-refresh/` (all steps done) into `dev/closed/`~~ done 2026-11-29.
       ~~Remove the `known-issues.md` entry about `main.cpp` including `queries.cpp`~~
       done 2026-11-30, with the stale legacy-code entry. ~~Close `repo-migration/` and
-      `park-world-map/`~~ done 2026-11-30. Left: close this folder after the deploy,
-      after promoting anything lasting into `.claude/docs/`.
+      `park-world-map/`~~ done 2026-11-30. Closed 2026-11-30 after the deploy. What lasts
+      is already in `deploy/README.md`. Lighthouse after the deploy is tracked in
+      `closed/lighthouse-pass/`.
 
-## Blocked on Lars, not on code
+## Blocked on Lars, not on code (all settled by 2026-11-30)
 
 The questions from the 2026-11-22 review sit in the open questions of the plan they
 belong to, to be answered when that plan starts:

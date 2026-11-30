@@ -5,6 +5,7 @@
 #include "database/queries.hpp"
 #include "host/host.hpp"
 #include "http/proxy.hpp"
+#include "llms/llms.hpp"
 
 #include <cstddef>
 #include <optional>
@@ -169,6 +170,21 @@ int main()
     CROW_ROUTE(app, "/api/projects")([]() { return to_response(QUERIES::projects()); });
 
     CROW_ROUTE(app, "/api/cv")([]() { return to_response(QUERIES::cv()); });
+
+    // nginx serves this at /llms.txt
+    CROW_ROUTE(app, "/api/llms.txt")(
+        []()
+        {
+            auto text = LLMS::render();
+            if (!text)
+            {
+                CROW_LOG_ERROR << "llms.txt: " << error_name(text.error());
+                return crow::response(HTTP_SERVER_ERROR, "could not build this right now\n");
+            }
+            crow::response res(HTTP_OK, *text);
+            res.add_header("Content-Type", "text/markdown; charset=utf-8");
+            return res;
+        });
 
     CROW_ROUTE(app, "/api/host")([]() { return to_response(HOST::stats()); });
 

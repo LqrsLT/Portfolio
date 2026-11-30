@@ -152,3 +152,4 @@ vcpkg/
 
 # ssh host keys are generated per machine, never committed
 ssh/.keys/
+.claude/worktrees/

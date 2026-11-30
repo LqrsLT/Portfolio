@@ -5,8 +5,8 @@ Personal portfolio website. React frontend, C++ API backend, Postgres for conten
 **The site was remade over 2026-07.** It is now a window-manager portfolio: a tiled
 fake desktop with a floating terminal. The legacy pages are deleted. Read
 `.claude/docs/design.md` before any UI work and `.claude/docs/frontend-architecture.md`
-before touching `frontend/src/wm/`. The release onto the Pi is the open work, tracked
-in `.claude/dev/active/release/`.
+before touching `frontend/src/wm/`. It went live on the Pi at larstokkie.com on
+2026-11-30 (`.claude/dev/closed/release/`); `deploy/README.md` is how the Pi runs it.
 
 **Parked, not deleted:** three features were built, then taken off `development`:
 the ssh frontend and the terminal chat room (2026-11-22), and the map with its second
