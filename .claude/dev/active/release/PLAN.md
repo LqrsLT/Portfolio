@@ -106,3 +106,11 @@ That is where the last four bugs came from.
   baseline and re-measure steps are still open in `closed/lighthouse-pass/`.
 - **Hardening and content before the browser pass** (2026-11-22). The pass should look
   at what ships, not at private-repo 404s that are already known.
+
+## Browser pass findings
+
+- 2026-11-30, phone: a tapped project opened at the very bottom of the stack, below
+  skills, cv and the terminal, although the design says under projects. The stack
+  reused the desk's window order, which appends details. Fixed on
+  `fix/mobile-detail-order`: the phone stack puts details right under projects,
+  newest first, and scrolls the new one to the top of the screen.
