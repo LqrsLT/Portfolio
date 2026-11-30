@@ -35,7 +35,7 @@ driver board up". The lamp is finished. Content, not a Lighthouse item.
 
 ## Steps
 
-- [ ] **1. Confirm the shift source** before changing anything: load the live page at
+- [x] **1. Confirm the shift source** before changing anything: load the live page at
       390 px in headless chromium with a `PerformanceObserver` on `layout-shift`,
       and list each shift with its sources and value. Answers whether About is the
       whole story or the other windows add to it.
@@ -44,17 +44,42 @@ driver board up". The lamp is finished. Content, not a Lighthouse item.
       skeleton lines, or a min height on the text slot. Prefer reserving the space
       over hiding content until it loads. Add a test that the About skeleton keeps
       its reserved height. Re-measure CLS locally with the same observer.
-- [ ] **3. `frontend/public/robots.txt`** allowing everything, on the same branch.
-      Check nginx serves it as `text/plain` and not the SPA fallback.
-- [ ] **4. Lars: Cloudflare.** Decide whether to turn off JavaScript Detections or Bot
+- [x] **3. `frontend/public/robots.txt`.** Moved to `active/findability/`, which
+      needs it to carry a `Sitemap:` line as well. Built there, on `fix/findability`.
+- [x] **4. Lars: Cloudflare.** Decide whether to turn off JavaScript Detections or Bot
       Fight Mode (Security in the dashboard). Off: best practices goes to about 100.
       On: it stays at 82, and that is accepted, not a bug.
-- [ ] **5. Lars: the About intro.** New wording for the lamp line, then it goes into
+- [x] **5. Lars: the About intro.** New wording for the lamp line, then it goes into
       `db/init.sql` and the live row in one go.
 - [ ] **6. PR into `development`, then a release PR into `main`, then pull and
       rebuild on the Pi** (`deploy/README.md`).
 - [ ] **7. Re-measure**, three runs, median against the baseline above, recorded here.
       Then close this and `lighthouse-pass/` steps 1 and 7.
+
+## Decisions, 2026-11-30
+
+- **Cloudflare stays on.** Best practices at 82 is accepted, not a bug: both
+  deprecation warnings are Cloudflare's challenge script, and bot protection is worth
+  more than the eight points.
+- **The lamp line** becomes "a colour-mixing lamp I built from the driver board up",
+  in `db/init.sql` on `fix/layout-shift`. The live row needs the same edit on the Pi
+  (an `UPDATE about SET intro = ...`, or through the admin once it edits the intro).
+
+## Step 1, measured 2026-11-30
+
+Headless chromium, 390 x 844 phone emulation, cache off, a `layout-shift` observer,
+two runs against the live site. Same result both times:
+
+| When | Value | What moved |
+|---|---|---|
+| ~300-500 ms | 0.3295 | Projects 143 -> 327 px tall and pushed down 76 px; Skills and CV pushed down |
+| +25 ms | 0.0123 | Projects nudged again by 23 px |
+
+So About is not the whole story. About grows by 76 px (three bars to six lines of
+intro), and Projects grows by 184 px on its own (four 12 px bars to six 38 px rows).
+Both need their loading state sized like the real thing. Skills and CV are below the
+fold on a phone, so their growth only counts once they are scrolled to, and a shift
+during a scroll is not counted.
 
 ## Done when
 
