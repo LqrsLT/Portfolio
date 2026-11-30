@@ -35,7 +35,15 @@ asking anyone to review it, and reconcile `main` before opening a PR into it.
 - [ ] **2. Browser pass**, after release-hardening and content-pass land. See the
       checklist below. Still the highest-value hour of the release.
 - [x] **3. `feat/window-toss` merged as PR #3.**
-- [ ] **4. Reconcile local `main` with `origin/main`** (ahead 6, behind 3).
+- [x] **4. Reconcile local `main` with `origin/main`** (ahead 6, behind 3). Done
+      2026-11-30: the 6 local commits were already in `development`, and the 3
+      old-site commits on `origin/main` were merged into `development` with
+      `-s ours` (`fix/reconcile-main`), keeping the remake's files.
+- [ ] **4b. Old nginx hardening back in** (`fix/nginx-hardening`), required before
+      the deploy. The `-s ours` merge dropped the old site's `server_tokens off`,
+      dotfile 404s, `Permissions-Policy`, `client_max_body_size 1m` and the general
+      rate limits (30r/s site, 10r/s api). Left out on purpose: the old CSP and the
+      `/admin` path block, which would break the remake.
 - [ ] **5. Release PR `development` -> `main`.**
 - [ ] **6. Deploy to the Pi** through the compose file from `release-hardening/`. The
       Pi's database volume belongs to the old site, and `init.sql` only runs on a
