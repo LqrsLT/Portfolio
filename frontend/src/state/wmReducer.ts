@@ -90,6 +90,15 @@ export function visibleWindows(state: WmState): readonly WindowId[] {
   return [...fixed, ...admin, ...state.details.map(detailId)];
 }
 
+// The phone stack: projects open right under the list they were tapped in, newest
+// first, so the result lands next to the tap instead of below the cv.
+export function stackedWindows(state: WmState): readonly WindowId[] {
+  const details = state.details.map(detailId).reverse();
+  return visibleWindows(state)
+    .filter((id) => !details.includes(id))
+    .flatMap((id) => (id === 'projects' ? [id, ...details] : [id]));
+}
+
 export function tiledWindows(state: WmState): readonly WindowId[] {
   return visibleWindows(state).filter((id) => !state.floating[id]);
 }
