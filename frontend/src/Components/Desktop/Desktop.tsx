@@ -60,11 +60,18 @@ const RESIZE_KEYS: Record<string, { w: number; h: number } | undefined> = {
   ArrowUp: { w: 0, h: -KEY_RESIZE_STEP },
 };
 
+interface SkillFilter {
+  picked: readonly string[];
+  onToggle: (slug: string) => void;
+  onClear: () => void;
+}
+
 function windowContent(
   id: WindowId,
   actions: CommandActions,
   focusInput: boolean,
   onOpen: (slug: string) => void,
+  filter: SkillFilter,
 ) {
   const slug = detailSlugOf(id);
   if (slug) {
@@ -75,11 +82,17 @@ function windowContent(
     case 'about':
       return <About />;
     case 'projects':
-      return <Projects onOpen={onOpen} />;
+      return (
+        <Projects
+          onOpen={onOpen}
+          picked={filter.picked}
+          onClear={filter.onClear}
+        />
+      );
     case 'admin':
       return <Admin />;
     case 'skills':
-      return <Skills />;
+      return <Skills picked={filter.picked} onToggle={filter.onToggle} />;
     case 'cv':
       return <Cv />;
     case 'terminal':
@@ -135,6 +148,19 @@ function Desk() {
     }),
     [dispatch],
   );
+
+  // a view of the content, not layout, so it is not persisted
+  const [picked, setPicked] = useState<readonly string[]>([]);
+  const filter: SkillFilter = {
+    picked,
+    onToggle: (slug) =>
+      setPicked((current) =>
+        current.includes(slug)
+          ? current.filter((kept) => kept !== slug)
+          : [...current, slug],
+      ),
+    onClear: () => setPicked([]),
+  };
 
   const [seamDragging, setSeamDragging] = useState(false);
   // A closed window is un-drawn before the grid takes its space back, so it does
@@ -357,7 +383,7 @@ function Desk() {
   };
 
   const contentFor = (id: WindowId) =>
-    windowContent(id, actions, state.focused === id, onOpen);
+    windowContent(id, actions, state.focused === id, onOpen, filter);
 
   const chromeFor = (id: WindowId) => {
     const meta = windowMeta(id);

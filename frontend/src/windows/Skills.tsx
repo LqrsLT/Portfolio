@@ -12,7 +12,14 @@ const GROUPS: readonly { kind: SkillKind; title: string }[] = [
   { kind: 'domain', title: 'domains' },
 ];
 
-function Group({ title, skills }: { title: string; skills: Skill[] }) {
+interface GroupProps {
+  title: string;
+  skills: Skill[];
+  picked: readonly string[];
+  onToggle?: (slug: string) => void;
+}
+
+function Group({ title, skills, picked, onToggle }: GroupProps) {
   if (skills.length === 0) {
     return null;
   }
@@ -22,26 +29,54 @@ function Group({ title, skills }: { title: string; skills: Skill[] }) {
         {title}
       </h2>
       <ul className="flex flex-wrap gap-2">
-        {skills.map((skill) => (
-          <li
-            key={skill.slug}
-            className="flex items-center gap-2 border border-stroke/30 px-2 py-1 font-mono text-xs"
-          >
-            {skill.name}
-            {skill.projectCount > 0 && (
-              <span className="text-stroke/60">
-                {skill.projectCount}
-                <span className="sr-only"> projects use it</span>
-              </span>
-            )}
-          </li>
-        ))}
+        {skills.map((skill) => {
+          const label = (
+            <>
+              {skill.name}
+              {skill.projectCount > 0 && (
+                <span className="text-stroke/60">
+                  {skill.projectCount}
+                  <span className="sr-only"> projects use it</span>
+                </span>
+              )}
+            </>
+          );
+          const chip =
+            'flex items-center gap-2 border px-2 py-1 font-mono text-xs';
+          if (!onToggle) {
+            return (
+              <li key={skill.slug} className={`${chip} border-stroke/30`}>
+                {label}
+              </li>
+            );
+          }
+          const on = picked.includes(skill.slug);
+          return (
+            <li key={skill.slug}>
+              <button
+                type="button"
+                aria-pressed={on}
+                onClick={() => onToggle(skill.slug)}
+                className={`${chip} transition-colors hover:border-accent focus-visible:border-accent focus-visible:outline-none motion-reduce:transition-none ${
+                  on ? 'border-accent text-accent' : 'border-stroke/30'
+                }`}
+              >
+                {label}
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
 }
 
-export default function Skills() {
+interface SkillsProps {
+  picked: readonly string[];
+  onToggle: (slug: string) => void;
+}
+
+export default function Skills({ picked, onToggle }: SkillsProps) {
   const { data, error, loading, retry } = useApi(fetchSkills);
 
   if (loading) {
@@ -60,6 +95,9 @@ export default function Skills() {
           key={group.kind}
           title={group.title}
           skills={shown.filter((skill) => skill.kind === group.kind)}
+          picked={picked}
+          // domains have no projects, picking one could only empty the list
+          onToggle={group.kind === 'domain' ? undefined : onToggle}
         />
       ))}
     </div>
