@@ -16,12 +16,11 @@ The legacy pages (Home with the typing animation, Projects grid, CV page) are go
 deleted in phase 2. The site is now a window-manager portfolio: see `design.md` for
 what it looks like and `frontend-architecture.md` for how it is put together.
 
-What is left is the release itself, sequenced in `.claude/dev/active/release/`. The
+It went live at larstokkie.com on 2026-11-30, see `.claude/dev/closed/release/`. The
 build history is in `.claude/dev/closed/website-remake/`.
 
-Two content gaps are still open and visible to a visitor: `frontend/public/cv.pdf`
-does not exist, and no project has imagery. Both are tracked in
-`.claude/dev/active/site-assets/`.
+The cv PDF is in (`frontend/public/cv.pdf`). No project has imagery on the site yet;
+the lamp and the display have demo videos in their GitHub READMEs.
 
 ## What "done" means
 
