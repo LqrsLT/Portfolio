@@ -39,11 +39,11 @@ asking anyone to review it, and reconcile `main` before opening a PR into it.
       2026-11-30: the 6 local commits were already in `development`, and the 3
       old-site commits on `origin/main` were merged into `development` with
       `-s ours` (`fix/reconcile-main`), keeping the remake's files.
-- [ ] **4b. Old nginx hardening back in** (`fix/nginx-hardening`), required before
+- [x] **4b. Old nginx hardening back in** (`fix/nginx-hardening`), required before
       the deploy. The `-s ours` merge dropped the old site's `server_tokens off`,
       dotfile 404s, `Permissions-Policy`, `client_max_body_size 1m` and the general
       rate limits (30r/s site, 10r/s api). Left out on purpose: the old CSP and the
-      `/admin` path block, which would break the remake.
+      `/admin` path block, which would break the remake. Merged as PR #3.
 - [ ] **5. Release PR `development` -> `main`.**
 - [ ] **6. Deploy to the Pi** through the compose file from `release-hardening/`. The
       Pi's database volume belongs to the old site, and `init.sql` only runs on a
@@ -56,10 +56,11 @@ asking anyone to review it, and reconcile `main` before opening a PR into it.
         synchronized). Codes are checked against the db's clock with one step of
         slack either side, so a clock more than about 30 seconds off refuses them.
 - [ ] **7. Housekeeping before closing:** ~~`git mv` `admin-console/` (merged as #12)
-      and `project-refresh/` (all steps done) into `dev/closed/`~~ done 2026-11-29. Remove the
-      `known-issues.md` entry about `main.cpp` including `queries.cpp`, since it no
-      longer does. Then close this folder, after promoting anything lasting into
-      `.claude/docs/`.
+      and `project-refresh/` (all steps done) into `dev/closed/`~~ done 2026-11-29.
+      ~~Remove the `known-issues.md` entry about `main.cpp` including `queries.cpp`~~
+      done 2026-11-30, with the stale legacy-code entry. ~~Close `repo-migration/` and
+      `park-world-map/`~~ done 2026-11-30. Left: close this folder after the deploy,
+      after promoting anything lasting into `.claude/docs/`.
 
 ## Blocked on Lars, not on code
 
@@ -89,10 +90,8 @@ The map, the second window and the throw were parked on 2026-11-30
 (`chore/park-world-map`), so the pop-out, sync, spatial lines, throw, shelf and Wayland
 tier checks are gone from this list.
 
-One thing only Lars's own machine can settle:
-
-- **Whether the handle brightness is right.** `stroke/50` and `stroke/60` are a taste
-  call, and a one-word change either way. See `closed/website-remake/RESIZE.md`.
+Done 2026-11-30. The handle brightness (`stroke/50` seams, `stroke/60` grip) was the
+one thing only Lars's machine could settle, and Lars kept it as it is.
 
 Record what the browser said the way `closed/website-remake/MAP.md` section 14 does.
 That is where the last four bugs came from.
