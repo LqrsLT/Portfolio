@@ -29,10 +29,9 @@ function float(state: WmState, id: WindowId): WmState {
 }
 
 describe('wmReducer', () => {
-  it('starts on workspace 1 with the default arrangement', () => {
+  it('starts with the default arrangement', () => {
     expect(initialWmState.details).toEqual([]);
     expect(initialWmState.focused).toBe('about');
-    expect(initialWmState.workspace).toBe(1);
     expect(initialWmState.columns).toEqual(DEFAULT_COLUMNS);
     expect(initialWmState.floating).toEqual({});
   });
@@ -106,12 +105,6 @@ describe('wmReducer', () => {
     expect(wmReducer(initialWmState, { type: 'FOCUS', id: ESREAD })).toBe(
       initialWmState,
     );
-  });
-
-  it('switches workspace', () => {
-    expect(
-      wmReducer(initialWmState, { type: 'SET_WORKSPACE', ws: 2 }).workspace,
-    ).toBe(2);
   });
 
   it('moves weight between two columns when a seam is dragged', () => {

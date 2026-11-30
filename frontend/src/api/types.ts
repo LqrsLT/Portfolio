@@ -9,7 +9,7 @@ export interface About {
 // language, tool or domain. Domains are the broad claims, and have no project join.
 export type SkillKind = 'language' | 'tool' | 'domain';
 
-// A tag on a project. The slug is the join key and doubles as the map's node id.
+// A tag on a project. The slug is the join key.
 export interface ProjectSkill {
   slug: string;
   name: string;

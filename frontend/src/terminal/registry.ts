@@ -290,15 +290,6 @@ const contact: Command = {
   },
 };
 
-const map: Command = {
-  name: 'map',
-  summary: 'the skills and projects map',
-  run: ({ actions }) => {
-    actions.setWorkspace(2);
-    return { lines: [line(text('Switched to workspace 2.'))] };
-  },
-};
-
 // Deliberately absent from help and from ORDER. It is not a feature of the site,
 // it is the door Lars uses, and everything behind it needs a password anyway.
 const admin: Command = {
@@ -411,7 +402,6 @@ export const COMMANDS: Record<string, Command> = {
   skills,
   cv,
   contact,
-  map,
   host,
   clear,
   open,
@@ -432,7 +422,6 @@ export const ORDER: readonly string[] = [
   'skills',
   'cv',
   'contact',
-  'map',
   'host',
   'clear',
   'open',

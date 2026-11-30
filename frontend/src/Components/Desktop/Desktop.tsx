@@ -1,30 +1,17 @@
-import { SquareArrowOutUpRight } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Bar from '../Bar/Bar';
 import Seams from '../Seams/Seams';
-import SpatialLines from './SpatialLines';
 import Terminal from '../Terminal/Terminal';
 import Window from '../Window/Window';
 import About from '../../windows/About';
 import Admin from '../../windows/Admin';
 import Cv from '../../windows/Cv';
-import MapWindow from '../../windows/Map';
 import ProjectDetail from '../../windows/ProjectDetail';
 import Projects from '../../windows/Projects';
 import Skills from '../../windows/Skills';
 import { useContainerSize } from '../../state/useContainerSize';
 import { useIsDesktop } from '../../state/useIsDesktop';
 import { usePrefersReducedMotion } from '../../state/usePrefersReducedMotion';
-import { useWorld, type World } from '../../state/useWorld';
-import {
-  useThrowGesture,
-  type ThrowRequest,
-} from '../../state/useThrowGesture';
-import FlyingCard from '../Window/FlyingCard';
-import CaughtCard from '../Window/CaughtCard';
-import DropTargets from './DropTargets';
-import Hint from '../Hint/Hint';
-import { markHintSeen } from '../../state/hints';
 import { WmProvider } from '../../state/WmProvider';
 import { useWm } from '../../state/wmContext';
 import {
@@ -45,11 +32,8 @@ import {
   type DragOrigin,
   type ResizeOrigin,
 } from '../../wm/drag';
-import { dropAt, MAX_PROJECTS, seams as seamsOf } from '../../wm/grid';
+import { dropAt, seams as seamsOf } from '../../wm/grid';
 import { readHashSlug, writeHashSlug } from '../../wm/hash';
-import { popOut, readPopMode } from '../../wm/world/popout';
-import { heldElsewhere } from '../../wm/world/presence';
-import { spatialLinesAllowed } from '../../wm/world/tiers';
 import { centreFraction, tileLayout } from '../../wm/layout';
 import type { DragHandle } from '../Window/Window';
 import {
@@ -60,9 +44,7 @@ import {
   type WindowId,
 } from '../../wm/types';
 
-type ProjectsDragHandlers = ReturnType<typeof useThrowGesture>['handlersFor'];
-
-// a popped out window lands this far off its old tile, so it reads as loose
+// a floated window lands this far off its old tile, so it reads as loose
 const FLOAT_OFFSET = 12;
 
 // ctrl and an arrow nudge a floating window by this many pixels
@@ -83,9 +65,6 @@ function windowContent(
   actions: CommandActions,
   focusInput: boolean,
   onOpen: (slug: string) => void,
-  onPopOutProject?: (slug: string) => void,
-  dragHandlers?: ProjectsDragHandlers,
-  poppedProjects?: ReadonlySet<string>,
 ) {
   const slug = detailSlugOf(id);
   if (slug) {
@@ -96,15 +75,7 @@ function windowContent(
     case 'about':
       return <About />;
     case 'projects':
-      return (
-        <Projects
-          onOpen={onOpen}
-          onPopOut={onPopOutProject}
-          dragHandlers={dragHandlers}
-          hint={<Hint id="throw" when={!!dragHandlers} />}
-          popped={poppedProjects}
-        />
-      );
+      return <Projects onOpen={onOpen} />;
     case 'admin':
       return <Admin />;
     case 'skills':
@@ -119,7 +90,7 @@ function windowContent(
   }
 }
 
-function Workspace1({ world }: { world: World }) {
+function Desk() {
   const { state, dispatch } = useWm();
   const reducedMotion = usePrefersReducedMotion();
   const { ref, element, size } = useContainerSize<HTMLDivElement>();
@@ -160,13 +131,11 @@ function Workspace1({ world }: { world: World }) {
   const actions: CommandActions = useMemo(
     () => ({
       openProject: (slug: string) => dispatch({ type: 'OPEN_DETAIL', slug }),
-      setWorkspace: (ws) => dispatch({ type: 'SET_WORKSPACE', ws }),
       openAdmin: () => dispatch({ type: 'OPEN_ADMIN' }),
     }),
     [dispatch],
   );
 
-  const [popBlocked, setPopBlocked] = useState(false);
   const [seamDragging, setSeamDragging] = useState(false);
   // A closed window is un-drawn before the grid takes its space back, so it does
   // not pop out of existence. The reducer only hears about it once that is done.
@@ -206,26 +175,6 @@ function Workspace1({ world }: { world: World }) {
   const closingClass = (id: WindowId) =>
     closing.includes(id) ? 'wm-window-closing pointer-events-none' : '';
 
-  // matched per window, so a project in its own window never hides the map's offer
-  const alreadyOpen = heldElsewhere(world.peers);
-  const poppedProjects = new Set(
-    [...alreadyOpen].flatMap((id) => detailSlugOf(id) ?? []),
-  );
-
-  const sendThrow = useCallback(
-    (request: ThrowRequest) => {
-      const thrown = world.throwProject({ ...request, instant: reducedMotion });
-      if (thrown) {
-        markHintSeen('throw');
-      }
-      return thrown;
-    },
-    [world, reducedMotion],
-  );
-  const gesture = useThrowGesture(
-    sendThrow,
-    isDesktop && world.peers.length > 0,
-  );
   const dragOrigin = useRef<DragOrigin | null>(null);
   const resizeOrigin = useRef<ResizeOrigin | null>(null);
 
@@ -239,7 +188,7 @@ function Workspace1({ world }: { world: World }) {
     return { ...pos, ...windowSize };
   };
 
-  // a popped out window starts exactly where its tile was, so nothing jumps
+  // a floated window starts exactly where its tile was, so nothing jumps
   const onFloatWindow = (id: WindowId) => {
     const from = rects?.get(id);
     if (!from || !size) {
@@ -408,30 +357,7 @@ function Workspace1({ world }: { world: World }) {
   };
 
   const contentFor = (id: WindowId) =>
-    windowContent(
-      id,
-      actions,
-      state.focused === id,
-      (slug) => {
-        if (!gesture.justDragged()) {
-          onOpen(slug);
-        }
-      },
-      isDesktop ? (slug) => onPopOutWindow(detailId(slug)) : undefined,
-      isDesktop && world.peers.length > 0 ? gesture.handlersFor : undefined,
-      poppedProjects,
-    );
-
-  // A project in its own browser window is not in the grid, so it gives its slot
-  // back. Only once the window really opened, or a blocked popup would lose it.
-  const onPopOutWindow = (id: WindowId) => {
-    const opened = popOut(id).ok;
-    setPopBlocked(!opened);
-    const slug = detailSlugOf(id);
-    if (opened && slug) {
-      dispatch({ type: 'CLOSE_DETAIL', slug });
-    }
-  };
+    windowContent(id, actions, state.focused === id, onOpen);
 
   const chromeFor = (id: WindowId) => {
     const meta = windowMeta(id);
@@ -444,10 +370,6 @@ function Workspace1({ world }: { world: World }) {
       onClose: meta?.closable
         ? () => closeWindow(id, slug ?? undefined)
         : undefined,
-      onPopOut:
-        meta?.poppable && isDesktop && !alreadyOpen.has(id)
-          ? () => onPopOutWindow(id)
-          : undefined,
     };
   };
 
@@ -471,11 +393,7 @@ function Workspace1({ world }: { world: World }) {
                 } as React.CSSProperties
               }
             >
-              <Window
-                ref={sectionRef(id)}
-                {...chromeFor(id)}
-                onPopOut={undefined}
-              >
+              <Window ref={sectionRef(id)} {...chromeFor(id)}>
                 {contentFor(id)}
               </Window>
             </div>
@@ -537,153 +455,16 @@ function Workspace1({ world }: { world: World }) {
               onDragging={setSeamDragging}
             />
           )}
-          {gesture.dragging && <DropTargets peers={world.peers} />}
-          {gesture.flying && (
-            <FlyingCard
-              title={gesture.flying.title}
-              at={gesture.flying.at}
-              durationMs={gesture.flying.durationMs}
-              leaving={gesture.flying.leaving}
-            />
-          )}
-          {popBlocked && (
-            <p
-              role="status"
-              className="absolute bottom-2 left-2 font-mono text-xs text-stroke/70"
-            >
-              the browser blocked the second window. allow popups for this site,
-              then try again.
-            </p>
-          )}
         </div>
       )}
     </div>
   );
 }
-// What to call another window in the ui: the project it shows, or its own name.
-function heldName(id: WindowId): string {
-  return detailSlugOf(id) ?? windowMeta(id)?.title ?? id;
-}
-
-function Workspace2({ world }: { world: World }) {
-  const { dispatch } = useWm();
-  const isDesktop = useIsDesktop();
-  const [popBlocked, setPopBlocked] = useState(false);
-
-  const onPopOutMap = () => setPopBlocked(!popOut('map').ok);
-  const mapIsOut = heldElsewhere(world.peers).has('map');
-
-  return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 lg:flex-row">
-      <section aria-label="map" className="min-h-0 flex-1">
-        <Window
-          id="map"
-          title="map"
-          focused
-          onFocus={(id) => dispatch({ type: 'FOCUS', id })}
-          onPopOut={
-            isDesktop && world.supported && !mapIsOut ? onPopOutMap : undefined
-          }
-        >
-          <MapWindow selection={world.selection} onSelect={world.select} />
-        </Window>
-      </section>
-
-      <aside className="shrink-0 border border-stroke/30 p-4 font-mono text-xs lg:w-72">
-        <h2 className="mb-2 text-sm lowercase">two windows</h2>
-        {!isDesktop || !world.supported ? (
-          <p className="text-stroke/70">
-            the two-window map wants a PC. the map itself works here: pick a
-            project or a technology to light up what it connects to.
-          </p>
-        ) : (
-          <>
-            <p className="mb-3 text-stroke/70">
-              open the map in a second browser window and drag them side by
-              side. both stay in sync: pick a node in one and the other follows.
-            </p>
-            <div className="mb-3">
-              <Hint id="map-across" when={world.peers.length > 0} />
-            </div>
-            {mapIsOut ? (
-              <p className="border border-stroke/30 px-3 py-2 text-stroke/70">
-                the map is open in its own window already.
-              </p>
-            ) : (
-              <button
-                type="button"
-                onClick={onPopOutMap}
-                className="inline-flex w-full items-center justify-center gap-2 border border-stroke/40 px-3 py-2 transition-colors hover:border-accent focus-visible:border-accent motion-reduce:transition-none"
-              >
-                <SquareArrowOutUpRight
-                  size={16}
-                  strokeWidth={1.5}
-                  aria-hidden="true"
-                />
-                open in a second window
-              </button>
-            )}
-            {popBlocked && (
-              <p role="status" className="mt-2 text-stroke/70">
-                the browser blocked it. allow popups for this site, then try
-                again.
-              </p>
-            )}
-            {world.peers.length === 0 ? (
-              <p className="mt-3 text-stroke/70">no second window yet</p>
-            ) : (
-              <div className="mt-3 text-stroke/70">
-                <p>
-                  {world.peers.length + 1} windows, {world.tier}
-                </p>
-                <ul className="mt-1">
-                  {world.peers.map((peer) => (
-                    <li key={peer.id}>
-                      &gt;{' '}
-                      {peer.held.length
-                        ? peer.held.map(heldName).join(', ')
-                        : 'the desktop'}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </>
-        )}
-      </aside>
-    </div>
-  );
-}
-
 function DesktopInner() {
   const { state, dispatch } = useWm();
-  const world = useWorld('main');
-  const reducedMotion = usePrefersReducedMotion();
-
-  // picking a project anywhere, including in the popped-out map, opens its tile
-  useEffect(() => {
-    if (world.selection?.kind !== 'project') {
-      return;
-    }
-    dispatch({ type: 'OPEN_DETAIL', slug: world.selection.id });
-    markHintSeen('map-across');
-  }, [world.selection, dispatch]);
-
-  // a project thrown at this window lands as a tile in the grid
-  useEffect(() => {
-    if (!world.caught) {
-      return;
-    }
-    const slug = world.caught.slug;
-    const land = setTimeout(() => {
-      dispatch({ type: 'OPEN_DETAIL', slug });
-      world.clearCaught();
-    }, world.caught.flightMs);
-    return () => clearTimeout(land);
-  }, [world, dispatch]);
 
   // The hash opens a project and is then spent. One slug cannot mirror a grid that
-  // holds several, remembers itself, and has windows of its own carrying projects.
+  // holds several and remembers itself.
   useEffect(() => {
     const consume = () => {
       const slug = readHashSlug();
@@ -702,8 +483,6 @@ function DesktopInner() {
   return (
     <main className="flex h-dvh flex-col">
       <Bar
-        workspace={state.workspace}
-        onWorkspace={(ws) => dispatch({ type: 'SET_WORKSPACE', ws })}
         terminalOpen={state.terminalOpen}
         onTerminal={() =>
           dispatch({
@@ -711,156 +490,12 @@ function DesktopInner() {
           })
         }
       />
-      {state.workspace === 1 ? (
-        <Workspace1 world={world} />
-      ) : (
-        <Workspace2 world={world} />
-      )}
-      {world.caught && <CaughtCard toss={world.caught} />}
-      <SpatialLines
-        peers={world.peers}
-        enabled={spatialLinesAllowed(world.tier, reducedMotion)}
-      />
-    </main>
-  );
-}
-
-// A popped-out window is a whole page: no bar, no grid, and it fetches its own
-// data, so closing the window it came from cannot empty it.
-function PopMode({ id }: { id: WindowId }) {
-  // A project window is a shelf, not a slot: every project thrown at it stays,
-  // so two windows side by side can build up different piles of work.
-  const opened = detailSlugOf(id);
-  const [held, setHeld] = useState<string[]>(opened ? [opened] : []);
-  const [focused, setFocused] = useState<string | null>(opened);
-  const advertised = useMemo(
-    () => (opened ? held.map(detailId) : [id]),
-    [held, id, opened],
-  );
-  const world = useWorld('pop', advertised);
-  const reducedMotion = usePrefersReducedMotion();
-
-  const catchable = opened !== null;
-  useEffect(() => {
-    const toss = world.caught;
-    if (!toss || !catchable) {
-      return;
-    }
-    const land = setTimeout(() => {
-      // Shelf order never changes for a project already on it: moving its dom node
-      // would start the border animation over. A full shelf drops its oldest.
-      setHeld((previous) =>
-        previous.includes(toss.slug)
-          ? previous
-          : [...previous, toss.slug].slice(-MAX_PROJECTS),
-      );
-      setFocused(toss.slug);
-      world.clearCaught();
-    }, toss.flightMs);
-    return () => clearTimeout(land);
-  }, [world, catchable]);
-
-  const actions: CommandActions = useMemo(
-    () => ({
-      openProject: () => {},
-      setWorkspace: () => {},
-      openAdmin: () => {},
-    }),
-    [],
-  );
-
-  const drop = (slug: string) => {
-    setHeld((previous) => previous.filter((s) => s !== slug));
-    setFocused((current) => (current === slug ? null : current));
-  };
-
-  // Throwing out of a shelf moves the project rather than copying it: a shelf is
-  // somewhere a project was put. The projects list stays a list, and copies.
-  const sendThrow = useCallback(
-    (request: ThrowRequest) => {
-      const thrown = world.throwProject({ ...request, instant: reducedMotion });
-      if (thrown) {
-        markHintSeen('throw');
-        drop(request.slug);
-      }
-      return thrown;
-    },
-    [world, reducedMotion],
-  );
-  const gesture = useThrowGesture(sendThrow, world.peers.length > 0);
-
-  return (
-    <main className="flex h-dvh flex-col gap-4 p-4">
-      {catchable ? (
-        <>
-          <Hint id="shelf" when={world.supported} />
-          {/* the shelf shares the height of the screen, it never scrolls */}
-          {held.map((slug) => (
-            <div key={slug} className="min-h-0 flex-1">
-              <Window
-                id={detailId(slug)}
-                title={slug}
-                focused={slug === focused}
-                onFocus={() => setFocused(slug)}
-                onClose={() => drop(slug)}
-                dragHandle={gesture.handlersFor(slug, slug)}
-              >
-                <ProjectDetail slug={slug} />
-              </Window>
-            </div>
-          ))}
-          {held.length === 0 && (
-            <p className="m-auto font-mono text-sm text-stroke/70">
-              empty. drag a project onto this window to put it here.
-            </p>
-          )}
-        </>
-      ) : (
-        <Window
-          id={id}
-          title={windowMeta(id)?.title ?? id}
-          focused
-          onFocus={() => {}}
-        >
-          {id === 'map' ? (
-            <div className="flex h-full min-h-0 flex-col gap-3">
-              <Hint id="map-across" when={world.peers.length > 0} />
-              <div className="min-h-0 flex-1">
-                <MapWindow
-                  selection={world.selection}
-                  onSelect={world.select}
-                />
-              </div>
-            </div>
-          ) : (
-            <Terminal actions={actions} focusInput />
-          )}
-        </Window>
-      )}
-      {gesture.dragging && <DropTargets peers={world.peers} />}
-      {gesture.flying && (
-        <FlyingCard
-          title={gesture.flying.title}
-          at={gesture.flying.at}
-          durationMs={gesture.flying.durationMs}
-          leaving={gesture.flying.leaving}
-        />
-      )}
-      {world.caught && <CaughtCard toss={world.caught} />}
-      <SpatialLines
-        peers={world.peers}
-        enabled={spatialLinesAllowed(world.tier, reducedMotion)}
-      />
+      <Desk />
     </main>
   );
 }
 
 export default function Desktop() {
-  const popped = readPopMode();
-  if (popped) {
-    return <PopMode id={popped} />;
-  }
-
   return (
     <WmProvider>
       <DesktopInner />

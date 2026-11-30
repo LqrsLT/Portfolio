@@ -3,25 +3,16 @@ import GithubMark from '../Icons/GithubMark';
 import { useEffect, useState } from 'react';
 import { fetchAbout } from '../../api/client';
 import { useApi } from '../../state/useApi';
-import type { WorkspaceId } from '../../wm/types';
 import { formatClock } from './clock';
 
 interface BarProps {
-  workspace: WorkspaceId;
-  onWorkspace: (ws: WorkspaceId) => void;
   terminalOpen: boolean;
   onTerminal: () => void;
 }
 
-const WORKSPACES: readonly WorkspaceId[] = [1, 2];
 const GITHUB_URL = 'https://github.com/LqrsLT';
 
-export default function Bar({
-  workspace,
-  onWorkspace,
-  terminalOpen,
-  onTerminal,
-}: BarProps) {
+export default function Bar({ terminalOpen, onTerminal }: BarProps) {
   const [now, setNow] = useState(() => new Date());
   // the address lives in the database, the bar just shows what is there
   const { data } = useApi(fetchAbout);
@@ -36,26 +27,7 @@ export default function Bar({
       aria-label="site bar"
       className="flex h-10 items-center justify-between border-b border-stroke/30 px-3 font-mono text-xs"
     >
-      <div className="flex items-center gap-3">
-        <div className="flex gap-1" role="group" aria-label="workspaces">
-          {WORKSPACES.map((ws) => (
-            <button
-              key={ws}
-              type="button"
-              aria-pressed={workspace === ws}
-              onClick={() => onWorkspace(ws)}
-              className={`border px-2 py-0.5 transition-colors focus-visible:border-accent motion-reduce:transition-none ${
-                workspace === ws
-                  ? 'border-accent text-accent'
-                  : 'border-stroke/30'
-              }`}
-            >
-              {ws}
-            </button>
-          ))}
-        </div>
-        <span className="text-stroke/70">~ lars</span>
-      </div>
+      <span className="text-stroke/70">~ lars</span>
       <div className="flex items-center gap-4">
         <button
           type="button"

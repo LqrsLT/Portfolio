@@ -5,21 +5,11 @@ export type WindowId =
   | 'skills'
   | 'cv'
   | 'terminal'
-  | 'map'
   | 'admin'
   | `detail:${string}`;
 
 export type WindowKind =
-  | 'about'
-  | 'projects'
-  | 'skills'
-  | 'cv'
-  | 'terminal'
-  | 'map'
-  | 'admin'
-  | 'detail';
-
-export type WorkspaceId = 1 | 2;
+  'about' | 'projects' | 'skills' | 'cv' | 'terminal' | 'admin' | 'detail';
 
 export interface Point {
   x: number;
@@ -42,8 +32,6 @@ export interface WmWindow {
   id: WindowId;
   title: string;
   closable: boolean;
-  // a window that fetches its own content can become a real browser window
-  poppable: boolean;
 }
 
 const DETAIL_PREFIX = 'detail:';
@@ -61,26 +49,15 @@ export function windowKind(id: WindowId): WindowKind {
 }
 
 const FIXED: Record<string, WmWindow> = {
-  about: { id: 'about', title: 'about', closable: false, poppable: false },
-  projects: {
-    id: 'projects',
-    title: 'projects',
-    closable: false,
-    poppable: false,
-  },
-  skills: { id: 'skills', title: 'skills', closable: false, poppable: false },
-  cv: { id: 'cv', title: 'cv', closable: false, poppable: false },
-  terminal: {
-    id: 'terminal',
-    title: 'terminal',
-    closable: true,
-    poppable: true,
-  },
-  map: { id: 'map', title: 'map', closable: false, poppable: true },
-  admin: { id: 'admin', title: 'admin', closable: true, poppable: false },
+  about: { id: 'about', title: 'about', closable: false },
+  projects: { id: 'projects', title: 'projects', closable: false },
+  skills: { id: 'skills', title: 'skills', closable: false },
+  cv: { id: 'cv', title: 'cv', closable: false },
+  terminal: { id: 'terminal', title: 'terminal', closable: true },
+  admin: { id: 'admin', title: 'admin', closable: true },
 };
 
-// Slugs come from the database, but this one can also arrive from the url bar, so
+// Slugs come from the database, but one can also arrive from the url hash, so
 // the shape is checked before anything is built out of it.
 const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
@@ -91,9 +68,7 @@ export function isSlug(value: string): boolean {
 export function windowMeta(id: WindowId): WmWindow | undefined {
   const slug = detailSlugOf(id);
   if (slug) {
-    return isSlug(slug)
-      ? { id, title: slug, closable: true, poppable: true }
-      : undefined;
+    return isSlug(slug) ? { id, title: slug, closable: true } : undefined;
   }
   return FIXED[id];
 }

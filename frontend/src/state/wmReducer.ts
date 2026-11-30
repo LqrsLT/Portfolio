@@ -19,7 +19,6 @@ import {
   type Size,
   type WindowId,
 } from '../wm/types';
-import type { WorkspaceId } from '../wm/types';
 
 // A window that was popped out of the grid keeps its own position and size. Its
 // place in the columns is left alone, so putting it back is where it used to be.
@@ -34,7 +33,6 @@ export interface WmState {
   adminOpen: boolean;
   terminalOpen: boolean;
   focused: WindowId;
-  workspace: WorkspaceId;
   columns: Columns;
   columnWeights: Weights;
   rowWeights: readonly Weights[];
@@ -49,7 +47,6 @@ export type WmAction =
   | { type: 'OPEN_TERMINAL' }
   | { type: 'CLOSE_TERMINAL' }
   | { type: 'FOCUS'; id: WindowId }
-  | { type: 'SET_WORKSPACE'; ws: WorkspaceId }
   | { type: 'RESIZE_SEAM'; id: string; at: number; container?: Size }
   | { type: 'FLOAT_WINDOW'; id: WindowId; pos: Point; size: Size }
   | {
@@ -66,14 +63,13 @@ export const initialWmState: WmState = {
   adminOpen: false,
   terminalOpen: false,
   focused: 'about',
-  workspace: 1,
   columns: DEFAULT_COLUMNS,
   columnWeights: DEFAULT_COLUMN_WEIGHTS,
   rowWeights: DEFAULT_ROW_WEIGHTS,
   floating: {},
 };
 
-// Everything on workspace 1, in an order that never changes. Where a window sits is
+// Everything on the desk, in an order that never changes. Where a window sits is
 // the columns' business, and re-ordering here would replay its opening animation.
 const ORDER: readonly WindowId[] = [
   'about',
@@ -215,8 +211,6 @@ export function wmReducer(state: WmState, action: WmAction): WmState {
         return state;
       }
       return { ...state, focused: action.id };
-    case 'SET_WORKSPACE':
-      return { ...state, workspace: action.ws };
     case 'RESIZE_SEAM': {
       const moved = applySeam(
         tiledColumns(state),

@@ -1,5 +1,4 @@
 import type { About, Cv, Host, Project, Skill } from '../api/types';
-import type { WorkspaceId } from '../wm/types';
 
 // Structured rather than plain strings, because every command name the terminal
 // prints has to be clickable.
@@ -28,7 +27,6 @@ export interface CommandApi {
 
 export interface CommandActions {
   openProject: (slug: string) => void;
-  setWorkspace: (ws: WorkspaceId) => void;
   openAdmin: () => void;
 }
 
