@@ -38,4 +38,4 @@ pop-out buttons cycling), which goes with it.
 - [x] `design.md`, `frontend-architecture.md` and CLAUDE.md updated
 - [x] Parked note in `proposed/world-map/`
 - [x] Build, lint, typecheck, tests green (238 tests), checked in a browser at desktop and phone size
-- [ ] PR into `development`
+- [x] PR into `development`, merged as #5 on 2026-11-30

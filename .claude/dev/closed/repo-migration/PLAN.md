@@ -43,15 +43,16 @@ old one is deleted and work continues in the new one.
       Done 2026-11-30, all 31 branches. Pushing workflow files needed the `workflow`
       scope on the gh token (`gh auth refresh -s workflow`).
 - [x] **5. Lars flips** the new repo public after a look. Done 2026-11-30.
-- [ ] **6. Local clone moved over** on 2026-11-30 without a re-clone: every local
+- [x] **6. Local clone moved over** on 2026-11-30 without a re-clone: every local
       branch points at its rewritten twin (same files, only EXPOSURE.md differs where
       a tip predated the redaction). Local `main` keeps its 6 unpushed commits for
       release step 4. Left: `fix/db-init-mount`, whose worktree holds another
-      session's uncommitted work on the old history. Commit it there, then
-      cherry-pick onto `origin/development`.
+      session's uncommitted work on the old history. Dropped by Lars instead: it was
+      a half-finished rename that would have broken the role script mount.
 - [x] **5b. Ruleset on `main`** (2026-11-30, after the repo went public): no
       deletion, no force push, changes only through a pull request, no bypass.
-- [ ] **7. `Portfolio-old` stays archived** for now (Lars, 2026-11-30). Not deleted.
+- [x] **7. `Portfolio-old` stays archived** for now (Lars, 2026-11-30). Not deleted;
+      whether it ever goes is Lars's call.
 
 ## Decisions
 
