@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react';
-import { WindowError, WindowSkeleton } from '../Components/Window/WindowState';
+import { ListSkeleton, WindowError } from '../Components/Window/WindowState';
 import { fetchProjects } from '../api/client';
 import { useApi } from '../state/useApi';
 import { yearRange } from './years';
@@ -8,13 +8,16 @@ interface ProjectsProps {
   onOpen: (slug: string) => void;
 }
 
+// as many rows as the list usually has, so the loaded list lands in the same room
+const EXPECTED_ROWS = 6;
+
 export default function Projects({ onOpen }: ProjectsProps) {
   const { data, error, loading, retry } = useApi(fetchProjects);
   // a job is a project row so the cv can share it, but this list is projects
   const projects = data?.filter((project) => project.kind !== 'work');
 
   if (loading) {
-    return <WindowSkeleton lines={4} />;
+    return <ListSkeleton rows={EXPECTED_ROWS} />;
   }
   if (error) {
     return <WindowError message={error} onRetry={retry} />;
