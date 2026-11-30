@@ -34,26 +34,27 @@ Measured with curl and a headless chromium render of https://larstokkie.com.
 
 Ours to build, on `fix/findability`:
 
-- [ ] **1. `robots.txt`** allowing everything, with a `Sitemap:` line. Static, in
+- [x] **1. `robots.txt`** allowing everything, with a `Sitemap:` line. Static, in
       `frontend/public/`. Check nginx serves it as `text/plain`.
-- [ ] **2. `sitemap.xml`** with the one url. Static, same folder.
-- [ ] **3. Head tags** in `frontend/index.html`: canonical, `og:url`, `og:image` with
+- [x] **2. `sitemap.xml`** with the one url. Static, same folder.
+- [x] **3. Head tags** in `frontend/index.html`: canonical, `og:url`, `og:image` with
       its size, `og:site_name`, `twitter:card` to `summary_large_image`, a title that
       says what Lars does and not only his name.
-- [ ] **4. Share image**, 1200 x 630 png in the site's own look (logo, name, one
+- [x] **4. Share image**, 1200 x 630 png in the site's own look (logo, name, one
       line), rendered once and compressed, in `frontend/public/`.
-- [ ] **5. `Person` json-ld** in `index.html`: name, url, job title, email, GitHub in
+- [x] **5. `Person` json-ld** in `index.html`: name, url, job title, email, GitHub in
       `sameAs`, Hogeschool Utrecht in `alumniOf`, the domains in `knowsAbout`. Static,
       so it is a second copy of a few facts that live in the database. Recorded as a
       known divergence.
-- [ ] **6. `/llms.txt` from the database.** A backend route that writes about,
+- [x] **6. `/llms.txt` from the database.** A backend route that writes about,
       projects with their descriptions and links, skills and the cv as markdown, and
       an nginx location that serves it at `/llms.txt`. This is the one piece that
       gives a non-javascript reader the actual content, so it is worth more than the
       rest together. Built from the same queries the api uses, so it never drifts.
-- [ ] **7. Heading outline.** Window titles become `h2`, the group headings under them
+- [x] ~~**7. Heading outline.**~~ Dropped: a window title as `h2` puts the one `h1` under an `h2` called "about", which is a worse outline. The windows already carry `aria-label`.
+      Was: Window titles become `h2`, the group headings under them
       `h3`. Accessibility is 100 already, this is for the outline a crawler reads.
-- [ ] **8. Verify**: `npm run build` and lint, backend docker build, then curl every
+- [x] **8. Verify**: `npm run build` and lint, backend docker build, then curl every
       new path on the local stack for status and content type, and validate the
       json-ld.
 
@@ -68,6 +69,12 @@ Lars's, outside the repo:
       LinkedIn, and in the README of the repos the site lists. For a personal site
       these are most of the backlinks it will ever have.
 - [ ] **12. Pull and rebuild on the Pi** after the PR is merged and released.
+
+## Built, 2026-11-30, PR #11
+
+Steps 1 to 6 and 8 on `fix/findability`. Verified on the local stack with the branch
+backend and the branch nginx config: every new path answers with its own content type,
+`/llms.txt` comes gzipped, the json-ld parses. Steps 9 to 12 are Lars's.
 
 ## Not doing, with the reason
 
