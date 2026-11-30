@@ -14,6 +14,13 @@ find_package(nlohmann_json CONFIG REQUIRED)
 set(
     CPP_TEMPLATE_SOURCES
     src/main.cpp
+    src/database/database.cpp
+    src/database/queries.cpp
+    src/host/host.cpp
+    src/http/proxy.cpp
+    src/admin/auth.cpp
+    src/admin/content.cpp
+    src/admin/totp.cpp
 )
 
 add_executable(main ${CPP_TEMPLATE_SOURCES})
@@ -27,7 +34,7 @@ set_property(TARGET main PROPERTY CXX_STANDARD 23)
 
 add_custom_target(
     check-format
-    COMMAND clang-format --dry-run ${CPP_TEMPLATE_SOURCES} ${CPP_TEMPLATE_TEST_SOURCES}
+    COMMAND clang-format --dry-run ${CPP_TEMPLATE_SOURCES}
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "checking format in src..."
 )

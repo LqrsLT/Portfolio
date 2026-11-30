@@ -1,39 +1,54 @@
-#include <cstdlib>
-#include <memory>
-#include <mutex>
-#include <pqxx/pqxx>
-#include <string>
+#include "database/database.hpp"
 
-class Database {
- public:
-  static Database& instance() {
+#include <cstdlib>
+
+namespace
+{
+    std::string env_or(const char* name, const char* fallback)
+    {
+        const char* value = std::getenv(name);
+        return value ? std::string(value) : std::string(fallback);
+    }
+}  // namespace
+
+Database& Database::instance()
+{
     static Database db;
     return db;
-  }
+}
 
-  pqxx::connection& connection() { return *conn_; }
-  std::mutex& mutex() { return mtx_; }
+Database::Database()
+{
+    _conn_string = "host=" + env_or("DB_HOST", "localhost") + " port=" + env_or("DB_PORT", "5432")
+                   + " dbname=" + env_or("DB_NAME", "portfolio") + " user="
+                   + env_or("DB_USER", "portfolio") + " password=" + env_or("DB_PASS", "portfolio");
+}
 
-  Database(const Database&) = delete;
-  Database& operator=(const Database&) = delete;
+std::expected<std::reference_wrapper<pqxx::connection>, DB_ERRORS> Database::connection()
+{
+    if (_conn && _conn->is_open())
+    {
+        return std::ref(*_conn);
+    }
 
- private:
-  Database() {
-    const char* host = std::getenv("DB_HOST");
-    const char* port = std::getenv("DB_PORT");
-    const char* name = std::getenv("DB_NAME");
-    const char* user = std::getenv("DB_USER");
-    const char* pass = std::getenv("DB_PASS");
+    try
+    {
+        _conn = std::make_unique<pqxx::connection>(_conn_string);
+        return std::ref(*_conn);
+    }
+    catch (const std::exception&)
+    {
+        _conn.reset();
+        return std::unexpected(DB_ERRORS::CONNECTION_FAILED);
+    }
+}
 
-    std::string connStr = "host=" + std::string(host ? host : "localhost") +
-                          " port=" + std::string(port ? port : "5432") +
-                          " dbname=" + std::string(name ? name : "portfolio") +
-                          " user=" + std::string(user ? user : "portfolio") +
-                          " password=" + std::string(pass ? pass : "portfolio");
+std::mutex& Database::mutex()
+{
+    return _mtx;
+}
 
-    conn_ = std::make_unique<pqxx::connection>(connStr);
-  }
-
-  std::unique_ptr<pqxx::connection> conn_;
-  std::mutex mtx_;
-};
+const std::string& Database::connection_string() const
+{
+    return _conn_string;
+}

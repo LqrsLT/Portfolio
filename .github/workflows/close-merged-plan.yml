@@ -1,0 +1,43 @@
+name: Close merged plan
+
+# When a feature PR merges into development/main, move its dev/active plan folder
+# to dev/closed. Convention: branch feat/<slug> maps to .claude/dev/active/<slug>.
+# Promoting lasting insight to .claude/docs/ stays manual and must happen before merge.
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [development, main]
+
+permissions:
+  contents: write
+
+jobs:
+  move-plan:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          fetch-depth: 0
+
+      - name: Move plan folder if it exists
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          set -euo pipefail
+          slug="${HEAD_REF##*/}"        # strip feat/ fix/ prefix
+          src=".claude/dev/active/${slug}"
+          dst=".claude/dev/closed/${slug}"
+          if [ ! -d "${src}" ]; then
+            echo "No active plan folder '${src}', nothing to close."
+            exit 0
+          fi
+          mkdir -p .claude/dev/closed
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git mv "${src}" "${dst}"
+          git commit -m "chore: close plan ${slug} after merge"
+          git push origin "${BASE_REF}"

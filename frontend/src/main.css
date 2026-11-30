@@ -2,24 +2,77 @@
 @tailwind components;
 @tailwind utilities;
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+/* self-hosted latin subsets, no font CDN */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/jetbrains-mono-v24-latin-regular.woff2') format('woff2');
 }
-
-a {
-  text-decoration: none;
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/jetbrains-mono-v24-latin-700.woff2') format('woff2');
 }
-
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/inter-v20-latin-regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./fonts/inter-v20-latin-600.woff2') format('woff2');
+}
 
 body {
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  background-color: #191714;
-  background-image: radial-gradient(circle at 90vw -10vh, #3d1391 5%, #191714 74%);
-  background-attachment: fixed; /* This keeps the gradient still while you scroll */
-  color: white;
-  min-height: 100vh;
-  margin: 0;
+  @apply bg-bg font-sans text-stroke antialiased;
 }
 
+/* A default scrollbar is the one thing left on the page that reads as a browser, so
+   it gets the same thin stroke as the rest of the chrome. Scrollbar parts are
+   pseudo-elements and have no Tailwind utility, which is why they live here rather
+   than in a class list. The colours still come from the theme, so this stays in step
+   with tailwind.config.js.
+
+   The class goes on the element that actually scrolls. Neither family reaches a
+   nested scroller from an ancestor: scrollbar-width does not inherit at all, and the
+   webkit parts are not inherited either.
+
+   The two families are mutually exclusive. Chromium and webkit drop every
+   ::-webkit-scrollbar rule for any element whose scrollbar-color is not auto, so the
+   standard properties are gated to engines that have no webkit rules to lose. */
+.wm-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+/* transparent rather than the window colour, so it sits on whatever is under it */
+.wm-scrollbar::-webkit-scrollbar-track,
+.wm-scrollbar::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.wm-scrollbar::-webkit-scrollbar-thumb {
+  background-color: theme('colors.stroke / 50%');
+  border-radius: 4px;
+}
+
+.wm-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: theme('colors.accent');
+}
+
+/* firefox, and anything else without the webkit pseudo-elements */
+@supports not selector(::-webkit-scrollbar) {
+  .wm-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: theme('colors.stroke / 50%') transparent;
+  }
+}

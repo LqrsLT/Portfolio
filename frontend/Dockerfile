@@ -1,14 +1,15 @@
 # Build stage
-FROM node:20-alpine AS builder
+FROM node:22-alpine AS builder
 WORKDIR /app
 COPY package*.json ./
-RUN npm install
+# ci installs exactly what the lockfile says, so the Pi builds what CI tested
+RUN npm ci
 COPY . .
 RUN npm run build
 
 # Production stage
-FROM nginx:alpine
+FROM nginx:1.27-alpine
 COPY --from=builder /app/dist /usr/share/nginx/html
-COPY nginx.conf /etc/nginx/nginx.conf
-EXPOSE 3000
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+EXPOSE 3305
 CMD ["nginx", "-g", "daemon off;"]

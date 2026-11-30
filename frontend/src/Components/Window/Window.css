@@ -1,0 +1,35 @@
+@media (prefers-reduced-motion: no-preference) {
+  .wm-window {
+    /* matches the grid's own reflow, so a tile finishes as its seat settles */
+    animation: wm-window-in 300ms ease-out both;
+    animation-delay: var(--wm-stagger, 0ms);
+  }
+
+  /* a closing window is un-drawn the way it came in, and quicker: leaving
+     should not take as long as arriving */
+  .wm-window-closing .wm-window {
+    animation: wm-window-out 180ms ease-in both;
+  }
+
+  @keyframes wm-window-in {
+    from {
+      clip-path: inset(0 100% 100% 0);
+      opacity: 0;
+    }
+    to {
+      clip-path: inset(0);
+      opacity: 1;
+    }
+  }
+
+  @keyframes wm-window-out {
+    from {
+      clip-path: inset(0);
+      opacity: 1;
+    }
+    to {
+      clip-path: inset(0 100% 100% 0);
+      opacity: 0;
+    }
+  }
+}

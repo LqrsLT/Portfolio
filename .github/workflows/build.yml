@@ -1,0 +1,42 @@
+name: Build
+
+# Build the site on every PR and on pushes to the long-lived branches.
+# Frontend is the fast signal (npm build + lint); the backend job exercises the
+# real deploy path by building the docker image (slow, vcpkg compiles inside).
+
+on:
+  pull_request:
+  push:
+    branches: [development, main]
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Lint
+        run: npm run lint
+
+  backend-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build backend docker image
+        run: docker build ./backend
