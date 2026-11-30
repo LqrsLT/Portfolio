@@ -82,16 +82,15 @@ toss or the handles in a browser. All of them have tests and review behind them.
 - **on a phone first**, as a recruiter would: can someone get from the link to a
   project's details within ten seconds without knowing what a tiling wm is
 - the terminal: `find`, `projects --lang`, `host`, the unix aliases
-- pop-out and the second window: presence, the map's sync, spatial lines
-- throwing a project both ways, and the shelf collecting several
 - dragging seams and the floating corner grip
 - both breakpoints, plus reduced motion
 
-Two things only Lars's own machine can settle:
+The map, the second window and the throw were parked on 2026-11-30
+(`chore/park-world-map`), so the pop-out, sync, spatial lines, throw, shelf and Wayland
+tier checks are gone from this list.
 
-- **The Wayland coordinate tier.** T0/T1 detection is the caveat the design spec
-  raised on 2026-07-21. Native-Wayland browsers report bogus `screenX/Y`, so aiming
-  falls back to the named-window strip. Only Hyprland can confirm which path it takes.
+One thing only Lars's own machine can settle:
+
 - **Whether the handle brightness is right.** `stroke/50` and `stroke/60` are a taste
   call, and a one-word change either way. See `closed/website-remake/RESIZE.md`.
 
@@ -114,3 +113,7 @@ That is where the last four bugs came from.
   reused the desk's window order, which appends details. Fixed on
   `fix/mobile-detail-order`: the phone stack puts details right under projects,
   newest first, and scrolls the new one to the top of the screen.
+- 2026-11-30, desktop: the hints, the `2 windows, T1` line and the pop-out buttons
+  cycled about once a second. Presence dropped a peer after 750 ms of silence, and
+  background tabs only tick once a second. Not fixed: Lars parked the map and the
+  second window instead (`chore/park-world-map`, notes in `proposed/world-map/`).

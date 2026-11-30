@@ -71,8 +71,8 @@ browser ──> frontend (nginx :3305)
   `project_skills`, so the skills window is derived from what projects actually use
   rather than declared separately. `skills.kind` is `language`, `tool` or `domain`.
 - **A job is a project row** with `kind = 'work'` and a `company`. The cv reads those
-  rows, the map draws them, and the projects window filters them out. One row, three
-  views, so they cannot disagree.
+  rows and the projects window filters them out. One row, two views, so they cannot
+  disagree.
 
 ## Build and run
 
