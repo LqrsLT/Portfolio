@@ -39,7 +39,7 @@ driver board up". The lamp is finished. Content, not a Lighthouse item.
       390 px in headless chromium with a `PerformanceObserver` on `layout-shift`,
       and list each shift with its sources and value. Answers whether About is the
       whole story or the other windows add to it.
-- [ ] **2. Fix the shift** on a branch `fix/layout-shift`. Make each window's loading
+- [x] **2. Fix the shift** on a branch `fix/layout-shift`. Make each window's loading
       state as tall as its loaded content on a phone, starting with About: more
       skeleton lines, or a min height on the text slot. Prefer reserving the space
       over hiding content until it loads. Add a test that the About skeleton keeps
@@ -55,6 +55,22 @@ driver board up". The lamp is finished. Content, not a Lighthouse item.
       rebuild on the Pi** (`deploy/README.md`).
 - [ ] **7. Re-measure**, three runs, median against the baseline above, recorded here.
       Then close this and `lighthouse-pass/` steps 1 and 7.
+
+## Step 2, done 2026-11-30, PR #10
+
+`WindowSkeleton` bars sit in boxes one body text line tall, a new `ListSkeleton`
+draws rows with the same box as a project row, About reserves six lines and Projects
+six rows. Local stack, same observer:
+
+| Width | Before | After |
+|---|---|---|
+| 390 | 0.342 | 0.012 |
+| 412, Lighthouse's phone | | 0.0002 |
+| 360 / 430 | | 0.018 / 0.032 |
+
+The rest is the intro rewrapping by one line when the web font swaps in. Under 0.1
+at every width, so left alone. If it ever matters: preload the two Inter weights or
+give the fallback font matching metrics.
 
 ## Decisions, 2026-11-30
 
