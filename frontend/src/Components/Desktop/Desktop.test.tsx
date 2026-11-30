@@ -11,7 +11,10 @@ import Desktop from './Desktop';
 
 afterEach(cleanup);
 
-function fixture(slug: string, title: string) {
+const CPP = { slug: 'cpp', name: 'C++', kind: 'language' };
+const PYTHON = { slug: 'python', name: 'Python', kind: 'language' };
+
+function fixture(slug: string, title: string, skills = [CPP]) {
   return {
     slug,
     kind: 'project',
@@ -21,7 +24,7 @@ function fixture(slug: string, title: string) {
     endYear: null,
     shortDescription: 's',
     longDescription: 'l',
-    skills: [{ slug: 'cpp', name: 'C++', kind: 'language' }],
+    skills,
     links: [],
   };
 }
@@ -29,7 +32,7 @@ function fixture(slug: string, title: string) {
 const PROJECTS = [
   fixture('esread', 'ESRead'),
   fixture('escam', 'ESCam'),
-  fixture('flux', 'Flux'),
+  fixture('flux', 'Flux', [CPP, PYTHON]),
   fixture('worldmap', 'WorldMap'),
 ];
 
@@ -41,7 +44,10 @@ function api(path: string) {
     return { text: 'hello' };
   }
   if (path.includes('skills')) {
-    return [];
+    return [
+      { ...CPP, projectCount: 4 },
+      { ...PYTHON, projectCount: 1 },
+    ];
   }
   return { summary: '', experience: [], education: [], contact: null };
 }
@@ -120,6 +126,29 @@ describe('the url', () => {
       expect(screen.getAllByText('ESRead').length).toBeGreaterThan(1),
     );
     expect(window.location.hash).toBe('');
+  });
+});
+
+describe('the skill filter', () => {
+  const rows = () =>
+    screen.queryAllByRole('button', { name: /^(ESRead|ESCam|Flux|WorldMap)/ });
+
+  it('narrows the projects to those carrying every picked skill', async () => {
+    render(<Desktop />);
+    await waitFor(() => expect(rows()).toHaveLength(4));
+
+    fireEvent.click(await screen.findByRole('button', { name: /^Python/ }));
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(screen.getByRole('button', { name: /^C\+\+/ }));
+    expect(rows()).toHaveLength(1);
+    expect(
+      screen
+        .getByRole('button', { name: /^Python/ })
+        .getAttribute('aria-pressed'),
+    ).toBe('true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'clear' }));
+    expect(rows()).toHaveLength(4);
   });
 });
 
