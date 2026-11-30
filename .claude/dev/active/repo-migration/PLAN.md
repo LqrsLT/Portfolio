@@ -37,11 +37,18 @@ old one is deleted and work continues in the new one.
       local `main` lacked). Local `main`'s 6 unpushed commits ride along as
       `main-local` until release step 4 reconciles them. The old repo had no
       secrets, variables, branch protection or issues, so nothing else is lost.
-- [ ] **3. Lars confirms** the outward steps below.
-- [ ] **4. Rename** the old repo to `Portfolio-old` (private, archived), create a new
+- [x] **3. Lars confirms** the outward steps below.
+- [x] **4. Rename** the old repo to `Portfolio-old` (private, archived), create a new
       private `LqrsLT/Portfolio`, push the rewritten branches, set default branch.
+      Done 2026-11-30, all 31 branches. Pushing workflow files needed the `workflow`
+      scope on the gh token (`gh auth refresh -s workflow`).
 - [ ] **5. Lars flips** the new repo public after a look.
-- [ ] **6. Re-clone** locally, recreate worktrees, re-push open work (`fix/cv-pdf`).
+- [ ] **6. Local clone moved over** on 2026-11-30 without a re-clone: every local
+      branch points at its rewritten twin (same files, only EXPOSURE.md differs where
+      a tip predated the redaction). Local `main` keeps its 6 unpushed commits for
+      release step 4. Left: `fix/db-init-mount`, whose worktree holds another
+      session's uncommitted work on the old history. Commit it there, then
+      cherry-pick onto `origin/development`.
 - [ ] **7. Lars deletes** `Portfolio-old` once nothing is missing.
 
 ## Decisions
