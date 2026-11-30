@@ -1,9 +1,4 @@
-import {
-  LayoutGrid,
-  PictureInPicture2,
-  SquareArrowOutUpRight,
-  X,
-} from 'lucide-react';
+import { LayoutGrid, PictureInPicture2, X } from 'lucide-react';
 import { forwardRef, type ReactNode } from 'react';
 import type { WindowId } from '../../wm/types';
 import './Window.css';
@@ -27,8 +22,6 @@ interface WindowProps {
   onFloat?: () => void;
   // back into the grid, at the slot it was dropped nearest to
   onTile?: () => void;
-  // out of the browser tab entirely, into a second real window
-  onPopOut?: () => void;
   resizeGrip?: DragHandle;
   children: ReactNode;
 }
@@ -45,7 +38,6 @@ const Window = forwardRef<HTMLElement, WindowProps>(function Window(
     dragHandle,
     onFloat,
     onTile,
-    onPopOut,
     resizeGrip,
     children,
   },
@@ -96,20 +88,6 @@ const Window = forwardRef<HTMLElement, WindowProps>(function Window(
               className="px-1 hover:text-accent focus-visible:text-accent"
             >
               <LayoutGrid size={16} strokeWidth={1.5} aria-hidden="true" />
-            </button>
-          )}
-          {onPopOut && (
-            <button
-              type="button"
-              aria-label={`open ${title} in a second window`}
-              onClick={onPopOut}
-              className="px-1 hover:text-accent focus-visible:text-accent"
-            >
-              <SquareArrowOutUpRight
-                size={16}
-                strokeWidth={1.5}
-                aria-hidden="true"
-              />
             </button>
           )}
           {onClose && (

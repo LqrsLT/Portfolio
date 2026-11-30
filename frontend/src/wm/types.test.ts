@@ -7,7 +7,7 @@ describe('detail ids', () => {
   });
 
   it('finds no slug in a fixed window', () => {
-    expect(detailSlugOf('map')).toBeNull();
+    expect(detailSlugOf('about')).toBeNull();
   });
 });
 
@@ -26,18 +26,16 @@ describe('isSlug', () => {
 });
 
 describe('windowMeta', () => {
-  it('lets a project open in its own window', () => {
-    const meta = windowMeta('detail:esread');
-    expect(meta?.poppable).toBe(true);
-    expect(meta?.closable).toBe(true);
+  it('lets a project be closed', () => {
+    expect(windowMeta('detail:esread')?.closable).toBe(true);
   });
 
   it('has nothing for a slug that is not shaped like one', () => {
     expect(windowMeta('detail:../etc/passwd')).toBeUndefined();
   });
 
-  it('keeps the base tiles out of their own window', () => {
-    expect(windowMeta('about')?.poppable).toBe(false);
-    expect(windowMeta('cv')?.poppable).toBe(false);
+  it('keeps the base tiles on the desk', () => {
+    expect(windowMeta('about')?.closable).toBe(false);
+    expect(windowMeta('cv')?.closable).toBe(false);
   });
 });

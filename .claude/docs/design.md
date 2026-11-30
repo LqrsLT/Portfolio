@@ -2,8 +2,10 @@
 
 The site is a fake window manager. One browser tab is a Hyprland-style desktop:
 content areas (about, projects, skills, cv) are tiled windows and the terminal is
-one more tile, opened when it is wanted. A second real browser window, "the map",
-stays in sync with the first.
+one more tile, opened when it is wanted.
+
+The map and the second synced browser window were parked on 2026-11-30, see
+`dev/proposed/world-map/`. Nothing in this file assumes them.
 
 Approved 2026-07-21, built over four phases and corrected as decisions landed. The
 build history lives in `.claude/dev/closed/website-remake/`; this file is what is
@@ -31,22 +33,19 @@ desktop-only enhancement.
   lines and the card flight. Everything appears instantly. This is not optional
   polish; every animation added since has honoured it.
 
-## Workspaces and windows
+## Windows
 
-- **ws1 "home"** is the default: about, projects, skills and cv tiled, terminal
-  closed until the bar opens it.
-- **ws2 "map"** is the map window maximized in page, with a panel explaining the
-  two-window mode.
+One desk: about, projects, skills and cv tiled, terminal closed until the bar opens
+it. There are no workspaces.
 
 | window   | mode             | content            | notes                                  |
 |----------|------------------|--------------------|----------------------------------------|
-| about    | tiled, ws1       | `GET /api/about`   | logo draw-in lives here                |
-| projects | tiled, ws1       | `GET /api/projects`| click a row to open its detail tile    |
+| about    | tiled            | `GET /api/about`   | logo draw-in lives here                |
+| projects | tiled            | `GET /api/projects`| click a row to open its detail tile    |
 | detail   | tiled, transient | from the list      | up to `MAX_PROJECTS` (3) at once       |
-| skills   | tiled, ws1       | `GET /api/skills`  |                                        |
-| cv       | tiled, ws1       | `GET /api/cv`      | pdf button, hidden until the file lands|
-| terminal | tiled, on demand | commands           | opens from the bar, closable, poppable |
-| map      | maximized, ws2   | projects + skills  | poppable to a real window              |
+| skills   | tiled            | `GET /api/skills`  |                                        |
+| cv       | tiled            | `GET /api/cv`      | pdf download button                    |
+| terminal | tiled, on demand | commands           | opens from the bar, closable           |
 
 - Opening a detail re-tiles the grid with a FLIP transition. The reflow animation is
   the design's signature move.
@@ -71,8 +70,7 @@ desktop-only enhancement.
 The grid becomes stacked full-width cards in the order about, projects, skills, cv.
 A detail card opens directly under projects and scrolls into view, so the tap and its
 result stay adjacent. The terminal joins the stack as one more card, and only once
-the bar button opens it. Map and pop-out are hidden, with a quiet note that the
-two-window map wants a PC. Windows keep their chrome but nothing drags and nothing
+the bar button opens it. Windows keep their chrome but nothing drags and nothing
 resizes.
 
 ## Terminal
@@ -80,7 +78,7 @@ resizes.
 Plain words first. The terminal has to work for someone who has never seen a shell,
 children included.
 
-- Primary commands are `help`, `about`, `projects`, `cv`, `contact`, `map`, `host`.
+- Primary commands are `help`, `about`, `projects`, `cv`, `contact`, `host`.
 - Every command name printed in the output is clickable and runs on click, so typing
   is never required.
 - Unknown input gets a friendly nudge toward `help`, never a unix error.
@@ -117,7 +115,6 @@ to every call through `api/client.ts`.
 
 - Runtime dependencies: `lucide-react` only. No router. Fonts are self-hosted
   subsets and the logo is inline SVG.
-- Canvas work is rAF-gated and pauses when `document.hidden`.
 - Same-origin everything, no CDN or third-party requests.
 - Terminal input resolves via registry lookup and is never evaluated.
 - DB content renders as text; no `dangerouslySetInnerHTML`.

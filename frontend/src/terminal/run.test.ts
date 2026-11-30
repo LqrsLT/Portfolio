@@ -105,7 +105,6 @@ function deps(
     },
     actions: {
       openProject: vi.fn(),
-      setWorkspace: vi.fn(),
       openAdmin: vi.fn(),
       ...actionOverrides,
     },
@@ -157,7 +156,6 @@ describe('resolve', () => {
       'skills',
       'cv',
       'contact',
-      'map',
       'clear',
     ]) {
       expect(resolve(name), name).toBeDefined();
@@ -202,7 +200,6 @@ describe('runInput', () => {
       'skills',
       'cv',
       'contact',
-      'map',
       'host',
       'clear',
       'open',
@@ -336,12 +333,6 @@ describe('runInput', () => {
 
     // help is the site's own list, and admin is not part of the site
     expect(flatten(await runInput('help', deps()))).not.toContain('admin');
-  });
-
-  it('switches to workspace 2 on map', async () => {
-    const d = deps();
-    await runInput('map', d);
-    expect(d.actions.setWorkspace).toHaveBeenCalledWith(2);
   });
 
   it('prints the machine the site runs on', async () => {

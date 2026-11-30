@@ -3,15 +3,16 @@
 Personal portfolio website. React frontend, C++ API backend, Postgres for content.
 
 **The site was remade over 2026-07.** It is now a window-manager portfolio: a tiled
-fake desktop with a floating terminal and a second synced browser window. The legacy
-pages are deleted. Read `.claude/docs/design.md` before any UI work and
-`.claude/docs/frontend-architecture.md` before touching `frontend/src/wm/`. The
-release onto the Pi is the open work, tracked in `.claude/dev/active/release/`.
+fake desktop with a floating terminal. The legacy pages are deleted. Read
+`.claude/docs/design.md` before any UI work and `.claude/docs/frontend-architecture.md`
+before touching `frontend/src/wm/`. The release onto the Pi is the open work, tracked
+in `.claude/dev/active/release/`.
 
-**Parked, not deleted:** the ssh frontend and the terminal chat room were built, then
-taken off `development` on 2026-11-22. Their code lives on branches
-`parked/site-over-ssh` and `parked/terminal-chat`, and their plans (with how to bring
-them back) in `.claude/dev/proposed/`. Don't rebuild either from scratch.
+**Parked, not deleted:** three features were built, then taken off `development`:
+the ssh frontend and the terminal chat room (2026-11-22), and the map with its second
+synced browser window (2026-11-30). Their code lives on `parked/site-over-ssh`,
+`parked/terminal-chat` and `parked/world-map`, and their plans (with how to bring
+them back) in `.claude/dev/proposed/`. Don't rebuild any of them from scratch.
 
 ## Quick context
 

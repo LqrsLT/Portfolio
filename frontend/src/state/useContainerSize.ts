@@ -1,8 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import type { Size } from '../wm/types';
 
-// A callback ref, not an effect: the element can mount later than the hook, the
-// way the map's box only appears once its fetch is done.
+// A callback ref, not an effect: the element can mount later than the hook.
 export function useContainerSize<T extends HTMLElement>() {
   const [size, setSize] = useState<Size | null>(null);
   const observer = useRef<ResizeObserver | null>(null);

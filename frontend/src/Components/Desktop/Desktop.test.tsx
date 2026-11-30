@@ -33,33 +33,6 @@ const PROJECTS = [
   fixture('worldmap', 'WorldMap'),
 ];
 
-// Everything the real channel does, minus the task queue.
-class FakeChannel {
-  static buses = new Map<string, Set<FakeChannel>>();
-  static sent: { name: string; data: unknown }[] = [];
-  onmessage: ((event: { data: unknown }) => void) | null = null;
-  private bus: Set<FakeChannel>;
-
-  constructor(readonly name: string) {
-    this.bus = FakeChannel.buses.get(name) ?? new Set();
-    FakeChannel.buses.set(name, this.bus);
-    this.bus.add(this);
-  }
-
-  postMessage(data: unknown) {
-    FakeChannel.sent.push({ name: this.name, data });
-    for (const peer of this.bus) {
-      if (peer !== this) {
-        peer.onmessage?.({ data });
-      }
-    }
-  }
-
-  close() {
-    this.bus.delete(this);
-  }
-}
-
 function api(path: string) {
   if (path.includes('projects')) {
     return PROJECTS;
@@ -74,10 +47,6 @@ function api(path: string) {
 }
 
 beforeEach(() => {
-  FakeChannel.buses.clear();
-  FakeChannel.sent = [];
-  vi.stubGlobal('BroadcastChannel', FakeChannel);
-
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: query.includes('min-width'),
     addEventListener: vi.fn(),
@@ -121,8 +90,6 @@ beforeEach(() => {
     return 1;
   });
   vi.stubGlobal('cancelAnimationFrame', vi.fn());
-  clock = 0;
-  vi.spyOn(performance, 'now').mockImplementation(() => clock);
 });
 
 afterEach(() => {
@@ -130,231 +97,6 @@ afterEach(() => {
   vi.restoreAllMocks();
   window.history.replaceState(null, '', '/');
   window.localStorage.clear();
-  // @ts-expect-error jsdom never had it, so putting it back means taking it away
-  delete document.elementFromPoint;
-});
-
-// A second window, announcing itself the way a popped one would.
-function joinPeer(id = 'pop-test', held: string[] = ['detail:flux']) {
-  const channel = new FakeChannel('wm-world');
-  channel.postMessage({
-    type: 'here',
-    id,
-    kind: 'pop',
-    rect: { x: 900, y: 0, w: 800, h: 600 },
-    held,
-  });
-  return channel;
-}
-
-function tosses() {
-  return FakeChannel.sent.filter((m) => m.name === 'wm-toss');
-}
-
-// Drop the card on a named window instead of aiming at one.
-function dropOnTarget(row: HTMLElement) {
-  fireEvent.pointerDown(row, {
-    clientX: 100,
-    clientY: 100,
-    button: 0,
-    pointerId: 1,
-  });
-  clock += 40;
-  fireEvent.pointerMove(row, { clientX: 300, clientY: 300, pointerId: 1 });
-
-  const target = document.querySelector('[data-toss-target]');
-  if (!target) {
-    throw new Error('no drop target was offered');
-  }
-  // jsdom lays nothing out and has no elementFromPoint, so it is told what is there
-  document.elementFromPoint = vi.fn(() => target) as typeof document.elementFromPoint;
-
-  clock += 200;
-  fireEvent.pointerUp(row, { clientX: 900, clientY: 300, pointerId: 1 });
-}
-
-// A flick has to take time, and jsdom's clock does not move on its own.
-let clock = 0;
-function flick(row: HTMLElement) {
-  fireEvent.pointerDown(row, {
-    clientX: 100,
-    clientY: 100,
-    button: 0,
-    pointerId: 1,
-  });
-  clock += 40;
-  fireEvent.pointerMove(row, { clientX: 400, clientY: 100, pointerId: 1 });
-  fireEvent.pointerUp(row, { clientX: 400, clientY: 100, pointerId: 1 });
-}
-
-describe('a popped project window', () => {
-  function throwAt(slug: string) {
-    const channel = new FakeChannel('wm-toss');
-    const announced = FakeChannel.sent.find(
-      (m) =>
-        m.name === 'wm-world' && (m.data as { type: string }).type === 'here',
-    );
-    channel.postMessage({
-      type: 'toss',
-      from: 'main',
-      to: (announced?.data as { id: string }).id,
-      slug,
-      edge: 'left',
-      at: 0.5,
-      speed: 1,
-      flightMs: 0,
-    });
-  }
-
-  it('holds no more than the grid would, dropping the oldest', async () => {
-    window.history.replaceState(null, '', '/?pop=detail:esread');
-    render(<Desktop />);
-    await screen.findByText('ESRead');
-
-    // one at a time: the shelf catches one throw, then is ready for the next
-    for (const [slug, title] of [
-      ['escam', 'ESCam'],
-      ['flux', 'Flux'],
-      ['worldmap', 'WorldMap'],
-    ]) {
-      throwAt(slug);
-      await waitFor(() => expect(screen.getByText(title)).toBeDefined());
-    }
-    // four were asked for, the first one out is gone
-    expect(screen.queryByText('ESRead')).toBeNull();
-    expect(screen.getByText('ESCam')).toBeDefined();
-    expect(screen.getByText('Flux')).toBeDefined();
-  });
-
-  it('throws a project back out, grabbed by its title bar', async () => {
-    window.history.replaceState(null, '', '/?pop=detail:esread');
-    render(<Desktop />);
-    joinPeer('main-test', []);
-    await screen.findByText('ESRead');
-
-    // the title bar is the handle, the way a real window manager works
-    const header = document.querySelector('header');
-    expect(header).not.toBeNull();
-
-    fireEvent.pointerDown(header!, {
-      clientX: 100,
-      clientY: 100,
-      button: 0,
-      pointerId: 1,
-    });
-    clock += 40;
-    fireEvent.pointerMove(header!, { clientX: 300, clientY: 300, pointerId: 1 });
-
-    const target = document.querySelector('[data-toss-target]');
-    expect(target).not.toBeNull();
-    document.elementFromPoint = vi.fn(
-      () => target,
-    ) as typeof document.elementFromPoint;
-
-    clock += 200;
-    fireEvent.pointerUp(header!, { clientX: 900, clientY: 300, pointerId: 1 });
-
-    expect(tosses()).toHaveLength(1);
-    expect((tosses()[0].data as { slug: string }).slug).toBe('esread');
-    // it left this shelf on the way out
-    await waitFor(() => expect(screen.queryByText('ESRead')).toBeNull());
-  });
-
-  it('collects the projects thrown at it instead of swapping them', async () => {
-    window.history.replaceState(null, '', '/?pop=detail:esread');
-    render(<Desktop />);
-    await screen.findByText('ESRead');
-
-    const channel = new FakeChannel('wm-toss');
-    const peers = [...(FakeChannel.buses.get('wm-world') ?? [])];
-    expect(peers.length).toBeGreaterThan(0);
-
-    // whoever is listening in this window is the one to throw at
-    const announced = FakeChannel.sent.find(
-      (m) => m.name === 'wm-world' && (m.data as { type: string }).type === 'here',
-    );
-    const to = (announced?.data as { id: string }).id;
-
-    channel.postMessage({
-      type: 'toss',
-      from: 'main',
-      to,
-      slug: 'escam',
-      edge: 'left',
-      at: 0.5,
-      speed: 1,
-      flightMs: 0,
-    });
-
-    await waitFor(() => expect(screen.getByText('ESCam')).toBeDefined());
-    // the one it opened with is still there
-    expect(screen.getByText('ESRead')).toBeDefined();
-  });
-});
-
-describe('not offering a window that is already open', () => {
-  it('drops the pop out button for a project another window holds', async () => {
-    render(<Desktop />);
-    await screen.findAllByRole('button', { name: /ESRead/ });
-
-    expect(
-      screen.getByRole('button', { name: /open ESRead in its own window/ }),
-    ).toBeDefined();
-
-    joinPeer('pop-test', ['detail:esread']);
-
-    await waitFor(() =>
-      expect(
-        screen.queryByRole('button', { name: /open ESRead in its own window/ }),
-      ).toBeNull(),
-    );
-  });
-
-  it('leaves the other projects alone', async () => {
-    render(<Desktop />);
-    await screen.findAllByRole('button', { name: /ESRead/ });
-    joinPeer('pop-test', ['detail:esread']);
-
-    await waitFor(() =>
-      expect(
-        screen.queryByRole('button', { name: /open ESRead in its own window/ }),
-      ).toBeNull(),
-    );
-    // a project window being open says nothing about the others
-    expect(
-      screen.getByRole('button', { name: /open ESCam in its own window/ }),
-    ).toBeDefined();
-  });
-});
-
-describe('hints', () => {
-  it('stays quiet until there is a second window to throw to', async () => {
-    render(<Desktop />);
-    await screen.findAllByRole('button', { name: /ESRead/ });
-
-    expect(screen.queryByRole('note')).toBeNull();
-  });
-
-  it('offers the tip once a second window is open, and drops it when dismissed', async () => {
-    render(<Desktop />);
-    joinPeer();
-    await screen.findAllByRole('button', { name: /ESRead/ });
-
-    const note = await screen.findByRole('note');
-    expect(note.textContent).toMatch(/drag a project onto another window/);
-
-    fireEvent.click(screen.getByRole('button', { name: /dismiss this tip/ }));
-    expect(screen.queryByRole('note')).toBeNull();
-  });
-
-  it('does not offer a tip that has already been seen', async () => {
-    window.localStorage.setItem('wm.hints.v1', '["throw"]');
-    render(<Desktop />);
-    joinPeer();
-    await screen.findAllByRole('button', { name: /ESRead/ });
-
-    expect(screen.queryByRole('note')).toBeNull();
-  });
 });
 
 describe('the url', () => {
@@ -374,121 +116,10 @@ describe('the url', () => {
 
     fireEvent.click(row);
 
-    await waitFor(() => expect(screen.getAllByText('ESRead').length).toBeGreaterThan(1));
+    await waitFor(() =>
+      expect(screen.getAllByText('ESRead').length).toBeGreaterThan(1),
+    );
     expect(window.location.hash).toBe('');
-  });
-});
-
-describe('throwing a project out of the desktop', () => {
-  it('shows the card while a project row is dragged', async () => {
-    render(<Desktop />);
-    joinPeer();
-    const row = (await screen.findAllByRole('button', { name: /ESRead/ }))[0];
-
-    fireEvent.pointerDown(row, {
-      clientX: 100,
-      clientY: 100,
-      button: 0,
-      pointerId: 1,
-    });
-    fireEvent.pointerMove(row, { clientX: 200, clientY: 100, pointerId: 1 });
-
-    await waitFor(() =>
-      expect(
-        document.querySelector('[aria-hidden="true"].fixed')?.textContent,
-      ).toBe('ESRead'),
-    );
-  });
-
-  it('throws the project when the browser knows where its windows are', async () => {
-    // a machine that reports real screen coordinates, so the throw can be aimed
-    vi.stubGlobal('screenX', 40);
-    vi.stubGlobal('screenY', 40);
-    render(<Desktop />);
-    joinPeer();
-    const row = (await screen.findAllByRole('button', { name: /ESRead/ }))[0];
-
-    flick(row);
-
-    expect(tosses()).toHaveLength(1);
-    const toss = tosses()[0].data as { slug: string; edge: string };
-    expect(toss.slug).toBe('esread');
-    expect(toss.edge).toBe('left');
-  });
-
-  // The case a native Wayland browser lands in: two windows that talk, but a
-  // screen position that is a lie, so there is no direction to aim in.
-  it('cannot aim when the browser reports a fake screen position', async () => {
-    vi.stubGlobal('screenX', 0);
-    vi.stubGlobal('screenY', 0);
-    render(<Desktop />);
-    const peer = joinPeer();
-    const row = (await screen.findAllByRole('button', { name: /ESRead/ }))[0];
-
-    // let the tier heuristic collect its samples, all of them stuck at zero
-    for (let i = 0; i < 6; i += 1) {
-      await new Promise((r) => setTimeout(r, 260));
-      peer.postMessage({
-        type: 'here',
-        id: 'pop-test',
-        kind: 'pop',
-        rect: { x: 900, y: 0, w: 800, h: 600 },
-        holds: 'detail:flux',
-      });
-    }
-
-    flick(row);
-
-    expect(tosses()).toEqual([]);
-  }, 10000);
-
-  it('offers the other windows to drop on, and throws to the one chosen', async () => {
-    vi.stubGlobal('screenX', 0);
-    vi.stubGlobal('screenY', 0);
-    render(<Desktop />);
-    joinPeer('pop-test', ['detail:flux']);
-    const row = (await screen.findAllByRole('button', { name: /ESRead/ }))[0];
-
-    dropOnTarget(row);
-
-    expect(tosses()).toHaveLength(1);
-    expect((tosses()[0].data as { slug: string }).slug).toBe('esread');
-  });
-
-  it('names the windows it can throw to while dragging', async () => {
-    render(<Desktop />);
-    joinPeer('pop-test', ['detail:flux']);
-    const row = (await screen.findAllByRole('button', { name: /ESRead/ }))[0];
-
-    fireEvent.pointerDown(row, {
-      clientX: 100,
-      clientY: 100,
-      button: 0,
-      pointerId: 1,
-    });
-    fireEvent.pointerMove(row, { clientX: 300, clientY: 100, pointerId: 1 });
-
-    await waitFor(() =>
-      expect(document.querySelector('[data-toss-target]')?.textContent).toBe(
-        'flux',
-      ),
-    );
-  });
-
-  it('does nothing at all when no other window is open', async () => {
-    render(<Desktop />);
-    const row = (await screen.findAllByRole('button', { name: /ESRead/ }))[0];
-
-    fireEvent.pointerDown(row, {
-      clientX: 100,
-      clientY: 100,
-      button: 0,
-      pointerId: 1,
-    });
-    fireEvent.pointerMove(row, { clientX: 300, clientY: 100, pointerId: 1 });
-    fireEvent.pointerUp(row, { clientX: 300, clientY: 100, pointerId: 1 });
-
-    expect(tosses()).toEqual([]);
   });
 });
 
@@ -499,7 +130,9 @@ describe('the terminal', () => {
     expect(screen.queryByLabelText('terminal')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'open the terminal' }));
-    await waitFor(() => expect(screen.getByLabelText('terminal')).toBeDefined());
+    await waitFor(() =>
+      expect(screen.getByLabelText('terminal')).toBeDefined(),
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'close the terminal' }));
     await waitFor(() => expect(screen.queryByLabelText('terminal')).toBeNull());
@@ -509,7 +142,9 @@ describe('the terminal', () => {
     render(<Desktop />);
     await screen.findByLabelText('about');
     fireEvent.click(screen.getByRole('button', { name: 'open the terminal' }));
-    await waitFor(() => expect(screen.getByLabelText('terminal')).toBeDefined());
+    await waitFor(() =>
+      expect(screen.getByLabelText('terminal')).toBeDefined(),
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'close terminal' }));
     await waitFor(() => expect(screen.queryByLabelText('terminal')).toBeNull());

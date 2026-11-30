@@ -46,7 +46,6 @@ afterEach(() => vi.unstubAllGlobals());
 function actions() {
   return {
     openProject: vi.fn(),
-    setWorkspace: vi.fn(),
     openAdmin: vi.fn(),
   };
 }
