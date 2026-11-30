@@ -21,6 +21,7 @@ set(
     src/admin/auth.cpp
     src/admin/content.cpp
     src/admin/totp.cpp
+    src/llms/llms.cpp
 )
 
 add_executable(main ${CPP_TEMPLATE_SOURCES})
