@@ -4,6 +4,7 @@ import {
   tiledColumns,
   currentDetail,
   tiledWindows,
+  stackedWindows,
   visibleWindows,
   wmReducer,
   type WmState,
@@ -292,5 +293,39 @@ describe('the admin window', () => {
   it('only focuses when it is already open', () => {
     const s = wmReducer(open(), { type: 'OPEN_ADMIN' });
     expect(s.columns.flat().filter((id) => id === 'admin')).toHaveLength(1);
+  });
+});
+
+describe('the phone stack', () => {
+  it('puts an opened project right under projects', () => {
+    const s = open(initialWmState, 'esread');
+    expect(stackedWindows(s)).toEqual([
+      'about',
+      'projects',
+      ESREAD,
+      'skills',
+      'cv',
+    ]);
+  });
+
+  it('puts the newest project first', () => {
+    const s = open(open(initialWmState, 'esread'), 'escam');
+    expect(stackedWindows(s)).toEqual([
+      'about',
+      'projects',
+      ESCAM,
+      ESREAD,
+      'skills',
+      'cv',
+    ]);
+  });
+
+  it('holds the same windows as the desk', () => {
+    const s = wmReducer(open(initialWmState, 'esread'), {
+      type: 'OPEN_TERMINAL',
+    });
+    expect([...stackedWindows(s)].sort()).toEqual(
+      [...visibleWindows(s)].sort(),
+    );
   });
 });

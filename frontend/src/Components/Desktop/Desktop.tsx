@@ -30,6 +30,7 @@ import { useWm } from '../../state/wmContext';
 import {
   tiledColumns,
   currentDetail,
+  stackedWindows,
   visibleWindows,
 } from '../../state/wmReducer';
 import type { WmAction } from '../../state/wmReducer';
@@ -123,6 +124,7 @@ function Workspace1({ world }: { world: World }) {
   const reducedMotion = usePrefersReducedMotion();
   const { ref, element, size } = useContainerSize<HTMLDivElement>();
   const windows = visibleWindows(state);
+  const stacked = stackedWindows(state);
   const columns = tiledColumns(state);
   const rects = size
     ? tileLayout(columns, size, state.columnWeights, state.rowWeights)
@@ -394,7 +396,7 @@ function Workspace1({ world }: { world: World }) {
       ).matches;
       detailCardRef.current.scrollIntoView({
         behavior: instant ? 'auto' : 'smooth',
-        block: 'nearest',
+        block: 'start',
       });
     }
   }, [openDetail]);
@@ -454,11 +456,15 @@ function Workspace1({ world }: { world: World }) {
       {/* mobile: one stack, nothing floats and nothing resizes */}
       {!isDesktop && (
         <div className="flex flex-col gap-4 p-4">
-          {windows.map((id) => (
+          {stacked.map((id) => (
             <div
               key={id}
-              ref={detailSlugOf(id) ? detailCardRef : undefined}
-              className={`${id === 'terminal' ? 'h-72' : ''} ${closingClass(id)}`}
+              ref={
+                openDetail && detailSlugOf(id) === openDetail
+                  ? detailCardRef
+                  : undefined
+              }
+              className={`scroll-mt-4 ${id === 'terminal' ? 'h-72' : ''} ${closingClass(id)}`}
               style={
                 {
                   '--wm-stagger': staggerFor(id),
