@@ -214,6 +214,10 @@ INSERT INTO projects (id, slug, kind, company, start_year, end_year, title, shor
  'Per-country topographic STLs, ready for the 3D printer.',
  'Generates a printable topographic model of every country from world elevation data. Anything larger than the print bed is split into tiles automatically, and a combined world model is always written as well, so the whole map can be opened in a slicer at once.',
  5),
+(7, 'logo', 'project', NULL, 2026, 2026, 'Logo Generator',
+ 'The mark on this site, generated from exact circular arcs.',
+ 'A Python generator for the logo on this site. The ring and the four petals are true circular arcs worked out from a few numbers, so no curve in it is placed by eye. The mark is one unbroken stroke, ordered so a draw-on animation never doubles back, which is how the logo here draws itself in. The favicon is the same mark on a dark tile. Every prompt says what its option moves, and colours are checked before they reach the SVG.',
+ 6),
 (6, 'digitect', 'work', 'Digitect', 2024, NULL, 'Software Developer Intern',
  'Java tooling that turns schema definitions into generated code.',
  'Java internship focused on tooling: turning schema definitions into generated code and taking the repetition out of data processing.',
@@ -242,6 +246,7 @@ FROM (VALUES
     ('portfolio-site',     'docker'),
     ('game',               'haskell'),
     ('worldmap',           'python'),
+    ('logo',               'python'),
     ('digitect',           'java')
 ) AS t(project_slug, skill_slug)
 JOIN projects p ON p.slug = t.project_slug
@@ -252,7 +257,8 @@ INSERT INTO project_links (project_id, link_type, label, url) VALUES
 (0, 'link', 'rijschoolkalai.nl', 'https://rijschoolkalai.nl'),
 (1, 'github', 'LqrsLT/RGB-led-Lamp', 'https://github.com/LqrsLT/RGB-led-Lamp'),
 (2, 'github', 'LqrsLT/VolumetricDisplay', 'https://github.com/LqrsLT/VolumetricDisplay'),
-(3, 'github', 'LqrsLT/Portfolio', 'https://github.com/LqrsLT/Portfolio');
+(3, 'github', 'LqrsLT/Portfolio', 'https://github.com/LqrsLT/Portfolio'),
+(7, 'github', 'LqrsLT/Logo', 'https://github.com/LqrsLT/Logo');
 
 -- What the internship actually involved
 INSERT INTO project_bullets (project_id, bullet, sort_order) VALUES
