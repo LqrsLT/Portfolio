@@ -49,7 +49,11 @@ Lars, 2026-12-01, passing on feedback about the live site:
 - [x] 5. Terminal features: completion, suggestions, keys, new commands.
 - [x] 6. Easter eggs, claude mode, barrel roll.
 - [x] 7. `npm run build`, `npm run lint`, `npm test` (295 pass), typecheck. All green.
-- [ ] 8. Local stack up with the new seed, Lars checks it.
+- [x] 8. Local stack up with the new seed (Lars started docker, 2026-12-01). The API
+      through nginx lists 35 skills with domains counted, Computer Science in the cv
+      and the pdf, and the served bundle is this branch's build. The migration was
+      checked against a throwaway database seeded from `development`: old seed plus
+      migration equals the new seed exactly, and a second run changes nothing.
 - [ ] 9. After merge: the migration below on the Pi.
 
 ## Decisions
@@ -129,5 +133,5 @@ The new `cv.pdf` ships with the frontend image, nothing to do for it on the Pi.
 
 ## Open questions
 
-- Local docker was not reachable from this session (daemon stopped, user not in the
-  `docker` group), so step 8 waits on Lars starting it.
+- none. Docker here needs sudo in a real terminal, `!` from the Claude prompt has no
+  tty for the password.
