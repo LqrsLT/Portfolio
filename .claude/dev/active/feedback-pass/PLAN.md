@@ -42,13 +42,13 @@ Lars, 2026-12-01, passing on feedback about the live site:
 
 ## Steps
 
-- [ ] 1. Plan on `development`, branch `feat/feedback-pass`.
-- [ ] 2. Content: seed text, `cv/cv.html`, reprinted `cv.pdf`.
-- [ ] 3. Skills: seed rows and tags, chips clickable by count, detail chips toggle.
-- [ ] 4. Work rows in the filtered projects list and in `projects --lang`.
-- [ ] 5. Terminal features: completion, suggestions, keys, new commands.
-- [ ] 6. Easter eggs, claude mode, barrel roll.
-- [ ] 7. `npm run build`, `npm run lint`, `npm test`, typecheck.
+- [x] 1. Plan on `development`, branch `feat/feedback-pass`.
+- [x] 2. Content: seed text, `cv/cv.html`, reprinted `cv.pdf`.
+- [x] 3. Skills: seed rows and tags, chips clickable by count, detail chips toggle.
+- [x] 4. Work rows in the filtered projects list and in `projects --lang`.
+- [x] 5. Terminal features: completion, suggestions, keys, new commands.
+- [x] 6. Easter eggs, claude mode, barrel roll.
+- [x] 7. `npm run build`, `npm run lint`, `npm test` (295 pass), typecheck. All green.
 - [ ] 8. Local stack up with the new seed, Lars checks it.
 - [ ] 9. After merge: the migration below on the Pi.
 
@@ -61,12 +61,73 @@ Lars, 2026-12-01, passing on feedback about the live site:
 - `exit` closes the terminal in the shell, and leaves claude mode inside it.
 - ASCII rule holds in claude mode: the bullet, the elbow and the mascot are CSS and
   inline SVG, not unicode glyphs.
+- Tab only completes on a non-empty line. On an empty one it moves focus like
+  anywhere else, so the terminal never traps the keyboard.
+- Typo hints and `man` only know the listed commands, so neither gives an egg away.
+- Claude mode waits 600 ms before answering anything but a slash command, so the
+  spinner is seen. Esc or ctrl+c interrupts it.
+- The pdf skill lines gained HTML, CSS, Tailwind CSS, CMake and 3D printing, to match
+  the site. The rest of the pdf is the old text with Computer Science in it.
+- `resolve` now only looks at own keys. Typing `constructor` used to find Object's
+  and print a type error.
 
 ## Pi migration
 
-To run on the Pi's database after the merge, in one transaction. Filled in once the seed
-is final.
+To run on the Pi's database after the merge. One transaction, safe to run twice, and
+the text goes through `replace()` so an admin edit to the intro survives.
+
+```sql
+BEGIN;
+
+UPDATE about SET intro = replace(intro, 'Technische Informatica', 'Computer Science');
+UPDATE resume_education SET degree = replace(degree, 'Technische Informatica', 'Computer Science');
+
+INSERT INTO skills (slug, name, kind, sort_order) VALUES
+('html',        'HTML',         'language', 11),
+('css',         'CSS',          'language', 12),
+('woocommerce', 'WooCommerce',  'tool',     34),
+('tailwind',    'Tailwind CSS', 'tool',     35),
+('nginx',       'nginx',        'tool',     36),
+('cmake',       'CMake',        'tool',     37),
+('freecad',     'FreeCAD',      'tool',     38),
+('3d-printing', '3D printing',  'domain',   43)
+ON CONFLICT (slug) DO NOTHING;
+
+INSERT INTO project_skills (project_id, skill_id)
+SELECT p.id, s.id
+FROM (VALUES
+    ('kalai',              'html'),
+    ('kalai',              'css'),
+    ('kalai',              'woocommerce'),
+    ('kalai',              'full-stack-web'),
+    ('rgb-lamp',           'cmake'),
+    ('rgb-lamp',           'freecad'),
+    ('rgb-lamp',           'embedded-cpp'),
+    ('rgb-lamp',           'systems-programming'),
+    ('rgb-lamp',           '3d-printing'),
+    ('volumetric-display', 'cmake'),
+    ('volumetric-display', 'embedded-cpp'),
+    ('volumetric-display', 'systems-programming'),
+    ('portfolio-site',     'html'),
+    ('portfolio-site',     'css'),
+    ('portfolio-site',     'tailwind'),
+    ('portfolio-site',     'nginx'),
+    ('portfolio-site',     'cmake'),
+    ('portfolio-site',     'linux'),
+    ('portfolio-site',     'systems-programming'),
+    ('portfolio-site',     'full-stack-web'),
+    ('worldmap',           '3d-printing')
+) AS t(project_slug, skill_slug)
+JOIN projects p ON p.slug = t.project_slug
+JOIN skills   s ON s.slug = t.skill_slug
+ON CONFLICT DO NOTHING;
+
+COMMIT;
+```
+
+The new `cv.pdf` ships with the frontend image, nothing to do for it on the Pi.
 
 ## Open questions
 
-- none yet
+- Local docker was not reachable from this session (daemon stopped, user not in the
+  `docker` group), so step 8 waits on Lars starting it.

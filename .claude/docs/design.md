@@ -82,7 +82,20 @@ children included.
 - Every command name printed in the output is clickable and runs on click, so typing
   is never required.
 - Unknown input gets a friendly nudge toward `help`, never a unix error.
-- Unix forms are easter-egg aliases: `ls`, `cat`, `grep`, `neofetch`.
+- Unix forms are aliases: `ls`, `cat`, `grep`, `neofetch`, plus the shell basics
+  `history`, `man`, `echo`, `date`, `whoami` and `exit`. Tab completes command names
+  and their arguments (only on a non-empty line, so the keyboard can always tab out),
+  a typo is answered with the listed command it was closest to.
+- **Easter eggs are left out of `help`, `man` and typo hints**, and `help` admits they
+  exist. They live in `terminal/eggs.ts`: `sudo`, `rm`, `vim` and `:q`, `cowsay`,
+  `fortune`, `sl`, `ping`, `coffee` and friends. The konami code or `do a barrel roll`
+  spins the desktop, unless motion is turned down.
+- **`claude` dresses the terminal as Claude Code** (`terminal/claude.ts`). There is no
+  model, a Pi 5 with 8 GB cannot run one, and the copy says so. Real commands run as
+  `Terminal(...)` tool calls, `/help`, `/clear`, `/model`, `/cost` and `/exit` answer
+  locally, free text gets a canned reply that points at a real command or at `find`.
+  Its orange is the `claude` colour token and is used nowhere else. The bullet, the
+  elbow and the mascot are CSS and inline SVG, so the ASCII rule holds there too.
 - Commands resolve through a registry map. Input is never evaluated.
 - **No content is reachable only through the terminal.** Tiles and bar cover
   everything; the terminal is a bonus lens, never a gate.
