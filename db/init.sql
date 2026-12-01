@@ -227,8 +227,8 @@ INSERT INTO projects (id, slug, kind, company, start_year, end_year, title, shor
  'A Python generator for the logo on this site. The ring and the four petals are true circular arcs worked out from a few numbers, so no curve in it is placed by eye. The mark is one unbroken stroke, ordered so a draw-on animation never doubles back, which is how the logo here draws itself in. The favicon is the same mark on a dark tile. Every prompt says what its option moves, and colours are checked before they reach the SVG.',
  6),
 (6, 'digitect', 'work', 'Digitect', 2024, NULL, 'Software Developer',
- 'Java tooling that turns schema definitions into generated code.',
- 'Java development focused on tooling: turning schema definitions into generated code and taking the repetition out of data processing.',
+ 'Go development on EC-API-Design.',
+ 'Software development, mostly in Go, on EC-API-Design: a tool that keeps APIs in line with an enterprise architecture by modelling the data first and exporting the API contracts from those models, as OpenAPI, AsyncAPI, RAML or WSDL.',
  100);
 
 SELECT setval('projects_id_seq', (SELECT MAX(id) FROM projects) + 1);
@@ -277,6 +277,9 @@ FROM (VALUES
     ('worldmap',           'python'),
     ('worldmap',           '3d-printing'),
     ('logo',               'python'),
+    ('digitect',           'go'),
+    -- the job started in Java. It is kept as a tag only, so the Java chip and
+    -- projects --lang java still find it
     ('digitect',           'java')
 ) AS t(project_slug, skill_slug)
 JOIN projects p ON p.slug = t.project_slug
@@ -288,13 +291,8 @@ INSERT INTO project_links (project_id, link_type, label, url) VALUES
 (1, 'github', 'LqrsLT/RGB-led-Lamp', 'https://github.com/LqrsLT/RGB-led-Lamp'),
 (2, 'github', 'LqrsLT/VolumetricDisplay', 'https://github.com/LqrsLT/VolumetricDisplay'),
 (3, 'github', 'LqrsLT/Portfolio', 'https://github.com/LqrsLT/Portfolio'),
-(7, 'github', 'LqrsLT/Logo', 'https://github.com/LqrsLT/Logo');
-
--- What the job actually involves
-INSERT INTO project_bullets (project_id, bullet, sort_order) VALUES
-(6, 'Built tools that convert YAML definitions into Java classes', 0),
-(6, 'Automated repetitive data processing so it stopped being manual work', 1),
-(6, 'Worked inside an enterprise Java codebase alongside the team', 2);
+(7, 'github', 'LqrsLT/Logo', 'https://github.com/LqrsLT/Logo'),
+(6, 'link', 'ec-api-design.com', 'https://ec-api-design.com/en');
 
 -- Resume contact
 INSERT INTO resume_contact (id, email, location) VALUES

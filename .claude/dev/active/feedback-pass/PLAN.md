@@ -76,6 +76,29 @@ Lars, 2026-12-01, passing on feedback about the live site:
 - [x] r2.4 build, lint, tests (293). Rebuilding the docker frontend needs sudo, so
       Lars checks on vite at :5174 against the running backend and database
 
+## Round 3
+
+- **Digitect is current work.** Lars writes mostly Go now and works on EC-API-Design
+  (https://ec-api-design.com/en, sales through digitect.io): enterprise architecture
+  metadata is modelled as data, message models are cut from that, and API contracts
+  are exported as OpenAPI, AsyncAPI, RAML or WSDL. The copy says that much and no
+  more. Go gets tagged on the job, the site becomes its link.
+- **Java becomes a hidden experience**: out of the description and bullets, still a
+  tag on the job, so the Java chip and `projects --lang java` still find it.
+- **Whole input, not the first word.** `hello help` greeted and dropped `help`. A
+  command now says whether it takes anything after its name. One that does not, given
+  more, answers with "did you mean" offering the command and the next word if that
+  is a command. In claude mode the same input is free text instead.
+
+- [x] r3.1 Digitect copy, Go tag, link, pdf, migration re-tested (six tables equal to
+      the new seed, run twice)
+- [ ] r3.2 whole input check, tests
+- [ ] r3.3 ctrl+c gets you out of claude mode, the way Claude Code does it: it clears a
+      typed line, and on an empty one says to press it again, which leaves. `vim`
+      becomes a mode of its own where ctrl+c does not help: it prints vim's own
+      "Type :qa and press <Enter> to exit Vim", and only `:q` and friends get out.
+- [ ] r3.4 build, lint, tests, screenshot
+
 ## Decisions
 
 - The pdf's source lives in the repo now, so the next wording change is an html edit
@@ -111,8 +134,27 @@ UPDATE resume_education SET degree = replace(degree, 'Technische Informatica', '
 -- a full employee now, not an intern
 UPDATE projects SET title = 'Software Developer'
 WHERE slug = 'digitect' AND title = 'Software Developer Intern';
-UPDATE projects SET long_description = replace(long_description, 'Java internship focused', 'Java development focused')
+
+-- what the job is now: Go on EC-API-Design. Java stays a tag only.
+UPDATE projects SET
+    short_description = 'Go development on EC-API-Design.',
+    long_description = 'Software development, mostly in Go, on EC-API-Design: a tool that keeps APIs in line with an enterprise architecture by modelling the data first and exporting the API contracts from those models, as OpenAPI, AsyncAPI, RAML or WSDL.'
 WHERE slug = 'digitect';
+DELETE FROM project_bullets
+WHERE project_id = (SELECT id FROM projects WHERE slug = 'digitect')
+  AND bullet IN (
+    'Built tools that convert YAML definitions into Java classes',
+    'Automated repetitive data processing so it stopped being manual work',
+    'Worked inside an enterprise Java codebase alongside the team');
+
+INSERT INTO project_links (project_id, link_type, label, url)
+SELECT id, 'link', 'ec-api-design.com', 'https://ec-api-design.com/en'
+FROM projects
+WHERE slug = 'digitect'
+  AND NOT EXISTS (
+    SELECT 1 FROM project_links pl
+    JOIN projects p ON p.id = pl.project_id
+    WHERE p.slug = 'digitect' AND pl.url = 'https://ec-api-design.com/en');
 
 INSERT INTO skills (slug, name, kind, sort_order) VALUES
 ('html',        'HTML',         'language', 11),
@@ -148,7 +190,8 @@ FROM (VALUES
     ('portfolio-site',     'linux'),
     ('portfolio-site',     'systems-programming'),
     ('portfolio-site',     'full-stack-web'),
-    ('worldmap',           '3d-printing')
+    ('worldmap',           '3d-printing'),
+    ('digitect',           'go')
 ) AS t(project_slug, skill_slug)
 JOIN projects p ON p.slug = t.project_slug
 JOIN skills   s ON s.slug = t.skill_slug
