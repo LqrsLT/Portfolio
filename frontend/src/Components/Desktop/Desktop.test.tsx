@@ -161,7 +161,9 @@ describe('the skill filter', () => {
   it('lists the job behind a skill only used at work', async () => {
     render(<Desktop />);
     await waitFor(() => expect(rows()).toHaveLength(4));
-    expect(screen.queryByRole('button', { name: /^Developer Intern/ })).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: /^Developer Intern/ }),
+    ).toBeNull();
 
     fireEvent.click(await screen.findByRole('button', { name: /^Java/ }));
     await waitFor(() => expect(rows()).toHaveLength(0));
@@ -173,7 +175,9 @@ describe('the skill filter', () => {
 
   it('filters from the tags on an open project too', async () => {
     render(<Desktop />);
-    fireEvent.click((await screen.findAllByRole('button', { name: /^Flux/ }))[0]);
+    fireEvent.click(
+      (await screen.findAllByRole('button', { name: /^Flux/ }))[0],
+    );
 
     const tag = await screen.findByRole('button', {
       name: 'Python',

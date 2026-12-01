@@ -1,5 +1,6 @@
 import { isAbort } from './abort';
-import { COMMANDS } from './registry';
+import { COMMANDS, ORDER } from './registry';
+import { suggest } from './suggest';
 import {
   cmd,
   line,
@@ -40,18 +41,24 @@ export function resolve(
   name: string,
   registry: Record<string, Command> = COMMANDS,
 ): Command | undefined {
-  return registry[name];
+  // own keys only, or "constructor" would find Object's
+  return Object.hasOwn(registry, name) ? registry[name] : undefined;
 }
 
-function unknown(name: string): CommandResult {
+function unknown(name: string, rest: string): CommandResult {
+  // only listed commands are offered, a typo should not give an easter egg away
+  const near = suggest(name, ORDER);
+  const retyped = near && (rest ? `${near} ${rest}` : near);
   return {
     lines: [
       line(text(`I do not know "${name}".`)),
-      line(
-        text('Try '),
-        cmd('help'),
-        text(' to see what this terminal understands.'),
-      ),
+      retyped
+        ? line(text('Did you mean '), cmd(retyped), text('?'))
+        : line(
+            text('Try '),
+            cmd('help'),
+            text(' to see what this terminal understands.'),
+          ),
     ],
   };
 }
@@ -59,6 +66,7 @@ function unknown(name: string): CommandResult {
 export interface RunDeps {
   api: CommandApi;
   actions: CommandActions;
+  history?: readonly string[];
   signal?: AbortSignal;
   registry?: Record<string, Command>;
 }
@@ -66,7 +74,7 @@ export interface RunDeps {
 // Returns null for empty input so the shell can echo the prompt and stop there.
 export async function runInput(
   input: string,
-  { api, actions, signal, registry }: RunDeps,
+  { api, actions, history, signal, registry }: RunDeps,
 ): Promise<CommandResult | null> {
   const parsed = parse(input);
   if (!parsed) {
@@ -75,7 +83,7 @@ export async function runInput(
 
   const command = resolve(parsed.name, registry);
   if (!command) {
-    return unknown(parsed.name);
+    return unknown(parsed.name, parsed.rest);
   }
 
   try {
@@ -84,6 +92,7 @@ export async function runInput(
       actions,
       args: parsed.args,
       rest: parsed.rest,
+      history,
       signal,
     });
   } catch (cause) {

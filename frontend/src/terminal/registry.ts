@@ -1,8 +1,9 @@
-import type { Host, Project } from '../api/types';
+import type { Host, Project, ProjectSkill } from '../api/types';
 import { CV_PDF, CV_PDF_AVAILABLE } from '../assets';
 import { visibleSkills } from '../windows/visibleSkills';
 import { yearRange } from '../windows/years';
 import { isAbort } from './abort';
+import { EGGS } from './eggs';
 import { hostFacts } from './host';
 import {
   byLanguage,
@@ -26,12 +27,23 @@ const GITHUB_URL = 'https://github.com/LqrsLT';
 
 const LOGO = ['  _    _____', ' | |  |_   _|', ' | |__  | |', ' |____| |_|'];
 
-function listSkills(names: string[]): Line[] {
+// Each name runs the project filter for that skill, so the list is a way in too.
+function listSkills(
+  skills: readonly Pick<ProjectSkill, 'slug' | 'name'>[],
+): Line[] {
   // one line per handful, so a long list still reads in a narrow terminal
   const perLine = 4;
   const lines: Line[] = [];
-  for (let i = 0; i < names.length; i += perLine) {
-    lines.push(line(text(names.slice(i, i + perLine).join(', '))));
+  for (let i = 0; i < skills.length; i += perLine) {
+    const row = skills.slice(i, i + perLine);
+    lines.push(
+      line(
+        ...row.flatMap((skill, at) => [
+          cmd(`projects --lang ${skill.slug}`, skill.name),
+          ...(at < row.length - 1 ? [text(', ')] : []),
+        ]),
+      ),
+    );
   }
   return lines;
 }
@@ -52,6 +64,10 @@ const help: Command = {
             text(`${' '.repeat(width - c.name.length + 2)}${c.summary}`),
           ),
         ),
+        blank(),
+        line(
+          text('tab completes, ctrl+l clears. not every command is listed.'),
+        ),
       ],
     };
   },
@@ -66,7 +82,8 @@ const about: Command = {
   },
 };
 
-// One row per project, titles clickable, columns lined up on the widest title.
+// One row per project, titles clickable, columns lined up on the widest title. The
+// domains are left off, the row is about what it is built with.
 function projectRows(found: Project[]): Line[] {
   const width = Math.max(...found.map((p) => p.title.length));
   return found.map((p) =>
@@ -74,7 +91,10 @@ function projectRows(found: Project[]): Line[] {
       text('  '),
       cmd(`open ${p.slug}`, p.title),
       text(
-        `${' '.repeat(width - p.title.length + 2)}${p.skills.map((s) => s.name).join(', ')}`,
+        `${' '.repeat(width - p.title.length + 2)}${p.skills
+          .filter((s) => s.kind !== 'domain')
+          .map((s) => s.name)
+          .join(', ')}`,
       ),
     ),
   );
@@ -83,18 +103,19 @@ function projectRows(found: Project[]): Line[] {
 const projects: Command = {
   name: 'projects',
   summary: 'what Lars has built, --lang filters',
+  usage: 'projects [--lang <skill>]',
   run: async ({ api, args, signal }) => {
+    const all = await api.fetchProjects(signal);
     // the jobs live in the same table, and `cv` is where they belong
-    const data = (await api.fetchProjects(signal)).filter(
-      (p) => p.kind !== 'work',
-    );
+    const data = all.filter((p) => p.kind !== 'work');
     if (data.length === 0) {
       return { lines: [line(text('No projects to show yet.'))] };
     }
 
     const language = languageFlag(args);
     if (language !== null) {
-      const found = byLanguage(data, language);
+      // a filter takes the jobs too, or a skill only used at work finds nothing
+      const found = byLanguage(all, language);
       if (found.length === 0) {
         return {
           lines: [
@@ -137,6 +158,7 @@ const projects: Command = {
 const find: Command = {
   name: 'find',
   summary: 'search the projects, skills and cv',
+  usage: 'find <word>',
   run: async ({ api, args, signal }) => {
     const term = args.join(' ').trim();
     if (!term) {
@@ -171,9 +193,7 @@ const find: Command = {
       }
       lines.push(
         line(text('skills')),
-        ...listSkills(foundSkills.map((s) => s.name)).map((l) =>
-          line(text('  '), ...l.segments),
-        ),
+        ...listSkills(foundSkills).map((l) => line(text('  '), ...l.segments)),
       );
     }
     if (foundCv.length > 0) {
@@ -207,6 +227,7 @@ const find: Command = {
 const open: Command = {
   name: 'open',
   summary: 'open one project',
+  usage: 'open <project>',
   run: async ({ api, actions, args, signal }) => {
     const slug = args[0];
     if (!slug) {
@@ -237,7 +258,16 @@ const skills: Command = {
   summary: 'the tools Lars works in',
   run: async ({ api, signal }) => {
     const data = await api.fetchSkills(signal);
-    return { lines: listSkills(visibleSkills(data).map((s) => s.name)) };
+    // a skill nothing carries would filter to an empty list, so it stays plain
+    const shown = visibleSkills(data);
+    return {
+      lines: [
+        ...listSkills(shown.filter((s) => s.projectCount > 0)),
+        ...shown
+          .filter((s) => s.projectCount === 0)
+          .map((s) => line(text(s.name))),
+      ],
+    };
   },
 };
 
@@ -328,6 +358,91 @@ const clear: Command = {
   run: () => ({ lines: [], clear: true }),
 };
 
+const history: Command = {
+  name: 'history',
+  summary: 'what you ran so far',
+  run: ({ history: past = [] }) => {
+    if (past.length === 0) {
+      return {
+        lines: [line(text('Nothing yet. This is your first command.'))],
+      };
+    }
+    const width = String(past.length).length;
+    return {
+      lines: past.map((input, i) =>
+        line(text(`${String(i + 1).padStart(width)}  `), cmd(input)),
+      ),
+    };
+  },
+};
+
+const man: Command = {
+  name: 'man',
+  summary: 'what a command does',
+  usage: 'man <command>',
+  run: ({ args }) => {
+    const name = args[0];
+    if (!name) {
+      return {
+        lines: [
+          line(text('What manual page do you want? Try '), cmd('man find')),
+        ],
+      };
+    }
+    // the hidden ones stay hidden
+    const command = ORDER.includes(name) ? COMMANDS[name] : undefined;
+    if (!command) {
+      return { lines: [line(text(`No manual entry for ${name}.`))] };
+    }
+    return {
+      lines: [
+        line(text('NAME')),
+        line(text('    '), cmd(command.name), text(` - ${command.summary}`)),
+        ...(command.usage
+          ? [blank(), line(text('USAGE')), line(text(`    ${command.usage}`))]
+          : []),
+      ],
+    };
+  },
+};
+
+const echo: Command = {
+  name: 'echo',
+  summary: 'say it back',
+  usage: 'echo <anything>',
+  run: ({ rest }) => ({ lines: [line(text(rest))] }),
+};
+
+const date: Command = {
+  name: 'date',
+  summary: 'the time where you are',
+  run: () => ({ lines: [line(text(new Date().toString()))] }),
+};
+
+const whoami: Command = {
+  name: 'whoami',
+  summary: 'who you are logged in as',
+  run: () => ({
+    lines: [
+      line(text('guest')),
+      line(
+        text('Lars is the one who built this, see '),
+        cmd('about'),
+        text('.'),
+      ),
+    ],
+  }),
+};
+
+const exit: Command = {
+  name: 'exit',
+  summary: 'close the terminal',
+  run: ({ actions }) => {
+    actions.closeTerminal();
+    return { lines: [line(text('logout'))] };
+  },
+};
+
 const ls: Command = {
   name: 'ls',
   summary: 'list projects',
@@ -343,6 +458,7 @@ const grep: Command = {
 const cat: Command = {
   name: 'cat',
   summary: 'print about or cv',
+  usage: 'cat [about | cv]',
   run: (ctx: CommandContext) => {
     const what = ctx.args[0];
     if (what === 'cv') {
@@ -395,6 +511,7 @@ const neofetch: Command = {
 };
 
 export const COMMANDS: Record<string, Command> = {
+  ...EGGS,
   help,
   about,
   projects,
@@ -404,8 +521,14 @@ export const COMMANDS: Record<string, Command> = {
   contact,
   host,
   clear,
+  history,
   open,
   admin,
+  man,
+  echo,
+  date,
+  whoami,
+  exit,
   ls,
   grep,
   cat,
@@ -413,7 +536,8 @@ export const COMMANDS: Record<string, Command> = {
 };
 
 // help prints in this order, not the object's: content commands first, then the
-// unix forms and the joke. Exported so a client that drops one can reuse it.
+// shell ones and the unix forms. Anything left out is an easter egg. Exported so a
+// client that drops one can reuse it.
 export const ORDER: readonly string[] = [
   'help',
   'about',
@@ -423,8 +547,14 @@ export const ORDER: readonly string[] = [
   'cv',
   'contact',
   'host',
-  'clear',
   'open',
+  'clear',
+  'history',
+  'man',
+  'echo',
+  'date',
+  'whoami',
+  'exit',
   'ls',
   'grep',
   'cat',

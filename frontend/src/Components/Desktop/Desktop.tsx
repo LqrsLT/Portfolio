@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Bar from '../Bar/Bar';
 import Seams from '../Seams/Seams';
 import Terminal from '../Terminal/Terminal';
@@ -11,6 +11,7 @@ import Projects from '../../windows/Projects';
 import Skills from '../../windows/Skills';
 import { useContainerSize } from '../../state/useContainerSize';
 import { useIsDesktop } from '../../state/useIsDesktop';
+import { useKonami } from '../../state/useKonami';
 import { usePrefersReducedMotion } from '../../state/usePrefersReducedMotion';
 import { WmProvider } from '../../state/WmProvider';
 import { useWm } from '../../state/wmContext';
@@ -109,7 +110,7 @@ function windowContent(
   }
 }
 
-function Desk() {
+function Desk({ onBarrelRoll }: { onBarrelRoll: () => void }) {
   const { state, dispatch } = useWm();
   const reducedMotion = usePrefersReducedMotion();
   const { ref, element, size } = useContainerSize<HTMLDivElement>();
@@ -151,8 +152,10 @@ function Desk() {
     () => ({
       openProject: (slug: string) => dispatch({ type: 'OPEN_DETAIL', slug }),
       openAdmin: () => dispatch({ type: 'OPEN_ADMIN' }),
+      closeTerminal: () => dispatch({ type: 'CLOSE_TERMINAL' }),
+      barrelRoll: onBarrelRoll,
     }),
-    [dispatch],
+    [dispatch, onBarrelRoll],
   );
 
   // a view of the content, not layout, so it is not persisted
@@ -494,6 +497,15 @@ function Desk() {
 }
 function DesktopInner() {
   const { state, dispatch } = useWm();
+  const reducedMotion = usePrefersReducedMotion();
+  const [rolling, setRolling] = useState(false);
+  // with motion turned down there is nothing to show, so it does not start
+  const barrelRoll = useCallback(() => {
+    if (!reducedMotion) {
+      setRolling(true);
+    }
+  }, [reducedMotion]);
+  useKonami(barrelRoll);
 
   // The hash opens a project and is then spent. One slug cannot mirror a grid that
   // holds several and remembers itself.
@@ -513,7 +525,15 @@ function DesktopInner() {
   }, [dispatch]);
 
   return (
-    <main className="flex h-dvh flex-col">
+    <main
+      className={`flex h-dvh flex-col ${rolling ? 'animate-barrel-roll' : ''}`}
+      // the windows run animations of their own, and those bubble up here too
+      onAnimationEnd={(e) => {
+        if (e.target === e.currentTarget) {
+          setRolling(false);
+        }
+      }}
+    >
       <Bar
         terminalOpen={state.terminalOpen}
         onTerminal={() =>
@@ -522,7 +542,7 @@ function DesktopInner() {
           })
         }
       />
-      <Desk />
+      <Desk onBarrelRoll={barrelRoll} />
     </main>
   );
 }

@@ -11,9 +11,14 @@ export interface Line {
   segments: Segment[];
 }
 
+// The plain shell, or the one dressed up as Claude Code. Same commands in both.
+export type TerminalMode = 'shell' | 'claude';
+
 export interface CommandResult {
   lines: Line[];
   clear?: boolean;
+  // the shell switches to this once the lines are printed
+  mode?: TerminalMode;
 }
 
 // The core never imports the api client or the reducer, so tests hand it stubs.
@@ -28,6 +33,8 @@ export interface CommandApi {
 export interface CommandActions {
   openProject: (slug: string) => void;
   openAdmin: () => void;
+  closeTerminal: () => void;
+  barrelRoll: () => void;
 }
 
 export interface CommandContext {
@@ -36,12 +43,16 @@ export interface CommandContext {
   args: string[];
   // the input after the command word, case and spacing untouched
   rest: string;
+  // what the visitor ran before this, oldest first
+  history?: readonly string[];
   signal?: AbortSignal;
 }
 
 export interface Command {
   name: string;
   summary: string;
+  // how to call it, for man, when it takes anything
+  usage?: string;
   run: (ctx: CommandContext) => Promise<CommandResult> | CommandResult;
 }
 
