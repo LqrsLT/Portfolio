@@ -92,12 +92,13 @@ Lars, 2026-12-01, passing on feedback about the live site:
 
 - [x] r3.1 Digitect copy, Go tag, link, pdf, migration re-tested (six tables equal to
       the new seed, run twice)
-- [ ] r3.2 whole input check, tests
-- [ ] r3.3 ctrl+c gets you out of claude mode, the way Claude Code does it: it clears a
+- [x] r3.2 whole input check, tests
+- [x] r3.3 ctrl+c gets you out of claude mode, the way Claude Code does it: it clears a
       typed line, and on an empty one says to press it again, which leaves. `vim`
       becomes a mode of its own where ctrl+c does not help: it prints vim's own
       "Type :qa and press <Enter> to exit Vim", and only `:q` and friends get out.
-- [ ] r3.4 build, lint, tests, screenshot
+- [x] r3.4 build, lint, tests (302), screenshot of `hello help`, vim with ctrl+c,
+      `exit` and `:q`, and the claude exit hint
 
 ## Decisions
 

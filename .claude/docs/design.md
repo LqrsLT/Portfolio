@@ -87,15 +87,21 @@ children included.
   (2026-12-01), every listed command has to show some of the site. Tab completes
   command names and their arguments (only on a non-empty line, so the keyboard can
   always tab out), a typo is answered with the listed command it was closest to.
+- **The whole input counts, not the first word.** A command says whether it takes
+  anything after its name (`takesArgs`). One that does not, given more, is not run
+  with the rest dropped: `hello help` answers "did you mean hello or help". In claude
+  mode the same input is a question instead.
 - **Easter eggs are left out of `help`, `man` and typo hints**, and `help` admits they
   exist. They live in `terminal/eggs.ts`: `sudo`, `rm`, `vim` and `:q`, `cowsay`,
-  `fortune`, `sl`, `ping`, `coffee` and friends. The konami code or `do a barrel roll`
+  `fortune`, `sl`, `ping`, `coffee` and friends. `vim` is a mode of its own: only a
+  quit gets out, ctrl+c gets vim's own "Type :qa and press <Enter> to exit Vim". The konami code or `do a barrel roll`
   spins the desktop, unless motion is turned down.
 - **`claude` dresses the terminal as Claude Code** (`terminal/claude.ts`). There is no
   model, a Pi 5 with 8 GB cannot run one, and the copy says so. Real commands run as
   `Terminal(...)` tool calls, `/help`, `/clear`, `/model`, `/cost` and `/exit` answer
   locally, free text gets a canned reply that points at a real command or at `find`.
-  Its orange is the `claude` colour token and is used nowhere else. The bullet, the
+  ctrl+c clears a typed line, and on an empty one asks for a second press, which
+  leaves. Its orange is the `claude` colour token and is used nowhere else. The bullet, the
   elbow and the mascot are CSS and inline SVG, so the ASCII rule holds there too.
 - Commands resolve through a registry map. Input is never evaluated.
 - **No content is reachable only through the terminal.** Tiles and bar cover
