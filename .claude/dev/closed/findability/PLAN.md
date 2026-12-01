@@ -67,9 +67,9 @@ Lars's, outside the repo:
 - [x] **10. Google Search Console and Bing Webmaster Tools.** Verify the domain with a
       DNS TXT record in Cloudflare, submit `https://larstokkie.com/sitemap.xml`, ask
       for indexing.
-- [ ] **11. Links in.** Put larstokkie.com as the website on the GitHub profile and
+- [x] **11. Links in.** Put larstokkie.com as the website on the GitHub profile and
       LinkedIn, and in the README of the repos the site lists. For a personal site
-      these are most of the backlinks it will ever have. GitHub done, LinkedIn open.
+      these are most of the backlinks it will ever have.
 - [x] **12. Pull and rebuild on the Pi** after the PR is merged and released.
 
 ## Built, 2026-11-30, PR #11
@@ -86,7 +86,8 @@ backend and the branch nginx config: every new path answers with its own content
 - GitHub: website and bio on the profile, homepage field on Portfolio, Logo,
   RGB-led-Lamp and VolumetricDisplay, and a link in each of their READMEs and the
   profile README (Portfolio's through #17 and release #18).
-- Still open: LinkedIn, and a credit link on rijschoolkalai.nl if Karim agrees.
+- LinkedIn: website in the contact info.
+- Still open: a credit link on rijschoolkalai.nl if Karim agrees.
 
 ## Not doing, with the reason
 
