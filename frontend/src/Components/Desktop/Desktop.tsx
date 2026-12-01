@@ -152,7 +152,6 @@ function Desk({ onBarrelRoll }: { onBarrelRoll: () => void }) {
     () => ({
       openProject: (slug: string) => dispatch({ type: 'OPEN_DETAIL', slug }),
       openAdmin: () => dispatch({ type: 'OPEN_ADMIN' }),
-      closeTerminal: () => dispatch({ type: 'CLOSE_TERMINAL' }),
       barrelRoll: onBarrelRoll,
     }),
     [dispatch, onBarrelRoll],

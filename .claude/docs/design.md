@@ -82,10 +82,11 @@ children included.
 - Every command name printed in the output is clickable and runs on click, so typing
   is never required.
 - Unknown input gets a friendly nudge toward `help`, never a unix error.
-- Unix forms are aliases: `ls`, `cat`, `grep`, `neofetch`, plus the shell basics
-  `history`, `man`, `echo`, `date`, `whoami` and `exit`. Tab completes command names
-  and their arguments (only on a non-empty line, so the keyboard can always tab out),
-  a typo is answered with the listed command it was closest to.
+- Unix forms are aliases: `ls`, `cat`, `grep`, `neofetch`. No more listed commands
+  than that: shell filler like `echo` or `whoami` was tried and taken out again
+  (2026-12-01), every listed command has to show some of the site. Tab completes
+  command names and their arguments (only on a non-empty line, so the keyboard can
+  always tab out), a typo is answered with the listed command it was closest to.
 - **Easter eggs are left out of `help`, `man` and typo hints**, and `help` admits they
   exist. They live in `terminal/eggs.ts`: `sudo`, `rm`, `vim` and `:q`, `cowsay`,
   `fortune`, `sl`, `ping`, `coffee` and friends. The konami code or `do a barrel roll`

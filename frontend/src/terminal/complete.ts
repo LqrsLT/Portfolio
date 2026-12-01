@@ -45,14 +45,11 @@ export function complete(
 // so the shell hands them in once it has them.
 export function argumentsFor(
   command: string,
-  commands: readonly string[],
   slugs: readonly string[],
 ): readonly string[] {
   switch (command) {
     case 'open':
       return slugs;
-    case 'man':
-      return commands;
     case 'cat':
       return ['about', 'cv'];
     case 'projects':

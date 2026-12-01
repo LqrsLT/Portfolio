@@ -106,7 +106,6 @@ function deps(
     actions: {
       openProject: vi.fn(),
       openAdmin: vi.fn(),
-      closeTerminal: vi.fn(),
       barrelRoll: vi.fn(),
       ...actionOverrides,
     },
@@ -208,14 +207,8 @@ describe('runInput', () => {
       'cv',
       'contact',
       'host',
-      'open',
       'clear',
-      'history',
-      'man',
-      'echo',
-      'date',
-      'whoami',
-      'exit',
+      'open',
       'ls',
       'grep',
       'cat',
@@ -332,10 +325,26 @@ describe('runInput', () => {
   it('prints the cv, offering the pdf only when the build found one', async () => {
     const result = await runInput('cv', deps());
     expect(flatten(result)).toContain('Developer, Somewhere');
+    expect(flatten(result)).toContain('- a bullet');
     const offered = segments(result).some(
       (segment) => 'href' in segment && segment.href === '/cv.pdf',
     );
     expect(offered).toBe(CV_PDF_AVAILABLE);
+  });
+
+  it('lays the cv out in sections that wrap in their own column', async () => {
+    const lines = (await runInput('cv', deps()))?.lines ?? [];
+    const headings = lines
+      .filter((l) => l.muted)
+      .map((l) => l.segments[0].text);
+    expect(headings).toEqual(['about', 'experience', 'education']);
+
+    const job = lines.find((l) => l.segments[0]?.text.includes('Somewhere'));
+    // "  2024-2026  " is where the title starts, and where it wraps to
+    expect(job?.indent).toBe(13);
+    expect(job?.segments[0].text.indexOf('Developer')).toBe(13);
+    const bullet = lines.find((l) => l.segments[0]?.text.includes('a bullet'));
+    expect(bullet?.indent).toBe(15);
   });
 
   it('prints contact details as links', async () => {
@@ -442,7 +451,7 @@ describe('runInput', () => {
   });
 });
 
-describe('the shell commands', () => {
+describe('hints and links', () => {
   it('offers the command a typo was close to, arguments kept', async () => {
     expect(
       segments(await runInput('projetcs --lang cpp', deps())),
@@ -464,40 +473,6 @@ describe('the shell commands', () => {
       text: 'C++',
       run: 'projects --lang cpp',
     });
-  });
-
-  it('lists the history, each entry runnable again', async () => {
-    const result = await runInput('history', {
-      ...deps(),
-      history: ['about', 'find esp32'],
-    });
-    expect(flatten(result)).toContain('2  find esp32');
-    expect(segments(result)).toContainEqual({
-      kind: 'command',
-      text: 'find esp32',
-      run: 'find esp32',
-    });
-  });
-
-  it('prints a manual page for listed commands only', async () => {
-    const out = flatten(await runInput('man projects', deps()));
-    expect(out).toContain('what Lars has built');
-    expect(out).toContain('projects [--lang <skill>]');
-    expect(flatten(await runInput('man sudo', deps()))).toContain(
-      'No manual entry for sudo',
-    );
-  });
-
-  it('echoes with the case it was typed in', async () => {
-    expect(flatten(await runInput('echo Hello There', deps()))).toBe(
-      'Hello There',
-    );
-  });
-
-  it('closes the terminal on exit', async () => {
-    const d = deps();
-    await runInput('exit', d);
-    expect(d.actions.closeTerminal).toHaveBeenCalled();
   });
 });
 

@@ -66,7 +66,6 @@ function unknown(name: string, rest: string): CommandResult {
 export interface RunDeps {
   api: CommandApi;
   actions: CommandActions;
-  history?: readonly string[];
   signal?: AbortSignal;
   registry?: Record<string, Command>;
 }
@@ -74,7 +73,7 @@ export interface RunDeps {
 // Returns null for empty input so the shell can echo the prompt and stop there.
 export async function runInput(
   input: string,
-  { api, actions, history, signal, registry }: RunDeps,
+  { api, actions, signal, registry }: RunDeps,
 ): Promise<CommandResult | null> {
   const parsed = parse(input);
   if (!parsed) {
@@ -92,7 +91,6 @@ export async function runInput(
       actions,
       args: parsed.args,
       rest: parsed.rest,
-      history,
       signal,
     });
   } catch (cause) {

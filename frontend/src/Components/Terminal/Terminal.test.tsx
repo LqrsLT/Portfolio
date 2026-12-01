@@ -47,7 +47,6 @@ function actions() {
   return {
     openProject: vi.fn(),
     openAdmin: vi.fn(),
-    closeTerminal: vi.fn(),
     barrelRoll: vi.fn(),
   };
 }
@@ -127,13 +126,6 @@ describe('Terminal', () => {
     expect(tab.defaultPrevented).toBe(false);
   });
 
-  it('closes itself on exit', async () => {
-    const a = actions();
-    render(<Terminal actions={a} />);
-    type('exit');
-    await waitFor(() => expect(a.closeTerminal).toHaveBeenCalled());
-  });
-
   it('turns into claude code and back', async () => {
     render(<Terminal actions={actions()} />);
     type('claude');
@@ -152,6 +144,18 @@ describe('Terminal', () => {
     await waitFor(() =>
       expect(screen.getByPlaceholderText('help')).toBeDefined(),
     );
+  });
+
+  it('lists what ran before claude opened, not what came after', async () => {
+    render(<Terminal actions={actions()} />);
+    type('about');
+    await screen.findByText('Hi, I am Lars.');
+    type('claude');
+    await screen.findByText('Welcome back, guest!');
+    type('projects');
+    await screen.findByText('(projects)');
+    expect(screen.getAllByRole('button', { name: 'about' })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'projects' })).toBeNull();
   });
 
   it('answers free text in claude mode without a model', async () => {

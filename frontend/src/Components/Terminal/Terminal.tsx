@@ -47,8 +47,8 @@ interface Block {
   mode: TerminalMode;
   // claude mode: the command shown as a tool call
   call?: string;
-  // claude mode: the welcome box
-  banner?: boolean;
+  // claude mode: the welcome box, with what was run before it opened
+  banner?: readonly string[];
   interrupted?: boolean;
   expanded?: boolean;
 }
@@ -118,21 +118,23 @@ function Lines({
   return (
     <>
       {lines.map((l, li) => (
-        <p key={li} className="min-h-4 whitespace-pre-wrap text-stroke/80">
+        <p
+          key={li}
+          className={`min-h-4 whitespace-pre-wrap ${
+            l.muted ? 'text-stroke/60' : 'text-stroke/80'
+          }`}
+          // a hanging indent, so a wrapped line keeps to its column
+          style={
+            l.indent
+              ? { paddingLeft: `${l.indent}ch`, textIndent: `-${l.indent}ch` }
+              : undefined
+          }
+        >
           {l.segments.map((segment, si) => (
             <SegmentView key={si} segment={segment} onRun={onRun} />
           ))}
         </p>
       ))}
-    </>
-  );
-}
-
-function Prompt() {
-  return (
-    <>
-      <span className="text-accent">guest@portfolio</span>
-      <span className="text-stroke/70">:~$ </span>
     </>
   );
 }
@@ -209,7 +211,11 @@ export default function Terminal({ actions, focusInput }: TerminalProps) {
       setBlocks((b) => [
         ...b,
         { input: raw, lines: [], mode },
-        { lines: [], mode: 'claude', banner: true },
+        {
+          lines: [],
+          mode: 'claude',
+          banner: past.slice(-RECENT_COUNT).reverse(),
+        },
       ]);
     } else {
       print({ input: raw, lines: result.lines, mode, call: result.call });
@@ -229,7 +235,6 @@ export default function Terminal({ actions, focusInput }: TerminalProps) {
     if (mode === 'claude' && !raw.trim()) {
       return;
     }
-    const history = past;
     if (raw.trim()) {
       setPast((p) => [...p, raw]);
     }
@@ -240,7 +245,7 @@ export default function Terminal({ actions, focusInput }: TerminalProps) {
     setBusy(true);
 
     try {
-      const deps = { api: API, actions, history, signal: controller.signal };
+      const deps = { api: API, actions, signal: controller.signal };
       let result;
       if (mode === 'claude') {
         // slash commands answer at once, the rest gets a moment of fake thought
@@ -305,9 +310,7 @@ export default function Terminal({ actions, focusInput }: TerminalProps) {
     const command = input.split(' ')[0].toLowerCase();
     const slugs =
       command === 'open' && input.includes(' ') ? await loadSlugs() : [];
-    const done = complete(input, names, (name) =>
-      argumentsFor(name, ORDER, slugs),
-    );
+    const done = complete(input, names, (name) => argumentsFor(name, slugs));
     setInput(done.value);
     if (done.options.length > 0) {
       const head = input.split(' ').slice(0, -1).concat('').join(' ');
@@ -407,7 +410,7 @@ export default function Terminal({ actions, focusInput }: TerminalProps) {
     <>
       {block.input !== undefined && (
         <p className="whitespace-pre-wrap text-stroke/70">
-          <Prompt />
+          <span className="text-accent">$ </span>
           {block.input}
           {block.interrupted && '^C'}
         </p>
@@ -421,12 +424,9 @@ export default function Terminal({ actions, focusInput }: TerminalProps) {
       return (
         <ClaudeWelcome
           help={<SegmentView segment={cmd('/help')} onRun={onRun} />}
-          recent={past
-            .slice(-RECENT_COUNT)
-            .reverse()
-            .map((entry) => (
-              <SegmentView key={entry} segment={cmd(entry)} onRun={onRun} />
-            ))}
+          recent={block.banner.map((entry) => (
+            <SegmentView key={entry} segment={cmd(entry)} onRun={onRun} />
+          ))}
         />
       );
     }
@@ -500,7 +500,10 @@ export default function Terminal({ actions, focusInput }: TerminalProps) {
         className="wm-scrollbar flex min-h-0 flex-1 flex-col gap-2 overflow-auto"
       >
         {blocks.map((block, bi) => (
-          <div key={bi} className="flex flex-col gap-1">
+          <div
+            key={bi}
+            className={`flex flex-col ${block.mode === 'claude' ? 'gap-1' : ''}`}
+          >
             {block.mode === 'claude'
               ? claudeBlock(block, bi)
               : shellBlock(block)}
@@ -544,8 +547,8 @@ export default function Terminal({ actions, focusInput }: TerminalProps) {
         </div>
       ) : (
         <div className="flex items-center gap-2 border-t border-stroke/20 pt-2">
-          <span aria-hidden="true" className="shrink-0">
-            <Prompt />
+          <span aria-hidden="true" className="text-accent">
+            $
           </span>
           <input
             ref={inputRef}

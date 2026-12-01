@@ -103,7 +103,6 @@ function projectRows(found: Project[]): Line[] {
 const projects: Command = {
   name: 'projects',
   summary: 'what Lars has built, --lang filters',
-  usage: 'projects [--lang <skill>]',
   run: async ({ api, args, signal }) => {
     const all = await api.fetchProjects(signal);
     // the jobs live in the same table, and `cv` is where they belong
@@ -158,7 +157,6 @@ const projects: Command = {
 const find: Command = {
   name: 'find',
   summary: 'search the projects, skills and cv',
-  usage: 'find <word>',
   run: async ({ api, args, signal }) => {
     const term = args.join(' ').trim();
     if (!term) {
@@ -227,7 +225,6 @@ const find: Command = {
 const open: Command = {
   name: 'open',
   summary: 'open one project',
-  usage: 'open <project>',
   run: async ({ api, actions, args, signal }) => {
     const slug = args[0];
     if (!slug) {
@@ -271,32 +268,62 @@ const skills: Command = {
   },
 };
 
+// Text that wraps under its own first character instead of back at the margin.
+function hanging(indent: number, value: string): Line {
+  return { ...line(text(`${' '.repeat(indent)}${value}`)), indent };
+}
+
+function heading(title: string): Line {
+  return { ...line(text(title)), muted: true };
+}
+
 const cv: Command = {
   name: 'cv',
   summary: 'experience and education',
   run: async ({ api, signal }) => {
     const data = await api.fetchCv(signal);
+    const years = [...data.experience, ...data.education].map((entry) =>
+      yearRange(entry.startYear, entry.endYear),
+    );
+    const yearWidth = Math.max(0, ...years.map((y) => y.length));
+    // two spaces in, the years, two spaces, then the column everything lines up on
+    const column = yearWidth + 4;
+    const dated = (startYear: number | null, endYear: number | null) =>
+      `  ${yearRange(startYear, endYear).padEnd(yearWidth)}  `;
+
     return {
       lines: [
-        line(text(data.profile)),
+        heading('about'),
+        hanging(2, data.profile),
         blank(),
-        ...data.experience.map((job) =>
-          line(
+        heading('experience'),
+        ...data.experience.flatMap((job) => [
+          {
+            ...line(
+              text(
+                `${dated(job.startYear, job.endYear)}${
+                  job.company ? `${job.title}, ${job.company}` : job.title
+                }`,
+              ),
+            ),
+            indent: column,
+          },
+          ...(job.description ? [hanging(column, job.description)] : []),
+          ...job.bullets.map((bullet) => ({
+            ...hanging(column, `- ${bullet}`),
+            indent: column + 2,
+          })),
+        ]),
+        blank(),
+        heading('education'),
+        ...data.education.map((school) => ({
+          ...line(
             text(
-              `  ${yearRange(job.startYear, job.endYear)}  ${
-                job.company ? `${job.title}, ${job.company}` : job.title
-              }`,
+              `${dated(school.startYear, school.endYear)}${school.degree}, ${school.school}`,
             ),
           ),
-        ),
-        blank(),
-        ...data.education.map((school) =>
-          line(
-            text(
-              `  ${yearRange(school.startYear, school.endYear)}  ${school.degree}, ${school.school}`,
-            ),
-          ),
-        ),
+          indent: column,
+        })),
         // nothing to offer until the pdf is in the repo
         ...(CV_PDF_AVAILABLE
           ? [blank(), line(link('download the pdf', CV_PDF))]
@@ -358,91 +385,6 @@ const clear: Command = {
   run: () => ({ lines: [], clear: true }),
 };
 
-const history: Command = {
-  name: 'history',
-  summary: 'what you ran so far',
-  run: ({ history: past = [] }) => {
-    if (past.length === 0) {
-      return {
-        lines: [line(text('Nothing yet. This is your first command.'))],
-      };
-    }
-    const width = String(past.length).length;
-    return {
-      lines: past.map((input, i) =>
-        line(text(`${String(i + 1).padStart(width)}  `), cmd(input)),
-      ),
-    };
-  },
-};
-
-const man: Command = {
-  name: 'man',
-  summary: 'what a command does',
-  usage: 'man <command>',
-  run: ({ args }) => {
-    const name = args[0];
-    if (!name) {
-      return {
-        lines: [
-          line(text('What manual page do you want? Try '), cmd('man find')),
-        ],
-      };
-    }
-    // the hidden ones stay hidden
-    const command = ORDER.includes(name) ? COMMANDS[name] : undefined;
-    if (!command) {
-      return { lines: [line(text(`No manual entry for ${name}.`))] };
-    }
-    return {
-      lines: [
-        line(text('NAME')),
-        line(text('    '), cmd(command.name), text(` - ${command.summary}`)),
-        ...(command.usage
-          ? [blank(), line(text('USAGE')), line(text(`    ${command.usage}`))]
-          : []),
-      ],
-    };
-  },
-};
-
-const echo: Command = {
-  name: 'echo',
-  summary: 'say it back',
-  usage: 'echo <anything>',
-  run: ({ rest }) => ({ lines: [line(text(rest))] }),
-};
-
-const date: Command = {
-  name: 'date',
-  summary: 'the time where you are',
-  run: () => ({ lines: [line(text(new Date().toString()))] }),
-};
-
-const whoami: Command = {
-  name: 'whoami',
-  summary: 'who you are logged in as',
-  run: () => ({
-    lines: [
-      line(text('guest')),
-      line(
-        text('Lars is the one who built this, see '),
-        cmd('about'),
-        text('.'),
-      ),
-    ],
-  }),
-};
-
-const exit: Command = {
-  name: 'exit',
-  summary: 'close the terminal',
-  run: ({ actions }) => {
-    actions.closeTerminal();
-    return { lines: [line(text('logout'))] };
-  },
-};
-
 const ls: Command = {
   name: 'ls',
   summary: 'list projects',
@@ -458,7 +400,6 @@ const grep: Command = {
 const cat: Command = {
   name: 'cat',
   summary: 'print about or cv',
-  usage: 'cat [about | cv]',
   run: (ctx: CommandContext) => {
     const what = ctx.args[0];
     if (what === 'cv') {
@@ -521,14 +462,8 @@ export const COMMANDS: Record<string, Command> = {
   contact,
   host,
   clear,
-  history,
   open,
   admin,
-  man,
-  echo,
-  date,
-  whoami,
-  exit,
   ls,
   grep,
   cat,
@@ -536,8 +471,8 @@ export const COMMANDS: Record<string, Command> = {
 };
 
 // help prints in this order, not the object's: content commands first, then the
-// shell ones and the unix forms. Anything left out is an easter egg. Exported so a
-// client that drops one can reuse it.
+// unix forms. Anything left out is an easter egg. Exported so a client that drops
+// one can reuse it.
 export const ORDER: readonly string[] = [
   'help',
   'about',
@@ -547,14 +482,8 @@ export const ORDER: readonly string[] = [
   'cv',
   'contact',
   'host',
-  'open',
   'clear',
-  'history',
-  'man',
-  'echo',
-  'date',
-  'whoami',
-  'exit',
+  'open',
   'ls',
   'grep',
   'cat',

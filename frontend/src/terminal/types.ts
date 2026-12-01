@@ -9,6 +9,10 @@ export type Segment =
 
 export interface Line {
   segments: Segment[];
+  // a wrapped line starts this many characters in, so it stays in its column
+  indent?: number;
+  // a section heading, quieter than what it heads
+  muted?: boolean;
 }
 
 // The plain shell, or the one dressed up as Claude Code. Same commands in both.
@@ -33,7 +37,6 @@ export interface CommandApi {
 export interface CommandActions {
   openProject: (slug: string) => void;
   openAdmin: () => void;
-  closeTerminal: () => void;
   barrelRoll: () => void;
 }
 
@@ -43,16 +46,12 @@ export interface CommandContext {
   args: string[];
   // the input after the command word, case and spacing untouched
   rest: string;
-  // what the visitor ran before this, oldest first
-  history?: readonly string[];
   signal?: AbortSignal;
 }
 
 export interface Command {
   name: string;
   summary: string;
-  // how to call it, for man, when it takes anything
-  usage?: string;
   run: (ctx: CommandContext) => Promise<CommandResult> | CommandResult;
 }
 
