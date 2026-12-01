@@ -6,7 +6,7 @@ export interface About {
   email: string;
 }
 
-// language, tool or domain. Domains are the broad claims, and have no project join.
+// language, tool or domain. Domains are the broad claims, tagged on projects too.
 export type SkillKind = 'language' | 'tool' | 'domain';
 
 // A tag on a project. The slug is the join key.

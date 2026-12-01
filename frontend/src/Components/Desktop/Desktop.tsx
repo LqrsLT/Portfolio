@@ -75,7 +75,13 @@ function windowContent(
 ) {
   const slug = detailSlugOf(id);
   if (slug) {
-    return <ProjectDetail slug={slug} />;
+    return (
+      <ProjectDetail
+        slug={slug}
+        picked={filter.picked}
+        onToggle={filter.onToggle}
+      />
+    );
   }
 
   switch (id) {
