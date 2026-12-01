@@ -5,7 +5,18 @@ import { fetchProjects } from '../api/client';
 import { useApi } from '../state/useApi';
 import { yearRange } from './years';
 
-export default function ProjectDetail({ slug }: { slug: string }) {
+interface ProjectDetailProps {
+  slug: string;
+  // the same pick the skills window makes, so a tag here filters the list too
+  picked?: readonly string[];
+  onToggle?: (slug: string) => void;
+}
+
+export default function ProjectDetail({
+  slug,
+  picked = [],
+  onToggle,
+}: ProjectDetailProps) {
   const { data, error, loading, retry } = useApi(fetchProjects);
 
   if (loading) {
@@ -26,21 +37,42 @@ export default function ProjectDetail({ slug }: { slug: string }) {
     <div className="flex flex-col gap-3">
       <div className="flex items-baseline gap-3">
         <h2 className="font-sans text-xl">{project.title}</h2>
-        {years && <span className="font-mono text-xs text-stroke/70">{years}</span>}
+        {(project.company || years) && (
+          <span className="font-mono text-xs text-stroke/70">
+            {[project.company, years].filter(Boolean).join(', ')}
+          </span>
+        )}
       </div>
       <p className="max-w-prose text-sm leading-relaxed text-stroke/80">
         {project.longDescription || project.shortDescription}
       </p>
       {project.skills.length > 0 && (
         <ul className="flex flex-wrap gap-2">
-          {project.skills.map((skill) => (
-            <li
-              key={skill.slug}
-              className="border border-stroke/30 px-2 py-1 font-mono text-xs"
-            >
-              {skill.name}
-            </li>
-          ))}
+          {project.skills.map((skill) => {
+            const chip = 'border px-2 py-1 font-mono text-xs';
+            if (!onToggle) {
+              return (
+                <li key={skill.slug} className={`${chip} border-stroke/30`}>
+                  {skill.name}
+                </li>
+              );
+            }
+            const on = picked.includes(skill.slug);
+            return (
+              <li key={skill.slug}>
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => onToggle(skill.slug)}
+                  className={`${chip} transition-colors hover:border-accent focus-visible:border-accent focus-visible:outline-none motion-reduce:transition-none ${
+                    on ? 'border-accent text-accent' : 'border-stroke/30'
+                  }`}
+                >
+                  {skill.name}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
       {project.links.length > 0 && (

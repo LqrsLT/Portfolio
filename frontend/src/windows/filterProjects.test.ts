@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterProjects } from './filterProjects';
+import { filterProjects, listedProjects } from './filterProjects';
 
 const tagged = (slug: string, skills: string[]) => ({
   slug,
@@ -30,5 +30,25 @@ describe('filterProjects', () => {
 
   it('can come up empty', () => {
     expect(slugs(['typescript', 'matter'])).toEqual([]);
+  });
+});
+
+describe('listedProjects', () => {
+  const JOBS = [
+    { ...tagged('site', ['typescript', 'react']), kind: 'project' as const },
+    { ...tagged('lamp', ['cpp']), kind: 'project' as const },
+    { ...tagged('job', ['java', 'react']), kind: 'work' as const },
+  ];
+  const listed = (picked: string[]) =>
+    listedProjects(JOBS, picked).map((p) => p.slug);
+
+  it('leaves the jobs out with nothing picked', () => {
+    expect(listed([])).toEqual(['site', 'lamp']);
+  });
+
+  it('lets a job in once it carries every pick', () => {
+    expect(listed(['java'])).toEqual(['job']);
+    expect(listed(['react'])).toEqual(['site', 'job']);
+    expect(listed(['cpp'])).toEqual(['lamp']);
   });
 });

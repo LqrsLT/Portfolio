@@ -70,9 +70,11 @@ browser ──> frontend (nginx :3305)
 - **One vocabulary.** A tag on a project is a row in `skills`, joined through
   `project_skills`, so the skills window is derived from what projects actually use
   rather than declared separately. `skills.kind` is `language`, `tool` or `domain`.
+  Domains are tagged on projects like the rest, so every chip with a count filters.
 - **A job is a project row** with `kind = 'work'` and a `company`. The cv reads those
-  rows and the projects window filters them out. One row, two views, so they cannot
-  disagree.
+  rows and the projects window leaves them out, until a skill filter is on: then a job
+  carrying every pick is listed too, or Java would filter to nothing. One row, two
+  views, so they cannot disagree.
 
 ## Build and run
 

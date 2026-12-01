@@ -1,8 +1,9 @@
-import type { Host, Project } from '../api/types';
+import type { Host, Project, ProjectSkill } from '../api/types';
 import { CV_PDF, CV_PDF_AVAILABLE } from '../assets';
 import { visibleSkills } from '../windows/visibleSkills';
 import { yearRange } from '../windows/years';
 import { isAbort } from './abort';
+import { EGGS } from './eggs';
 import { hostFacts } from './host';
 import {
   byLanguage,
@@ -26,12 +27,23 @@ const GITHUB_URL = 'https://github.com/LqrsLT';
 
 const LOGO = ['  _    _____', ' | |  |_   _|', ' | |__  | |', ' |____| |_|'];
 
-function listSkills(names: string[]): Line[] {
+// Each name runs the project filter for that skill, so the list is a way in too.
+function listSkills(
+  skills: readonly Pick<ProjectSkill, 'slug' | 'name'>[],
+): Line[] {
   // one line per handful, so a long list still reads in a narrow terminal
   const perLine = 4;
   const lines: Line[] = [];
-  for (let i = 0; i < names.length; i += perLine) {
-    lines.push(line(text(names.slice(i, i + perLine).join(', '))));
+  for (let i = 0; i < skills.length; i += perLine) {
+    const row = skills.slice(i, i + perLine);
+    lines.push(
+      line(
+        ...row.flatMap((skill, at) => [
+          cmd(`projects --lang ${skill.slug}`, skill.name),
+          ...(at < row.length - 1 ? [text(', ')] : []),
+        ]),
+      ),
+    );
   }
   return lines;
 }
@@ -52,6 +64,10 @@ const help: Command = {
             text(`${' '.repeat(width - c.name.length + 2)}${c.summary}`),
           ),
         ),
+        blank(),
+        line(
+          text('tab completes, ctrl+l clears. not every command is listed.'),
+        ),
       ],
     };
   },
@@ -66,7 +82,8 @@ const about: Command = {
   },
 };
 
-// One row per project, titles clickable, columns lined up on the widest title.
+// One row per project, titles clickable, columns lined up on the widest title. The
+// domains are left off, the row is about what it is built with.
 function projectRows(found: Project[]): Line[] {
   const width = Math.max(...found.map((p) => p.title.length));
   return found.map((p) =>
@@ -74,7 +91,10 @@ function projectRows(found: Project[]): Line[] {
       text('  '),
       cmd(`open ${p.slug}`, p.title),
       text(
-        `${' '.repeat(width - p.title.length + 2)}${p.skills.map((s) => s.name).join(', ')}`,
+        `${' '.repeat(width - p.title.length + 2)}${p.skills
+          .filter((s) => s.kind !== 'domain')
+          .map((s) => s.name)
+          .join(', ')}`,
       ),
     ),
   );
@@ -83,18 +103,19 @@ function projectRows(found: Project[]): Line[] {
 const projects: Command = {
   name: 'projects',
   summary: 'what Lars has built, --lang filters',
+  takesArgs: true,
   run: async ({ api, args, signal }) => {
+    const all = await api.fetchProjects(signal);
     // the jobs live in the same table, and `cv` is where they belong
-    const data = (await api.fetchProjects(signal)).filter(
-      (p) => p.kind !== 'work',
-    );
+    const data = all.filter((p) => p.kind !== 'work');
     if (data.length === 0) {
       return { lines: [line(text('No projects to show yet.'))] };
     }
 
     const language = languageFlag(args);
     if (language !== null) {
-      const found = byLanguage(data, language);
+      // a filter takes the jobs too, or a skill only used at work finds nothing
+      const found = byLanguage(all, language);
       if (found.length === 0) {
         return {
           lines: [
@@ -137,6 +158,7 @@ const projects: Command = {
 const find: Command = {
   name: 'find',
   summary: 'search the projects, skills and cv',
+  takesArgs: true,
   run: async ({ api, args, signal }) => {
     const term = args.join(' ').trim();
     if (!term) {
@@ -171,9 +193,7 @@ const find: Command = {
       }
       lines.push(
         line(text('skills')),
-        ...listSkills(foundSkills.map((s) => s.name)).map((l) =>
-          line(text('  '), ...l.segments),
-        ),
+        ...listSkills(foundSkills).map((l) => line(text('  '), ...l.segments)),
       );
     }
     if (foundCv.length > 0) {
@@ -207,6 +227,7 @@ const find: Command = {
 const open: Command = {
   name: 'open',
   summary: 'open one project',
+  takesArgs: true,
   run: async ({ api, actions, args, signal }) => {
     const slug = args[0];
     if (!slug) {
@@ -237,36 +258,75 @@ const skills: Command = {
   summary: 'the tools Lars works in',
   run: async ({ api, signal }) => {
     const data = await api.fetchSkills(signal);
-    return { lines: listSkills(visibleSkills(data).map((s) => s.name)) };
+    // a skill nothing carries would filter to an empty list, so it stays plain
+    const shown = visibleSkills(data);
+    return {
+      lines: [
+        ...listSkills(shown.filter((s) => s.projectCount > 0)),
+        ...shown
+          .filter((s) => s.projectCount === 0)
+          .map((s) => line(text(s.name))),
+      ],
+    };
   },
 };
+
+// Text that wraps under its own first character instead of back at the margin.
+function hanging(indent: number, value: string): Line {
+  return { ...line(text(`${' '.repeat(indent)}${value}`)), indent };
+}
+
+function heading(title: string): Line {
+  return { ...line(text(title)), muted: true };
+}
 
 const cv: Command = {
   name: 'cv',
   summary: 'experience and education',
   run: async ({ api, signal }) => {
     const data = await api.fetchCv(signal);
+    const years = [...data.experience, ...data.education].map((entry) =>
+      yearRange(entry.startYear, entry.endYear),
+    );
+    const yearWidth = Math.max(0, ...years.map((y) => y.length));
+    // two spaces in, the years, two spaces, then the column everything lines up on
+    const column = yearWidth + 4;
+    const dated = (startYear: number | null, endYear: number | null) =>
+      `  ${yearRange(startYear, endYear).padEnd(yearWidth)}  `;
+
     return {
       lines: [
-        line(text(data.profile)),
+        heading('about'),
+        hanging(2, data.profile),
         blank(),
-        ...data.experience.map((job) =>
-          line(
+        heading('experience'),
+        ...data.experience.flatMap((job) => [
+          {
+            ...line(
+              text(
+                `${dated(job.startYear, job.endYear)}${
+                  job.company ? `${job.title}, ${job.company}` : job.title
+                }`,
+              ),
+            ),
+            indent: column,
+          },
+          ...(job.description ? [hanging(column, job.description)] : []),
+          ...job.bullets.map((bullet) => ({
+            ...hanging(column, `- ${bullet}`),
+            indent: column + 2,
+          })),
+        ]),
+        blank(),
+        heading('education'),
+        ...data.education.map((school) => ({
+          ...line(
             text(
-              `  ${yearRange(job.startYear, job.endYear)}  ${
-                job.company ? `${job.title}, ${job.company}` : job.title
-              }`,
+              `${dated(school.startYear, school.endYear)}${school.degree}, ${school.school}`,
             ),
           ),
-        ),
-        blank(),
-        ...data.education.map((school) =>
-          line(
-            text(
-              `  ${yearRange(school.startYear, school.endYear)}  ${school.degree}, ${school.school}`,
-            ),
-          ),
-        ),
+          indent: column,
+        })),
         // nothing to offer until the pdf is in the repo
         ...(CV_PDF_AVAILABLE
           ? [blank(), line(link('download the pdf', CV_PDF))]
@@ -331,18 +391,21 @@ const clear: Command = {
 const ls: Command = {
   name: 'ls',
   summary: 'list projects',
+  takesArgs: true,
   run: (ctx: CommandContext) => projects.run(ctx),
 };
 
 const grep: Command = {
   name: 'grep',
   summary: 'search everything',
+  takesArgs: true,
   run: (ctx: CommandContext) => find.run(ctx),
 };
 
 const cat: Command = {
   name: 'cat',
   summary: 'print about or cv',
+  takesArgs: true,
   run: (ctx: CommandContext) => {
     const what = ctx.args[0];
     if (what === 'cv') {
@@ -395,6 +458,7 @@ const neofetch: Command = {
 };
 
 export const COMMANDS: Record<string, Command> = {
+  ...EGGS,
   help,
   about,
   projects,
@@ -413,7 +477,8 @@ export const COMMANDS: Record<string, Command> = {
 };
 
 // help prints in this order, not the object's: content commands first, then the
-// unix forms and the joke. Exported so a client that drops one can reuse it.
+// unix forms. Anything left out is an easter egg. Exported so a client that drops
+// one can reuse it.
 export const ORDER: readonly string[] = [
   'help',
   'about',

@@ -4,8 +4,8 @@ import { useApi } from '../state/useApi';
 import type { Skill, SkillKind } from '../api/types';
 import { visibleSkills } from './visibleSkills';
 
-// domains are the broad claims and have no projects under them, so they read as
-// their own group rather than as unused technologies
+// domains are the broad claims, so they read as their own group rather than as
+// one more technology
 const GROUPS: readonly { kind: SkillKind; title: string }[] = [
   { kind: 'language', title: 'languages' },
   { kind: 'tool', title: 'tools' },
@@ -43,7 +43,8 @@ function Group({ title, skills, picked, onToggle }: GroupProps) {
           );
           const chip =
             'flex items-center gap-2 border px-2 py-1 font-mono text-xs';
-          if (!onToggle) {
+          // a pick nothing carries could only empty the list
+          if (!onToggle || skill.projectCount === 0) {
             return (
               <li key={skill.slug} className={`${chip} border-stroke/30`}>
                 {label}
@@ -96,8 +97,7 @@ export default function Skills({ picked, onToggle }: SkillsProps) {
           title={group.title}
           skills={shown.filter((skill) => skill.kind === group.kind)}
           picked={picked}
-          // domains have no projects, picking one could only empty the list
-          onToggle={group.kind === 'domain' ? undefined : onToggle}
+          onToggle={onToggle}
         />
       ))}
     </div>
