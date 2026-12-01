@@ -39,7 +39,9 @@ Recommended folding it into "This website" as one line. Lars picked its own entr
 - [x] 2. Logo repo: description, topics, homepage, public, protect `main`.
 - [x] 3. Portfolio: seed row on `feat/logo-project`, checked against a throwaway
       Postgres, commit. Lars pushes, PR into `development`.
-- [ ] 4. After merge: the same rows into the Pi's database, check `/api/projects`.
+- [x] 4. After merge: the same rows into the Pi's database, check `/api/projects`.
+      Done 2026-12-01 after PR #15: one transaction built from the merged seed,
+      `setval` to 8. `/api/projects` lists `logo` seventh with Python and the link.
 - [ ] 5. Release PR into `main` with whatever else is on `development`.
 
 ## Done, 2026-12-01
