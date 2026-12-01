@@ -2,7 +2,7 @@ import { ChevronRight, X } from 'lucide-react';
 import { ListSkeleton, WindowError } from '../Components/Window/WindowState';
 import { fetchProjects } from '../api/client';
 import { useApi } from '../state/useApi';
-import { filterProjects } from './filterProjects';
+import { listedProjects } from './filterProjects';
 import { yearRange } from './years';
 
 interface ProjectsProps {
@@ -16,11 +16,7 @@ const EXPECTED_ROWS = 6;
 
 export default function Projects({ onOpen, picked, onClear }: ProjectsProps) {
   const { data, error, loading, retry } = useApi(fetchProjects);
-  // a job is a project row so the cv can share it, but this list is projects
-  const projects = filterProjects(
-    data?.filter((project) => project.kind !== 'work') ?? [],
-    picked,
-  );
+  const projects = listedProjects(data ?? [], picked);
 
   if (loading) {
     return <ListSkeleton rows={EXPECTED_ROWS} />;
@@ -74,6 +70,9 @@ export default function Projects({ onOpen, picked, onClear }: ProjectsProps) {
                 <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" />
                 {project.title}
                 <span className="ml-auto text-xs text-stroke/70">
+                  {project.kind === 'work' && project.company
+                    ? `${project.company}, `
+                    : ''}
                   {yearRange(project.startYear, project.endYear)}
                 </span>
               </span>
