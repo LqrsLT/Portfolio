@@ -101,7 +101,10 @@ re-measure, still wait on `active/release/` reaching the deploy.
 - Verified: `nginx -t` passes, and the built image serves the headers above. Frontend
   `npm run build` and `npm run lint` green, 332 tests pass.
 
-## Still open
+## Steps 1 and 7, done 2026-12-01
 
-- Steps 1 and 7, which need the Pi.
-- The LCP question below is unanswered and stays that way until there is a number.
+Both ran under `closed/lighthouse-fixes/`, which has the tables. Baseline on
+2026-11-30, re-measured on the Pi after the release: performance 83 to 93, SEO 91 to
+100, accessibility 100, best practices 82 to 81 (Cloudflare's own script, accepted).
+
+The LCP question is answered: 1.8-1.9 s, scoring 0.98. The api is not holding it up.

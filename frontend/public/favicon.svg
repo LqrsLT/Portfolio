@@ -1,15 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="167 214.5 212 212">
-  <style>
-    /* the PNG icons are white only, this one flips so it stays visible on a light tab bar */
-    path { stroke: #0b0b10; }
-    @media (prefers-color-scheme: dark) {
-      path { stroke: #e8e8ea; }
-    }
-  </style>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="153 200.5 240 240">
+  <rect x="153" y="200.5" width="240" height="240" rx="52" fill="#0b0b10" />
   <path
-    d="M 368.63 349.74 A 100 100 0 0 0 343.71 249.79 A 100 100 0 0 0 202.29 249.79 A 100 100 0 0 0 202.29 391.21 A 238.27 238.27 0 0 1 343.71 249.79 A 238.27 238.27 0 0 1 202.29 391.21 A 100 100 0 0 0 343.71 391.21 A 238.27 238.27 0 0 1 202.29 249.79 A 238.27 238.27 0 0 1 343.71 391.21"
+    d="M 368.63 349.74 A 100.00 100.00 0 0 0 343.71 249.79 A 100.00 100.00 0 0 0 202.29 249.79 A 100.00 100.00 0 0 0 202.29 391.21 A 238.27 238.27 0 0 0 343.71 249.79 A 238.27 238.27 0 0 0 202.29 391.21 A 100.00 100.00 0 0 0 343.71 391.21 A 238.27 238.27 0 0 0 202.29 249.79 A 238.27 238.27 0 0 0 343.71 391.21"
     fill="none"
-    stroke-width="10"
+    stroke="#e8e8ea"
+    stroke-width="18"
     stroke-linecap="round"
     stroke-linejoin="round"
   />
