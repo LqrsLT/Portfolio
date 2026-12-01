@@ -155,7 +155,7 @@ CREATE INDEX IF NOT EXISTS admin_code_failures_user ON admin_code_failures (user
 -- About. The employer is not named here on purpose: the job is a row now, and a
 -- hand-typed copy of it in prose is the thing that drifts.
 INSERT INTO about (intro, email) VALUES
-('Technische Informatica student who likes the low level: C++ on microcontrollers, systems code, and hardware that blinks, spins or renders. Most of my spare time goes into ESP32 projects, among them a 400 LED voxel display and a colour-mixing lamp I built from the driver board up.',
+('Computer Science student who likes the low level: C++ on microcontrollers, systems code, and hardware that blinks, spins or renders. Most of my spare time goes into ESP32 projects, among them a 400 LED voxel display and a colour-mixing lamp I built from the driver board up.',
  'LarsTokkie@gmail.com');
 
 -- Skills. Ordered within a kind; the api orders by how much they are used.
@@ -170,6 +170,8 @@ INSERT INTO skills (slug, name, kind, sort_order) VALUES
 ('bash',               'Bash/Shell',          'language', 8),
 ('php',                'PHP',                 'language', 9),
 ('haskell',            'Haskell',             'language', 10),
+('html',               'HTML',                'language', 11),
+('css',                'CSS',                 'language', 12),
 ('esp-idf',            'ESP-IDF',             'tool',     20),
 ('lvgl',               'LVGL',                'tool',     21),
 ('esp-now',            'ESP-NOW',             'tool',     22),
@@ -184,11 +186,17 @@ INSERT INTO skills (slug, name, kind, sort_order) VALUES
 ('linux',              'Linux',               'tool',     31),
 ('git',                'Git',                 'tool',     32),
 ('wordpress',          'WordPress',           'tool',     33),
+('woocommerce',        'WooCommerce',         'tool',     34),
+('tailwind',           'Tailwind CSS',        'tool',     35),
+('nginx',              'nginx',               'tool',     36),
+('cmake',              'CMake',               'tool',     37),
+('freecad',            'FreeCAD',             'tool',     38),
 ('embedded-cpp',       'Embedded C++',        'domain',   40),
 ('systems-programming','Systems programming', 'domain',   41),
-('full-stack-web',     'Full-stack web',      'domain',   42);
+('full-stack-web',     'Full-stack web',      'domain',   42),
+('3d-printing',        '3D printing',         'domain',   43);
 
--- Projects, and the internship as a work row
+-- Projects, and the job as a work row
 INSERT INTO projects (id, slug, kind, company, start_year, end_year, title, short_description, long_description, sort_order) VALUES
 (0, 'kalai', 'project', NULL, 2026, 2026, 'Rijschool Kalai',
  'A calmer, phone-first restyle of a driving school''s live web shop.',
@@ -218,35 +226,60 @@ INSERT INTO projects (id, slug, kind, company, start_year, end_year, title, shor
  'The mark on this site, generated from exact circular arcs.',
  'A Python generator for the logo on this site. The ring and the four petals are true circular arcs worked out from a few numbers, so no curve in it is placed by eye. The mark is one unbroken stroke, ordered so a draw-on animation never doubles back, which is how the logo here draws itself in. The favicon is the same mark on a dark tile. Every prompt says what its option moves, and colours are checked before they reach the SVG.',
  6),
-(6, 'digitect', 'work', 'Digitect', 2024, NULL, 'Software Developer Intern',
- 'Java tooling that turns schema definitions into generated code.',
- 'Java internship focused on tooling: turning schema definitions into generated code and taking the repetition out of data processing.',
+(6, 'digitect', 'work', 'Digitect', 2024, NULL, 'Software Developer',
+ 'Go development on EC-API-Design.',
+ 'Software development, mostly in Go, on EC-API-Design: a tool that keeps APIs in line with an enterprise architecture by modelling the data first and exporting the API contracts from those models, as OpenAPI, AsyncAPI, RAML or WSDL.',
  100);
 
 SELECT setval('projects_id_seq', (SELECT MAX(id) FROM projects) + 1);
 
--- What each project is built out of, by slug rather than by spelling
+-- What each project is built out of and which domains it counts toward, by slug
+-- rather than by spelling
 INSERT INTO project_skills (project_id, skill_id)
 SELECT p.id, s.id
 FROM (VALUES
     ('kalai',              'php'),
+    ('kalai',              'html'),
+    ('kalai',              'css'),
     ('kalai',              'wordpress'),
+    ('kalai',              'woocommerce'),
     ('kalai',              'docker'),
+    ('kalai',              'full-stack-web'),
     ('rgb-lamp',           'cpp'),
     ('rgb-lamp',           'esp-idf'),
     ('rgb-lamp',           'python'),
     ('rgb-lamp',           'matter'),
+    ('rgb-lamp',           'cmake'),
+    ('rgb-lamp',           'freecad'),
+    ('rgb-lamp',           'embedded-cpp'),
+    ('rgb-lamp',           'systems-programming'),
+    ('rgb-lamp',           '3d-printing'),
     ('volumetric-display', 'cpp'),
     ('volumetric-display', 'esp-idf'),
     ('volumetric-display', 'matter'),
+    ('volumetric-display', 'cmake'),
+    ('volumetric-display', 'embedded-cpp'),
+    ('volumetric-display', 'systems-programming'),
     ('portfolio-site',     'cpp'),
     ('portfolio-site',     'typescript'),
+    ('portfolio-site',     'html'),
+    ('portfolio-site',     'css'),
     ('portfolio-site',     'react'),
+    ('portfolio-site',     'tailwind'),
     ('portfolio-site',     'postgresql'),
     ('portfolio-site',     'docker'),
+    ('portfolio-site',     'nginx'),
+    ('portfolio-site',     'cmake'),
+    ('portfolio-site',     'linux'),
+    ('portfolio-site',     'systems-programming'),
+    ('portfolio-site',     'full-stack-web'),
     ('game',               'haskell'),
     ('worldmap',           'python'),
+    ('worldmap',           '3d-printing'),
     ('logo',               'python'),
+    ('digitect',           'go'),
+    -- the job started in Java. It is kept as a tag only, so the Java chip and
+    -- projects --lang java still find it
     ('digitect',           'java')
 ) AS t(project_slug, skill_slug)
 JOIN projects p ON p.slug = t.project_slug
@@ -258,13 +291,8 @@ INSERT INTO project_links (project_id, link_type, label, url) VALUES
 (1, 'github', 'LqrsLT/RGB-led-Lamp', 'https://github.com/LqrsLT/RGB-led-Lamp'),
 (2, 'github', 'LqrsLT/VolumetricDisplay', 'https://github.com/LqrsLT/VolumetricDisplay'),
 (3, 'github', 'LqrsLT/Portfolio', 'https://github.com/LqrsLT/Portfolio'),
-(7, 'github', 'LqrsLT/Logo', 'https://github.com/LqrsLT/Logo');
-
--- What the internship actually involved
-INSERT INTO project_bullets (project_id, bullet, sort_order) VALUES
-(6, 'Built tools that convert YAML definitions into Java classes', 0),
-(6, 'Automated repetitive data processing so it stopped being manual work', 1),
-(6, 'Worked inside an enterprise Java codebase alongside the team', 2);
+(7, 'github', 'LqrsLT/Logo', 'https://github.com/LqrsLT/Logo'),
+(6, 'link', 'ec-api-design.com', 'https://ec-api-design.com/en');
 
 -- Resume contact
 INSERT INTO resume_contact (id, email, location) VALUES
@@ -280,5 +308,5 @@ INSERT INTO resume_profile (text) VALUES
 
 -- Resume education
 INSERT INTO resume_education (degree, school, start_year, end_year, sort_order) VALUES
-('HBO ICT, Technische Informatica', 'Hogeschool Utrecht', 2023, 2027, 0),
+('HBO ICT, Computer Science', 'Hogeschool Utrecht', 2023, 2027, 0),
 ('HAVO Technasium', 'Groene Hart Lyceum, Alphen aan den Rijn', 2018, 2023, 1);

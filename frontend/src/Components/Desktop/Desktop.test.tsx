@@ -13,6 +13,7 @@ afterEach(cleanup);
 
 const CPP = { slug: 'cpp', name: 'C++', kind: 'language' };
 const PYTHON = { slug: 'python', name: 'Python', kind: 'language' };
+const JAVA = { slug: 'java', name: 'Java', kind: 'language' };
 
 function fixture(slug: string, title: string, skills = [CPP]) {
   return {
@@ -34,6 +35,11 @@ const PROJECTS = [
   fixture('escam', 'ESCam'),
   fixture('flux', 'Flux', [CPP, PYTHON]),
   fixture('worldmap', 'WorldMap'),
+  {
+    ...fixture('digitect', 'Backend Developer', [JAVA]),
+    kind: 'work',
+    company: 'Digitect',
+  },
 ];
 
 function api(path: string) {
@@ -47,6 +53,7 @@ function api(path: string) {
     return [
       { ...CPP, projectCount: 4 },
       { ...PYTHON, projectCount: 1 },
+      { ...JAVA, projectCount: 1 },
     ];
   }
   return { summary: '', experience: [], education: [], contact: null };
@@ -149,6 +156,36 @@ describe('the skill filter', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'clear' }));
     expect(rows()).toHaveLength(4);
+  });
+
+  it('lists the job behind a skill only used at work', async () => {
+    render(<Desktop />);
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    expect(
+      screen.queryByRole('button', { name: /^Backend Developer/ }),
+    ).toBeNull();
+
+    fireEvent.click(await screen.findByRole('button', { name: /^Java/ }));
+    await waitFor(() => expect(rows()).toHaveLength(0));
+    expect(
+      screen.getByRole('button', { name: /^Backend Developer/ }),
+    ).toBeDefined();
+    expect(screen.queryByText('no project uses all of these')).toBeNull();
+  });
+
+  it('filters from the tags on an open project too', async () => {
+    render(<Desktop />);
+    fireEvent.click(
+      (await screen.findAllByRole('button', { name: /^Flux/ }))[0],
+    );
+
+    const tag = await screen.findByRole('button', {
+      name: 'Python',
+      pressed: false,
+    });
+    fireEvent.click(tag);
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(tag.getAttribute('aria-pressed')).toBe('true');
   });
 });
 

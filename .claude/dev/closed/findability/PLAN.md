@@ -60,21 +60,34 @@ Ours to build, on `fix/findability`:
 
 Lars's, outside the repo:
 
-- [ ] **9. Cloudflare: Always Use HTTPS** (SSL/TLS, Edge Certificates) so `http://`
-      redirects, and **HSTS** on the same screen once https is known good.
-- [ ] **10. Google Search Console and Bing Webmaster Tools.** Verify the domain with a
+- [x] **9. Cloudflare: Always Use HTTPS** (SSL/TLS, Edge Certificates) so `http://`
+      redirects. ~~**HSTS** on the same screen once https is known good.~~ Dropped on
+      Lars's word: the redirect is what stops the duplicate copy, and HSTS is hard to
+      take back if https ever breaks.
+- [x] **10. Google Search Console and Bing Webmaster Tools.** Verify the domain with a
       DNS TXT record in Cloudflare, submit `https://larstokkie.com/sitemap.xml`, ask
       for indexing.
-- [ ] **11. Links in.** Put larstokkie.com as the website on the GitHub profile and
+- [x] **11. Links in.** Put larstokkie.com as the website on the GitHub profile and
       LinkedIn, and in the README of the repos the site lists. For a personal site
       these are most of the backlinks it will ever have.
-- [ ] **12. Pull and rebuild on the Pi** after the PR is merged and released.
+- [x] **12. Pull and rebuild on the Pi** after the PR is merged and released.
 
 ## Built, 2026-11-30, PR #11
 
 Steps 1 to 6 and 8 on `fix/findability`. Verified on the local stack with the branch
 backend and the branch nginx config: every new path answers with its own content type,
 `/llms.txt` comes gzipped, the json-ld parses. Steps 9 to 12 are Lars's.
+
+## Outside the repo, 2026-12-01
+
+- `http://larstokkie.com/` answers 301 to `https://`. No HSTS header, on purpose.
+- The `google-site-verification` TXT record is live. Leave it in DNS, Google re-checks
+  it. Sitemap submitted, indexing asked for, Bing imported from Search Console.
+- GitHub: website and bio on the profile, homepage field on Portfolio, Logo,
+  RGB-led-Lamp and VolumetricDisplay, and a link in each of their READMEs and the
+  profile README (Portfolio's through #17 and release #18).
+- LinkedIn: website in the contact info.
+- Still open: a credit link on rijschoolkalai.nl if Karim agrees.
 
 ## Not doing, with the reason
 

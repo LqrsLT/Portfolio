@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Bar from '../Bar/Bar';
 import Seams from '../Seams/Seams';
 import Terminal from '../Terminal/Terminal';
@@ -11,6 +11,7 @@ import Projects from '../../windows/Projects';
 import Skills from '../../windows/Skills';
 import { useContainerSize } from '../../state/useContainerSize';
 import { useIsDesktop } from '../../state/useIsDesktop';
+import { useKonami } from '../../state/useKonami';
 import { usePrefersReducedMotion } from '../../state/usePrefersReducedMotion';
 import { WmProvider } from '../../state/WmProvider';
 import { useWm } from '../../state/wmContext';
@@ -21,7 +22,7 @@ import {
   visibleWindows,
 } from '../../state/wmReducer';
 import type { WmAction } from '../../state/wmReducer';
-import type { CommandActions } from '../../terminal/types';
+import type { CommandActions, Stunt } from '../../terminal/types';
 import {
   clampSize,
   clampToContainer,
@@ -75,7 +76,13 @@ function windowContent(
 ) {
   const slug = detailSlugOf(id);
   if (slug) {
-    return <ProjectDetail slug={slug} />;
+    return (
+      <ProjectDetail
+        slug={slug}
+        picked={filter.picked}
+        onToggle={filter.onToggle}
+      />
+    );
   }
 
   switch (id) {
@@ -103,7 +110,13 @@ function windowContent(
   }
 }
 
-function Desk() {
+// spelled out whole, so tailwind finds the class names
+const STUNT_CLASS: Record<Stunt, string> = {
+  'barrel-roll': 'animate-barrel-roll',
+  flip: 'animate-flip',
+};
+
+function Desk({ onStunt }: { onStunt: (move: Stunt) => void }) {
   const { state, dispatch } = useWm();
   const reducedMotion = usePrefersReducedMotion();
   const { ref, element, size } = useContainerSize<HTMLDivElement>();
@@ -145,8 +158,9 @@ function Desk() {
     () => ({
       openProject: (slug: string) => dispatch({ type: 'OPEN_DETAIL', slug }),
       openAdmin: () => dispatch({ type: 'OPEN_ADMIN' }),
+      stunt: onStunt,
     }),
-    [dispatch],
+    [dispatch, onStunt],
   );
 
   // a view of the content, not layout, so it is not persisted
@@ -488,6 +502,18 @@ function Desk() {
 }
 function DesktopInner() {
   const { state, dispatch } = useWm();
+  const reducedMotion = usePrefersReducedMotion();
+  const [stunt, setStunt] = useState<Stunt | null>(null);
+  // with motion turned down there is nothing to show, so it does not start
+  const startStunt = useCallback(
+    (move: Stunt) => {
+      if (!reducedMotion) {
+        setStunt(move);
+      }
+    },
+    [reducedMotion],
+  );
+  useKonami(() => startStunt('barrel-roll'));
 
   // The hash opens a project and is then spent. One slug cannot mirror a grid that
   // holds several and remembers itself.
@@ -507,7 +533,15 @@ function DesktopInner() {
   }, [dispatch]);
 
   return (
-    <main className="flex h-dvh flex-col">
+    <main
+      className={`flex h-dvh flex-col ${stunt ? STUNT_CLASS[stunt] : ''}`}
+      // the windows run animations of their own, and those bubble up here too
+      onAnimationEnd={(e) => {
+        if (e.target === e.currentTarget) {
+          setStunt(null);
+        }
+      }}
+    >
       <Bar
         terminalOpen={state.terminalOpen}
         onTerminal={() =>
@@ -516,7 +550,7 @@ function DesktopInner() {
           })
         }
       />
-      <Desk />
+      <Desk onStunt={startStunt} />
     </main>
   );
 }

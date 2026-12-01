@@ -43,7 +43,7 @@ const PROJECTS: Project[] = [
     slug: 'digitect',
     kind: 'work',
     company: 'Digitect',
-    title: 'Software Developer Intern',
+    title: 'Software Developer',
     startYear: 2024,
     endYear: null,
     shortDescription: 'short',
@@ -106,6 +106,7 @@ function deps(
     actions: {
       openProject: vi.fn(),
       openAdmin: vi.fn(),
+      stunt: vi.fn(),
       ...actionOverrides,
     },
   };
@@ -169,7 +170,12 @@ describe('resolve', () => {
   });
 
   it('does not resolve an unknown name', () => {
-    expect(resolve('sudo')).toBeUndefined();
+    expect(resolve('frobnicate')).toBeUndefined();
+  });
+
+  it('does not resolve what every object has', () => {
+    expect(resolve('constructor')).toBeUndefined();
+    expect(resolve('tostring')).toBeUndefined();
   });
 });
 
@@ -179,8 +185,8 @@ describe('runInput', () => {
   });
 
   it('nudges toward help on unknown input', async () => {
-    const result = await runInput('sudo rm', deps());
-    expect(flatten(result)).toContain('I do not know "sudo"');
+    const result = await runInput('frobnicate now', deps());
+    expect(flatten(result)).toContain('I do not know "frobnicate"');
     expect(segments(result)).toContainEqual({
       kind: 'command',
       text: 'help',
@@ -252,6 +258,14 @@ describe('runInput', () => {
     expect(out).not.toContain('StringArt');
   });
 
+  it('takes in the job behind a skill only used at work', async () => {
+    const out = flatten(await runInput('projects --lang java', deps()));
+    expect(out).toContain('Software Developer');
+    expect(flatten(await runInput('projects', deps()))).not.toContain(
+      'Software Developer',
+    );
+  });
+
   it('says so when no project uses a language', async () => {
     const out = flatten(await runInput('projects --lang cobol', deps()));
     expect(out).toContain('Nothing written in "cobol"');
@@ -311,10 +325,26 @@ describe('runInput', () => {
   it('prints the cv, offering the pdf only when the build found one', async () => {
     const result = await runInput('cv', deps());
     expect(flatten(result)).toContain('Developer, Somewhere');
+    expect(flatten(result)).toContain('- a bullet');
     const offered = segments(result).some(
       (segment) => 'href' in segment && segment.href === '/cv.pdf',
     );
     expect(offered).toBe(CV_PDF_AVAILABLE);
+  });
+
+  it('lays the cv out in sections that wrap in their own column', async () => {
+    const lines = (await runInput('cv', deps()))?.lines ?? [];
+    const headings = lines
+      .filter((l) => l.muted)
+      .map((l) => l.segments[0].text);
+    expect(headings).toEqual(['about', 'experience', 'education']);
+
+    const job = lines.find((l) => l.segments[0]?.text.includes('Somewhere'));
+    // "  2024-2026  " is where the title starts, and where it wraps to
+    expect(job?.indent).toBe(13);
+    expect(job?.segments[0].text.indexOf('Developer')).toBe(13);
+    const bullet = lines.find((l) => l.segments[0]?.text.includes('a bullet'));
+    expect(bullet?.indent).toBe(15);
   });
 
   it('prints contact details as links', async () => {
@@ -418,5 +448,116 @@ describe('runInput', () => {
       }),
     });
     await expect(runInput('about', d)).rejects.toThrow('aborted');
+  });
+});
+
+describe('the whole input', () => {
+  it('does not run a command that takes nothing with words after it', async () => {
+    const d = deps();
+    const result = await runInput('about lars please', d);
+    expect(d.api.fetchAbout).not.toHaveBeenCalled();
+    expect(flatten(result)).toContain('I do not know "about lars please"');
+    expect(segments(result)).toContainEqual({
+      kind: 'command',
+      text: 'about',
+      run: 'about',
+    });
+  });
+
+  it('offers the next word too when that is a command', async () => {
+    const offered = segments(await runInput('hello help', deps()))
+      .filter((s) => s.kind === 'command')
+      .map((s) => s.run);
+    expect(offered).toEqual(['hello', 'help']);
+  });
+
+  it('still hands arguments to the commands that take them', async () => {
+    expect(flatten(await runInput('projects --lang cpp', deps()))).toContain(
+      'ESRead',
+    );
+    expect(flatten(await runInput('sudo make me a sandwich', deps()))).toBe(
+      'Okay.',
+    );
+  });
+});
+
+describe('hints and links', () => {
+  it('offers the command a typo was close to, arguments kept', async () => {
+    expect(
+      segments(await runInput('projetcs --lang cpp', deps())),
+    ).toContainEqual({
+      kind: 'command',
+      text: 'projects --lang cpp',
+      run: 'projects --lang cpp',
+    });
+  });
+
+  it('does not give a hidden command away as a suggestion', async () => {
+    const out = flatten(await runInput('cluade', deps()));
+    expect(out).not.toContain('claude');
+  });
+
+  it('makes every skill with a project a filter', async () => {
+    expect(segments(await runInput('skills', deps()))).toContainEqual({
+      kind: 'command',
+      text: 'C++',
+      run: 'projects --lang cpp',
+    });
+  });
+});
+
+describe('the easter eggs', () => {
+  it('are left out of help', async () => {
+    const out = flatten(await runInput('help', deps()));
+    for (const egg of ['claude', 'sudo', 'cowsay', 'xyzzy']) {
+      expect(out).not.toMatch(new RegExp(`^${egg}\\b`, 'm'));
+    }
+  });
+
+  it('turns the terminal into claude code', async () => {
+    expect((await runInput('claude', deps()))?.mode).toBe('claude');
+  });
+
+  it('knows xkcd 149', async () => {
+    expect(flatten(await runInput('sudo make me a sandwich', deps()))).toBe(
+      'Okay.',
+    );
+    expect(flatten(await runInput('make me a sandwich', deps()))).toContain(
+      'Make it yourself',
+    );
+    expect(flatten(await runInput('sudo ls', deps()))).toContain(
+      'not in the sudoers file',
+    );
+  });
+
+  it('does a barrel roll or a flip on request only', async () => {
+    const d = deps();
+    await runInput('do the dishes', d);
+    expect(d.actions.stunt).not.toHaveBeenCalled();
+    await runInput('do a Barrel  roll', d);
+    expect(d.actions.stunt).toHaveBeenLastCalledWith('barrel-roll');
+    expect(flatten(await runInput('do a flip', d))).toBe('Hup.');
+    expect(d.actions.stunt).toHaveBeenLastCalledWith('flip');
+  });
+
+  it('pings the api and counts the replies', async () => {
+    const d = deps();
+    const out = flatten(await runInput('ping', d));
+    expect(d.api.fetchHost).toHaveBeenCalledTimes(3);
+    expect(out).toContain('3 sent, 3 received');
+  });
+
+  it('counts a ping that fails as lost', async () => {
+    const out = flatten(
+      await runInput(
+        'ping',
+        deps({
+          fetchHost: vi.fn(async () => {
+            throw new Error('down');
+          }),
+        }),
+      ),
+    );
+    expect(out).toContain('3 sent, 0 received');
   });
 });

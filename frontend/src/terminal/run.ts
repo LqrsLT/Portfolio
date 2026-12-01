@@ -1,5 +1,6 @@
 import { isAbort } from './abort';
-import { COMMANDS } from './registry';
+import { COMMANDS, ORDER } from './registry';
+import { suggest } from './suggest';
 import {
   cmd,
   line,
@@ -40,20 +41,55 @@ export function resolve(
   name: string,
   registry: Record<string, Command> = COMMANDS,
 ): Command | undefined {
-  return registry[name];
+  // own keys only, or "constructor" would find Object's
+  return Object.hasOwn(registry, name) ? registry[name] : undefined;
 }
 
-function unknown(name: string): CommandResult {
+function unknown(name: string, rest: string): CommandResult {
+  // only listed commands are offered, a typo should not give an easter egg away
+  const near = suggest(name, ORDER);
+  const retyped = near && (rest ? `${near} ${rest}` : near);
   return {
     lines: [
       line(text(`I do not know "${name}".`)),
+      retyped
+        ? line(text('Did you mean '), cmd(retyped), text('?'))
+        : line(
+            text('Try '),
+            cmd('help'),
+            text(' to see what this terminal understands.'),
+          ),
+    ],
+  };
+}
+
+// A command that takes nothing after its name, given more. The whole line is what
+// was meant, so it is not run with the rest dropped. Offered back: the command on
+// its own, and the next word too when that is a command.
+function extraWords(name: string, rest: string): CommandResult {
+  const next = rest.split(/\s+/)[0].toLowerCase();
+  const options = [
+    name,
+    ...(next !== name && ORDER.includes(next) ? [next] : []),
+  ];
+  return {
+    lines: [
+      line(text(`I do not know "${name} ${rest}".`)),
       line(
-        text('Try '),
-        cmd('help'),
-        text(' to see what this terminal understands.'),
+        text('Did you mean '),
+        ...options.flatMap((option, i) => [
+          ...(i > 0 ? [text(' or ')] : []),
+          cmd(option),
+        ]),
+        text('?'),
       ),
     ],
   };
+}
+
+// Whether this input is a whole command: the name, and only what it takes.
+export function accepts(command: Command, parsed: ParsedInput): boolean {
+  return Boolean(command.takesArgs) || parsed.rest === '';
 }
 
 export interface RunDeps {
@@ -75,7 +111,10 @@ export async function runInput(
 
   const command = resolve(parsed.name, registry);
   if (!command) {
-    return unknown(parsed.name);
+    return unknown(parsed.name, parsed.rest);
+  }
+  if (!accepts(command, parsed)) {
+    return extraWords(parsed.name, parsed.rest);
   }
 
   try {

@@ -14,9 +14,14 @@ export default function Cv() {
       {error && <WindowError message={error} onRetry={retry} />}
       {data && (
         <>
-          <p className="max-w-prose text-sm leading-relaxed text-stroke/80">
-            {data.profile}
-          </p>
+          <section className="flex flex-col gap-3">
+            <h2 className="font-mono text-xs lowercase tracking-wide text-stroke/60">
+              about
+            </h2>
+            <p className="max-w-prose text-sm leading-relaxed text-stroke/80">
+              {data.profile}
+            </p>
+          </section>
 
           <section className="flex flex-col gap-3">
             <h2 className="font-mono text-xs lowercase tracking-wide text-stroke/60">

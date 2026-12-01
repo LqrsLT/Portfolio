@@ -9,11 +9,21 @@ export type Segment =
 
 export interface Line {
   segments: Segment[];
+  // a wrapped line starts this many characters in, so it stays in its column
+  indent?: number;
+  // a section heading, quieter than what it heads
+  muted?: boolean;
 }
+
+// The plain shell, the one dressed up as Claude Code, or vim, which only lets go
+// on a quit.
+export type TerminalMode = 'shell' | 'claude' | 'vim';
 
 export interface CommandResult {
   lines: Line[];
   clear?: boolean;
+  // the shell switches to this once the lines are printed
+  mode?: TerminalMode;
 }
 
 // The core never imports the api client or the reducer, so tests hand it stubs.
@@ -25,9 +35,13 @@ export interface CommandApi {
   fetchHost: (signal?: AbortSignal) => Promise<Host>;
 }
 
+// what the whole desktop can be asked to do, for fun
+export type Stunt = 'barrel-roll' | 'flip';
+
 export interface CommandActions {
   openProject: (slug: string) => void;
   openAdmin: () => void;
+  stunt: (move: Stunt) => void;
 }
 
 export interface CommandContext {
@@ -42,6 +56,9 @@ export interface CommandContext {
 export interface Command {
   name: string;
   summary: string;
+  // whether anything may follow the name. One that takes nothing, given more, is
+  // not run with the rest thrown away.
+  takesArgs?: boolean;
   run: (ctx: CommandContext) => Promise<CommandResult> | CommandResult;
 }
 
