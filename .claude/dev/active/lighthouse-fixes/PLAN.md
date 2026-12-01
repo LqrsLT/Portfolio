@@ -51,10 +51,36 @@ driver board up". The lamp is finished. Content, not a Lighthouse item.
       On: it stays at 82, and that is accepted, not a bug.
 - [x] **5. Lars: the About intro.** New wording for the lamp line, then it goes into
       `db/init.sql` and the live row in one go.
-- [ ] **6. PR into `development`, then a release PR into `main`, then pull and
+- [x] **6. PR into `development`, then a release PR into `main`, then pull and
       rebuild on the Pi** (`deploy/README.md`).
-- [ ] **7. Re-measure**, three runs, median against the baseline above, recorded here.
+- [x] **7. Re-measure**, three runs, median against the baseline above, recorded here.
       Then close this and `lighthouse-pass/` steps 1 and 7.
+
+## Step 7, measured 2026-12-01
+
+Released in PR #12 and rebuilt on the Pi on 2026-11-30 at 22:09. Lighthouse 13.6 on
+the Pi itself (`~/lighthouse/run.sh`, phone profile), three runs:
+
+| Category | Runs | Median | Baseline median |
+|---|---|---|---|
+| Performance | 93, 93, 95 | 93 | 83 |
+| Accessibility | 100, 100, 100 | 100 | 100 |
+| Best practices | 81, 81, 81 | 81 | 82 |
+| SEO | 100, 100, 100 | 100 | 91 |
+
+CLS 0.000 on all three, LCP 1.8-1.9 s. Done when is met.
+
+- Best practices only loses the deprecations audit, now three warnings (Fenced Frame
+  joined the two above), all from Cloudflare's challenge script. Accepted, as decided.
+- TBT went up, 240-320 ms against 60-80. The longest task, 257-312 ms, is that same
+  Cloudflare script. The baseline does not say which machine it ran on, so part of the
+  jump may be the Pi's CPU under the 4x slowdown. Still scores 93.
+
+The run did not start on its own. The rebuild printed a compose name conflict on
+`website-backend` and exited 1, so `run.sh` stopped and wrote `FAILED-rebuild.txt`.
+The containers came up on the new images anyway (started 22:09, image ids match the
+fresh build). Ran by hand on 2026-12-01, reports in `~/lighthouse/2026-12-01_0915/`
+on the Pi.
 
 ## Step 2, done 2026-11-30, PR #10
 
