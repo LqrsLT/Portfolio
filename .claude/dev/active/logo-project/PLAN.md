@@ -34,13 +34,46 @@ Recommended folding it into "This website" as one line. Lars picked its own entr
 
 ## Steps
 
-- [ ] 1. Logo repo: plan in its own `.claude/dev/`, rename the branch, README,
+- [x] 1. Logo repo: plan in its own `.claude/dev/`, rename the branch, README,
       LICENSE, tile SVG, rules. Render the tile and look at it. Push.
-- [ ] 2. Logo repo: description, topics, homepage, public, protect `main`.
-- [ ] 3. Portfolio: seed row on `feat/logo-project`, checked against a throwaway
+- [x] 2. Logo repo: description, topics, homepage, public, protect `main`.
+- [x] 3. Portfolio: seed row on `feat/logo-project`, checked against a throwaway
       Postgres, commit. Lars pushes, PR into `development`.
 - [ ] 4. After merge: the same rows into the Pi's database, check `/api/projects`.
 - [ ] 5. Release PR into `main` with whatever else is on `development`.
+
+## Done, 2026-12-01
+
+- **Logo repo**, pushed to `main` (`7946274`): README with the mark, how the arcs are
+  built and how to run it; LICENSE with the MIT text for the code under a preface that
+  keeps the mark reserved; `dist/logo-oneline-arc-tile.svg`; rules say `main` and
+  push. GitHub reads the license as `NOASSERTION` because of the preface, a bare MIT
+  file would arguably cover the logo too, so the preface stays.
+- **GitHub**: default branch `main`, public, description, homepage, topics `logo`,
+  `svg`, `python`, `generative-design`, `geometry`. `main` protection: no force push, no
+  deletion, admins included, no required PR or checks.
+- **Seed** on `feat/logo-project`: id 7, sort order 6, Python, the repo link. Checked in
+  a throwaway `postgres:16-alpine` on the Pi with the compose file order (`01-init.sql`,
+  `02-role.sh`): no errors, and `portfolio_app` reads the new row with its skill and
+  link. Local docker was not reachable from this session.
+
+The live rows, for step 4:
+
+```sql
+BEGIN;
+INSERT INTO projects (id, slug, kind, company, start_year, end_year, title, short_description, long_description, sort_order)
+SELECT 7, slug, kind, company, start_year, end_year, title, short_description, long_description, sort_order
+FROM (VALUES ('logo', 'project', NULL::text, 2026, 2026, 'Logo Generator',
+  'The mark on this site, generated from exact circular arcs.',
+  '<long description from db/init.sql>', 6))
+  AS v(slug, kind, company, start_year, end_year, title, short_description, long_description, sort_order);
+INSERT INTO project_skills (project_id, skill_id) SELECT 7, id FROM skills WHERE slug = 'python';
+INSERT INTO project_links (project_id, link_type, label, url) VALUES (7, 'github', 'LqrsLT/Logo', 'https://github.com/LqrsLT/Logo');
+SELECT setval('projects_id_seq', (SELECT MAX(id) FROM projects) + 1);
+COMMIT;
+```
+
+Check first that id 7 is free on the Pi: the admin may have added a project since.
 
 ## Decisions
 
