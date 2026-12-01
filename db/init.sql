@@ -170,6 +170,8 @@ INSERT INTO skills (slug, name, kind, sort_order) VALUES
 ('bash',               'Bash/Shell',          'language', 8),
 ('php',                'PHP',                 'language', 9),
 ('haskell',            'Haskell',             'language', 10),
+('html',               'HTML',                'language', 11),
+('css',                'CSS',                 'language', 12),
 ('esp-idf',            'ESP-IDF',             'tool',     20),
 ('lvgl',               'LVGL',                'tool',     21),
 ('esp-now',            'ESP-NOW',             'tool',     22),
@@ -184,9 +186,15 @@ INSERT INTO skills (slug, name, kind, sort_order) VALUES
 ('linux',              'Linux',               'tool',     31),
 ('git',                'Git',                 'tool',     32),
 ('wordpress',          'WordPress',           'tool',     33),
+('woocommerce',        'WooCommerce',         'tool',     34),
+('tailwind',           'Tailwind CSS',        'tool',     35),
+('nginx',              'nginx',               'tool',     36),
+('cmake',              'CMake',               'tool',     37),
+('freecad',            'FreeCAD',             'tool',     38),
 ('embedded-cpp',       'Embedded C++',        'domain',   40),
 ('systems-programming','Systems programming', 'domain',   41),
-('full-stack-web',     'Full-stack web',      'domain',   42);
+('full-stack-web',     'Full-stack web',      'domain',   42),
+('3d-printing',        '3D printing',         'domain',   43);
 
 -- Projects, and the internship as a work row
 INSERT INTO projects (id, slug, kind, company, start_year, end_year, title, short_description, long_description, sort_order) VALUES
@@ -225,27 +233,49 @@ INSERT INTO projects (id, slug, kind, company, start_year, end_year, title, shor
 
 SELECT setval('projects_id_seq', (SELECT MAX(id) FROM projects) + 1);
 
--- What each project is built out of, by slug rather than by spelling
+-- What each project is built out of and which domains it counts toward, by slug
+-- rather than by spelling
 INSERT INTO project_skills (project_id, skill_id)
 SELECT p.id, s.id
 FROM (VALUES
     ('kalai',              'php'),
+    ('kalai',              'html'),
+    ('kalai',              'css'),
     ('kalai',              'wordpress'),
+    ('kalai',              'woocommerce'),
     ('kalai',              'docker'),
+    ('kalai',              'full-stack-web'),
     ('rgb-lamp',           'cpp'),
     ('rgb-lamp',           'esp-idf'),
     ('rgb-lamp',           'python'),
     ('rgb-lamp',           'matter'),
+    ('rgb-lamp',           'cmake'),
+    ('rgb-lamp',           'freecad'),
+    ('rgb-lamp',           'embedded-cpp'),
+    ('rgb-lamp',           'systems-programming'),
+    ('rgb-lamp',           '3d-printing'),
     ('volumetric-display', 'cpp'),
     ('volumetric-display', 'esp-idf'),
     ('volumetric-display', 'matter'),
+    ('volumetric-display', 'cmake'),
+    ('volumetric-display', 'embedded-cpp'),
+    ('volumetric-display', 'systems-programming'),
     ('portfolio-site',     'cpp'),
     ('portfolio-site',     'typescript'),
+    ('portfolio-site',     'html'),
+    ('portfolio-site',     'css'),
     ('portfolio-site',     'react'),
+    ('portfolio-site',     'tailwind'),
     ('portfolio-site',     'postgresql'),
     ('portfolio-site',     'docker'),
+    ('portfolio-site',     'nginx'),
+    ('portfolio-site',     'cmake'),
+    ('portfolio-site',     'linux'),
+    ('portfolio-site',     'systems-programming'),
+    ('portfolio-site',     'full-stack-web'),
     ('game',               'haskell'),
     ('worldmap',           'python'),
+    ('worldmap',           '3d-printing'),
     ('logo',               'python'),
     ('digitect',           'java')
 ) AS t(project_slug, skill_slug)
