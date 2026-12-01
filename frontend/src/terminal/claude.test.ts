@@ -29,7 +29,7 @@ function deps(): RunDeps {
     actions: {
       openProject: vi.fn(),
       openAdmin: vi.fn(),
-      barrelRoll: vi.fn(),
+      stunt: vi.fn(),
     },
   };
 }

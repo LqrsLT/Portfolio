@@ -35,10 +35,13 @@ export interface CommandApi {
   fetchHost: (signal?: AbortSignal) => Promise<Host>;
 }
 
+// what the whole desktop can be asked to do, for fun
+export type Stunt = 'barrel-roll' | 'flip';
+
 export interface CommandActions {
   openProject: (slug: string) => void;
   openAdmin: () => void;
-  barrelRoll: () => void;
+  stunt: (move: Stunt) => void;
 }
 
 export interface CommandContext {

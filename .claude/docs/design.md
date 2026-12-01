@@ -95,7 +95,7 @@ children included.
   exist. They live in `terminal/eggs.ts`: `sudo`, `rm`, `vim` and `:q`, `cowsay`,
   `fortune`, `sl`, `ping`, `coffee` and friends. `vim` is a mode of its own: only a
   quit gets out, ctrl+c gets vim's own "Type :qa and press <Enter> to exit Vim". The konami code or `do a barrel roll`
-  spins the desktop, unless motion is turned down.
+  spins the desktop and `do a flip` backflips it, unless motion is turned down.
 - **`claude` dresses the terminal as Claude Code** (`terminal/claude.ts`). There is no
   model, a Pi 5 with 8 GB cannot run one, and the copy says so. Real commands run as
   `Terminal(...)` tool calls, `/help`, `/clear`, `/model`, `/cost` and `/exit` answer

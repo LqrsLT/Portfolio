@@ -30,9 +30,19 @@ module.exports = {
           '85%': { transform: 'rotate(360deg) scale(0.4)' },
           '100%': { transform: 'rotate(360deg) scale(1)' },
         },
+        // a backflip: over the top and back, small enough to clear the edges
+        flip: {
+          '0%': { transform: 'perspective(1200px) rotateX(0deg) scale(1)' },
+          '15%': { transform: 'perspective(1200px) rotateX(0deg) scale(0.5)' },
+          '85%': {
+            transform: 'perspective(1200px) rotateX(360deg) scale(0.5)',
+          },
+          '100%': { transform: 'perspective(1200px) rotateX(360deg) scale(1)' },
+        },
       },
       animation: {
         'barrel-roll': 'barrel-roll 1.6s ease-in-out',
+        flip: 'flip 1.6s ease-in-out',
       },
       boxShadow: {
         // focus halo, matches the accent border on focused windows

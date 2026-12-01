@@ -22,7 +22,7 @@ import {
   visibleWindows,
 } from '../../state/wmReducer';
 import type { WmAction } from '../../state/wmReducer';
-import type { CommandActions } from '../../terminal/types';
+import type { CommandActions, Stunt } from '../../terminal/types';
 import {
   clampSize,
   clampToContainer,
@@ -110,7 +110,13 @@ function windowContent(
   }
 }
 
-function Desk({ onBarrelRoll }: { onBarrelRoll: () => void }) {
+// spelled out whole, so tailwind finds the class names
+const STUNT_CLASS: Record<Stunt, string> = {
+  'barrel-roll': 'animate-barrel-roll',
+  flip: 'animate-flip',
+};
+
+function Desk({ onStunt }: { onStunt: (move: Stunt) => void }) {
   const { state, dispatch } = useWm();
   const reducedMotion = usePrefersReducedMotion();
   const { ref, element, size } = useContainerSize<HTMLDivElement>();
@@ -152,9 +158,9 @@ function Desk({ onBarrelRoll }: { onBarrelRoll: () => void }) {
     () => ({
       openProject: (slug: string) => dispatch({ type: 'OPEN_DETAIL', slug }),
       openAdmin: () => dispatch({ type: 'OPEN_ADMIN' }),
-      barrelRoll: onBarrelRoll,
+      stunt: onStunt,
     }),
-    [dispatch, onBarrelRoll],
+    [dispatch, onStunt],
   );
 
   // a view of the content, not layout, so it is not persisted
@@ -497,14 +503,17 @@ function Desk({ onBarrelRoll }: { onBarrelRoll: () => void }) {
 function DesktopInner() {
   const { state, dispatch } = useWm();
   const reducedMotion = usePrefersReducedMotion();
-  const [rolling, setRolling] = useState(false);
+  const [stunt, setStunt] = useState<Stunt | null>(null);
   // with motion turned down there is nothing to show, so it does not start
-  const barrelRoll = useCallback(() => {
-    if (!reducedMotion) {
-      setRolling(true);
-    }
-  }, [reducedMotion]);
-  useKonami(barrelRoll);
+  const startStunt = useCallback(
+    (move: Stunt) => {
+      if (!reducedMotion) {
+        setStunt(move);
+      }
+    },
+    [reducedMotion],
+  );
+  useKonami(() => startStunt('barrel-roll'));
 
   // The hash opens a project and is then spent. One slug cannot mirror a grid that
   // holds several and remembers itself.
@@ -525,11 +534,11 @@ function DesktopInner() {
 
   return (
     <main
-      className={`flex h-dvh flex-col ${rolling ? 'animate-barrel-roll' : ''}`}
+      className={`flex h-dvh flex-col ${stunt ? STUNT_CLASS[stunt] : ''}`}
       // the windows run animations of their own, and those bubble up here too
       onAnimationEnd={(e) => {
         if (e.target === e.currentTarget) {
-          setRolling(false);
+          setStunt(null);
         }
       }}
     >
@@ -541,7 +550,7 @@ function DesktopInner() {
           })
         }
       />
-      <Desk onBarrelRoll={barrelRoll} />
+      <Desk onStunt={startStunt} />
     </main>
   );
 }

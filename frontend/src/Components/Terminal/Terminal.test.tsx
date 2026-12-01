@@ -47,7 +47,7 @@ function actions() {
   return {
     openProject: vi.fn(),
     openAdmin: vi.fn(),
-    barrelRoll: vi.fn(),
+    stunt: vi.fn(),
   };
 }
 

@@ -1,5 +1,13 @@
 import { isAbort } from './abort';
-import { blank, cmd, line, text, type Command, type Line } from './types';
+import {
+  blank,
+  cmd,
+  line,
+  text,
+  type Command,
+  type Line,
+  type Stunt,
+} from './types';
 import { VIM_SPLASH } from './vim';
 
 // None of these are in help or man. They are here to be found.
@@ -284,14 +292,21 @@ const hello: Command = {
   }),
 };
 
+const STUNTS: Record<string, { move: Stunt; said: string }> = {
+  'a barrel roll': { move: 'barrel-roll', said: 'Wheee.' },
+  'a flip': { move: 'flip', said: 'Hup.' },
+};
+
 const doIt: Command = {
   name: 'do',
   summary: 'do something',
   takesArgs: true,
   run: ({ rest, actions }) => {
-    if (rest.toLowerCase().replace(/\s+/g, ' ') === 'a barrel roll') {
-      actions.barrelRoll();
-      return { lines: [line(text('Wheee.'))] };
+    const asked = rest.toLowerCase().replace(/\s+/g, ' ');
+    const stunt = Object.hasOwn(STUNTS, asked) ? STUNTS[asked] : undefined;
+    if (stunt) {
+      actions.stunt(stunt.move);
+      return { lines: [line(text(stunt.said))] };
     }
     return { lines: [line(text('Do what?'))] };
   },

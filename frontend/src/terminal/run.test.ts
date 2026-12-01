@@ -106,7 +106,7 @@ function deps(
     actions: {
       openProject: vi.fn(),
       openAdmin: vi.fn(),
-      barrelRoll: vi.fn(),
+      stunt: vi.fn(),
       ...actionOverrides,
     },
   };
@@ -530,12 +530,14 @@ describe('the easter eggs', () => {
     );
   });
 
-  it('does a barrel roll on request only', async () => {
+  it('does a barrel roll or a flip on request only', async () => {
     const d = deps();
     await runInput('do the dishes', d);
-    expect(d.actions.barrelRoll).not.toHaveBeenCalled();
+    expect(d.actions.stunt).not.toHaveBeenCalled();
     await runInput('do a Barrel  roll', d);
-    expect(d.actions.barrelRoll).toHaveBeenCalled();
+    expect(d.actions.stunt).toHaveBeenLastCalledWith('barrel-roll');
+    expect(flatten(await runInput('do a flip', d))).toBe('Hup.');
+    expect(d.actions.stunt).toHaveBeenLastCalledWith('flip');
   });
 
   it('pings the api and counts the replies', async () => {
