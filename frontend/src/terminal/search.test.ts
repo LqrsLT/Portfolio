@@ -51,7 +51,7 @@ const CV: Cv = {
   experience: [
     {
       slug: 'digitect',
-      title: 'Software Developer Intern',
+      title: 'Software Developer',
       company: 'Digitect',
       startYear: 2024,
       endYear: null,
@@ -117,7 +117,7 @@ describe('matchSkills', () => {
 describe('matchCv', () => {
   it('names the job a bullet belongs to', () => {
     expect(matchCv(CV, 'yaml')).toEqual([
-      '2024-  Software Developer Intern, Digitect',
+      '2024-  Software Developer, Digitect',
     ]);
   });
 

@@ -43,7 +43,7 @@ const PROJECTS: Project[] = [
     slug: 'digitect',
     kind: 'work',
     company: 'Digitect',
-    title: 'Software Developer Intern',
+    title: 'Software Developer',
     startYear: 2024,
     endYear: null,
     shortDescription: 'short',
@@ -267,9 +267,9 @@ describe('runInput', () => {
 
   it('takes in the job behind a skill only used at work', async () => {
     const out = flatten(await runInput('projects --lang java', deps()));
-    expect(out).toContain('Software Developer Intern');
+    expect(out).toContain('Software Developer');
     expect(flatten(await runInput('projects', deps()))).not.toContain(
-      'Software Developer Intern',
+      'Software Developer',
     );
   });
 

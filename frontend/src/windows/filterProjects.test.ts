@@ -37,7 +37,7 @@ describe('listedProjects', () => {
   const JOBS = [
     { ...tagged('site', ['typescript', 'react']), kind: 'project' as const },
     { ...tagged('lamp', ['cpp']), kind: 'project' as const },
-    { ...tagged('internship', ['java', 'react']), kind: 'work' as const },
+    { ...tagged('job', ['java', 'react']), kind: 'work' as const },
   ];
   const listed = (picked: string[]) =>
     listedProjects(JOBS, picked).map((p) => p.slug);
@@ -47,8 +47,8 @@ describe('listedProjects', () => {
   });
 
   it('lets a job in once it carries every pick', () => {
-    expect(listed(['java'])).toEqual(['internship']);
-    expect(listed(['react'])).toEqual(['site', 'internship']);
+    expect(listed(['java'])).toEqual(['job']);
+    expect(listed(['react'])).toEqual(['site', 'job']);
     expect(listed(['cpp'])).toEqual(['lamp']);
   });
 });

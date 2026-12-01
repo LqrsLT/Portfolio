@@ -56,6 +56,22 @@ Lars, 2026-12-01, passing on feedback about the live site:
       migration equals the new seed exactly, and a second run changes nothing.
 - [ ] 9. After merge: the migration below on the Pi.
 
+## Round 2, Lars checking it locally
+
+- Lars is a full employee at Digitect, not an intern. Title, description, pdf, fixtures.
+- The cv window gets an `about` heading over the profile, like experience and education.
+- The prompt goes back to a plain `$`.
+- Too many commands: `history`, `man`, `echo`, `date`, `whoami` and `exit` come out
+  again, with the code only they used (`usage`, the history in the context, the
+  close action). Completion, typo hints and the keys stay. The hidden eggs stay.
+- The terminal's `cv` reads badly: give it sections and hanging indents so wrapped
+  lines stay in their column. Checked by screenshot, not by guessing.
+
+- [ ] r2.1 employee everywhere, migration updated and re-tested
+- [ ] r2.2 cv window heading, plain prompt, commands out
+- [ ] r2.3 terminal cv layout, screenshot before and after
+- [ ] r2.4 build, lint, tests, frontend container rebuilt for Lars
+
 ## Decisions
 
 - The pdf's source lives in the repo now, so the next wording change is an html edit
@@ -85,6 +101,12 @@ BEGIN;
 
 UPDATE about SET intro = replace(intro, 'Technische Informatica', 'Computer Science');
 UPDATE resume_education SET degree = replace(degree, 'Technische Informatica', 'Computer Science');
+
+-- a full employee now, not an intern
+UPDATE projects SET title = 'Software Developer'
+WHERE slug = 'digitect' AND title = 'Software Developer Intern';
+UPDATE projects SET long_description = replace(long_description, 'Java internship focused', 'Java development focused')
+WHERE slug = 'digitect';
 
 INSERT INTO skills (slug, name, kind, sort_order) VALUES
 ('html',        'HTML',         'language', 11),

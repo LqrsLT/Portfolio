@@ -36,7 +36,7 @@ const PROJECTS = [
   fixture('flux', 'Flux', [CPP, PYTHON]),
   fixture('worldmap', 'WorldMap'),
   {
-    ...fixture('digitect', 'Developer Intern', [JAVA]),
+    ...fixture('digitect', 'Backend Developer', [JAVA]),
     kind: 'work',
     company: 'Digitect',
   },
@@ -162,13 +162,13 @@ describe('the skill filter', () => {
     render(<Desktop />);
     await waitFor(() => expect(rows()).toHaveLength(4));
     expect(
-      screen.queryByRole('button', { name: /^Developer Intern/ }),
+      screen.queryByRole('button', { name: /^Backend Developer/ }),
     ).toBeNull();
 
     fireEvent.click(await screen.findByRole('button', { name: /^Java/ }));
     await waitFor(() => expect(rows()).toHaveLength(0));
     expect(
-      screen.getByRole('button', { name: /^Developer Intern/ }),
+      screen.getByRole('button', { name: /^Backend Developer/ }),
     ).toBeDefined();
     expect(screen.queryByText('no project uses all of these')).toBeNull();
   });

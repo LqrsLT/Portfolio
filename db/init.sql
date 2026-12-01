@@ -196,7 +196,7 @@ INSERT INTO skills (slug, name, kind, sort_order) VALUES
 ('full-stack-web',     'Full-stack web',      'domain',   42),
 ('3d-printing',        '3D printing',         'domain',   43);
 
--- Projects, and the internship as a work row
+-- Projects, and the job as a work row
 INSERT INTO projects (id, slug, kind, company, start_year, end_year, title, short_description, long_description, sort_order) VALUES
 (0, 'kalai', 'project', NULL, 2026, 2026, 'Rijschool Kalai',
  'A calmer, phone-first restyle of a driving school''s live web shop.',
@@ -226,9 +226,9 @@ INSERT INTO projects (id, slug, kind, company, start_year, end_year, title, shor
  'The mark on this site, generated from exact circular arcs.',
  'A Python generator for the logo on this site. The ring and the four petals are true circular arcs worked out from a few numbers, so no curve in it is placed by eye. The mark is one unbroken stroke, ordered so a draw-on animation never doubles back, which is how the logo here draws itself in. The favicon is the same mark on a dark tile. Every prompt says what its option moves, and colours are checked before they reach the SVG.',
  6),
-(6, 'digitect', 'work', 'Digitect', 2024, NULL, 'Software Developer Intern',
+(6, 'digitect', 'work', 'Digitect', 2024, NULL, 'Software Developer',
  'Java tooling that turns schema definitions into generated code.',
- 'Java internship focused on tooling: turning schema definitions into generated code and taking the repetition out of data processing.',
+ 'Java development focused on tooling: turning schema definitions into generated code and taking the repetition out of data processing.',
  100);
 
 SELECT setval('projects_id_seq', (SELECT MAX(id) FROM projects) + 1);
@@ -290,7 +290,7 @@ INSERT INTO project_links (project_id, link_type, label, url) VALUES
 (3, 'github', 'LqrsLT/Portfolio', 'https://github.com/LqrsLT/Portfolio'),
 (7, 'github', 'LqrsLT/Logo', 'https://github.com/LqrsLT/Logo');
 
--- What the internship actually involved
+-- What the job actually involves
 INSERT INTO project_bullets (project_id, bullet, sort_order) VALUES
 (6, 'Built tools that convert YAML definitions into Java classes', 0),
 (6, 'Automated repetitive data processing so it stopped being manual work', 1),
