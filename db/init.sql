@@ -155,7 +155,7 @@ CREATE INDEX IF NOT EXISTS admin_code_failures_user ON admin_code_failures (user
 -- About. The employer is not named here on purpose: the job is a row now, and a
 -- hand-typed copy of it in prose is the thing that drifts.
 INSERT INTO about (intro, email) VALUES
-('Technische Informatica student who likes the low level: C++ on microcontrollers, systems code, and hardware that blinks, spins or renders. Most of my spare time goes into ESP32 projects, among them a 400 LED voxel display and a colour-mixing lamp I built from the driver board up.',
+('Computer Science student who likes the low level: C++ on microcontrollers, systems code, and hardware that blinks, spins or renders. Most of my spare time goes into ESP32 projects, among them a 400 LED voxel display and a colour-mixing lamp I built from the driver board up.',
  'LarsTokkie@gmail.com');
 
 -- Skills. Ordered within a kind; the api orders by how much they are used.
@@ -280,5 +280,5 @@ INSERT INTO resume_profile (text) VALUES
 
 -- Resume education
 INSERT INTO resume_education (degree, school, start_year, end_year, sort_order) VALUES
-('HBO ICT, Technische Informatica', 'Hogeschool Utrecht', 2023, 2027, 0),
+('HBO ICT, Computer Science', 'Hogeschool Utrecht', 2023, 2027, 0),
 ('HAVO Technasium', 'Groene Hart Lyceum, Alphen aan den Rijn', 2018, 2023, 1);

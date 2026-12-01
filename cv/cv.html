@@ -1,0 +1,188 @@
+<!doctype html>
+<!--
+  Source of frontend/public/cv.pdf. Print it from the repo root with:
+
+  chromium --headless --no-pdf-header-footer --print-to-pdf=frontend/public/cv.pdf cv/cv.html
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Lars Tokkie - CV</title>
+    <style>
+      @page {
+        size: A4;
+        margin: 14mm 17mm 10mm;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Liberation Sans", Arial, Helvetica, sans-serif;
+        font-size: 10pt;
+        line-height: 1.27;
+        color: #000;
+      }
+
+      h1 {
+        font-size: 20pt;
+        line-height: 1.2;
+      }
+
+      .contact {
+        margin-top: 4pt;
+      }
+
+      h2 {
+        margin-top: 10pt;
+        padding-bottom: 2pt;
+        border-bottom: 1.2pt solid #000;
+        font-size: 12pt;
+        text-transform: uppercase;
+      }
+
+      h2 + * {
+        margin-top: 4pt;
+      }
+
+      h3 {
+        margin-top: 5pt;
+        font-size: 10pt;
+      }
+
+      .when {
+        font-style: italic;
+      }
+
+      ul {
+        margin-top: 2pt;
+        padding-left: 16pt;
+      }
+
+      li {
+        margin-top: 1pt;
+      }
+
+      .lines p + p {
+        margin-top: 3pt;
+      }
+
+      .closing {
+        margin-top: 8pt;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Lars Tokkie</h1>
+    <p class="contact">
+      Zuid-Holland, Netherlands | LarsTokkie@gmail.com | github.com/LqrsLT
+    </p>
+
+    <h2>Summary</h2>
+    <p>
+      Computer Science student and systems and embedded developer in training. I
+      am happiest close to the metal: C++23 on ESP32 hardware, careful error
+      handling, and code that keeps working when the network does not. I like
+      finishing things rather than demoing them, from the firmware up to the app
+      or website that talks to it.
+    </p>
+
+    <h2>Work experience</h2>
+    <h3>Software Developer Intern, Digitect</h3>
+    <p class="when">2024 - Present</p>
+    <ul>
+      <li>
+        Built tools in Java that convert YAML definitions into Java classes.
+      </li>
+      <li>
+        Automated repetitive data processing so it stopped being manual work.
+      </li>
+      <li>Worked inside an enterprise Java codebase alongside the team.</li>
+    </ul>
+
+    <h2>Projects</h2>
+    <h3>RGB LED Lamp</h3>
+    <p class="when">2026 - Present | C++, ESP-IDF, Python</p>
+    <ul>
+      <li>
+        Colour-mixing lamp on an ESP32-S3 with three emitters, each on its own
+        constant-current driver, PWM dimmed through optocouplers.
+      </li>
+      <li>
+        Wrote a serial terminal tool for bench tests and a parametric FreeCAD
+        model for the printed stand.
+      </li>
+    </ul>
+
+    <h3>Volumetric Display</h3>
+    <p class="when">2026 | C++, ESP-IDF, Matter</p>
+    <ul>
+      <li>
+        400 WS2812 LEDs on an ESP32-S3, driven as an 8 by 10 by 5 voxel grid
+        running six 3D simulations.
+      </li>
+      <li>
+        Controlled from a built-in web page and from Google Home over Matter.
+      </li>
+    </ul>
+
+    <h3>Portfolio Website</h3>
+    <p class="when">
+      2026 - Present | C++, TypeScript, React, PostgreSQL, Docker
+    </p>
+    <ul>
+      <li>
+        Portfolio shaped like a tiling window manager, with a C++ backend (Crow,
+        libpqxx) and Postgres, self-hosted in Docker on a Raspberry Pi.
+      </li>
+    </ul>
+
+    <h3>Rijschool Kalai</h3>
+    <p class="when">2026 | PHP, WordPress, Docker</p>
+    <ul>
+      <li>
+        Phone-first restyle of a driving school's live WooCommerce shop, built
+        against a local Docker copy and live since November 2026.
+      </li>
+    </ul>
+
+    <h3>Haskell Platformer and WorldMap</h3>
+    <p class="when">2026 | Haskell, Python</p>
+    <ul>
+      <li>
+        2D platformer in Haskell with a seeded endless level and JSON save
+        games, built with a classmate.
+      </li>
+      <li>
+        Python tool that turns world elevation data into printable topographic
+        STL models per country.
+      </li>
+    </ul>
+
+    <h2>Education</h2>
+    <h3>HBO ICT, Computer Science, Hogeschool Utrecht</h3>
+    <p class="when">2023 - 2027</p>
+    <h3>HAVO Technasium, Groene Hart Lyceum, Alphen aan den Rijn</h3>
+    <p class="when">2018 - 2023</p>
+
+    <h2>Skills</h2>
+    <div class="lines">
+      <p>Languages: C++, Python, Java, TypeScript, PHP, Haskell, HTML, CSS</p>
+      <p>
+        Tools: ESP-IDF, Matter, React, Tailwind CSS, PostgreSQL, Docker, CMake,
+        WordPress, Git, Linux
+      </p>
+      <p>
+        Domains: Embedded C++, systems programming, full-stack web, 3D printing
+      </p>
+    </div>
+
+    <h2>Languages</h2>
+    <p>Dutch (native), English (fluent)</p>
+
+    <p class="closing">References available on request.</p>
+  </body>
+</html>
