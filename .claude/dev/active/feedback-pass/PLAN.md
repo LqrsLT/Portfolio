@@ -67,10 +67,14 @@ Lars, 2026-12-01, passing on feedback about the live site:
 - The terminal's `cv` reads badly: give it sections and hanging indents so wrapped
   lines stay in their column. Checked by screenshot, not by guessing.
 
-- [ ] r2.1 employee everywhere, migration updated and re-tested
-- [ ] r2.2 cv window heading, plain prompt, commands out
-- [ ] r2.3 terminal cv layout, screenshot before and after
-- [ ] r2.4 build, lint, tests, frontend container rebuilt for Lars
+- [x] r2.1 employee everywhere, migration updated and re-tested (old seed plus
+      migration equals the new seed again, twice in a row)
+- [x] r2.2 cv window heading, plain prompt, commands out
+- [x] r2.3 terminal cv layout, screenshot before and after. Headings for about,
+      experience and education, the job's description and bullets, every wrapped
+      line hangs in its column (`Line.indent`, rendered as a hanging indent in `ch`)
+- [x] r2.4 build, lint, tests (293). Rebuilding the docker frontend needs sudo, so
+      Lars checks on vite at :5174 against the running backend and database
 
 ## Decisions
 
@@ -78,16 +82,18 @@ Lars, 2026-12-01, passing on feedback about the live site:
   and one chromium command, not a hunt.
 - Domain tags are data, not a frontend union of tool slugs. One vocabulary, the seed
   already says so.
-- `exit` closes the terminal in the shell, and leaves claude mode inside it.
+- `exit` only means something in claude mode, where it leaves. The shell has the
+  close button.
 - ASCII rule holds in claude mode: the bullet, the elbow and the mascot are CSS and
   inline SVG, not unicode glyphs.
 - Tab only completes on a non-empty line. On an empty one it moves focus like
   anywhere else, so the terminal never traps the keyboard.
-- Typo hints and `man` only know the listed commands, so neither gives an egg away.
+- Typo hints only know the listed commands, so they never give an egg away.
 - Claude mode waits 600 ms before answering anything but a slash command, so the
   spinner is seen. Esc or ctrl+c interrupts it.
 - The pdf skill lines gained HTML, CSS, Tailwind CSS, CMake and 3D printing, to match
   the site. The rest of the pdf is the old text with Computer Science in it.
+- Claude mode's recent activity is what ran before it opened, frozen in the box.
 - `resolve` now only looks at own keys. Typing `constructor` used to find Object's
   and print a type error.
 
