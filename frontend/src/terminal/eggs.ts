@@ -304,20 +304,6 @@ const matrix: Command = {
   }),
 };
 
-const pwd: Command = {
-  name: 'pwd',
-  summary: 'where you are',
-  run: () => ({ lines: [line(text('/home/guest'))] }),
-};
-
-const cd: Command = {
-  name: 'cd',
-  summary: 'go somewhere',
-  run: () => ({
-    lines: [line(text('There is only one directory here, and you are in it.'))],
-  }),
-};
-
 const git: Command = {
   name: 'git',
   summary: 'version control',
@@ -364,7 +350,5 @@ export const EGGS: Record<string, Command> = {
   hey: hello,
   do: doIt,
   matrix,
-  pwd,
-  cd,
   git,
 };
