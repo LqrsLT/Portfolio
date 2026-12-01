@@ -63,6 +63,35 @@ function unknown(name: string, rest: string): CommandResult {
   };
 }
 
+// A command that takes nothing after its name, given more. The whole line is what
+// was meant, so it is not run with the rest dropped. Offered back: the command on
+// its own, and the next word too when that is a command.
+function extraWords(name: string, rest: string): CommandResult {
+  const next = rest.split(/\s+/)[0].toLowerCase();
+  const options = [
+    name,
+    ...(next !== name && ORDER.includes(next) ? [next] : []),
+  ];
+  return {
+    lines: [
+      line(text(`I do not know "${name} ${rest}".`)),
+      line(
+        text('Did you mean '),
+        ...options.flatMap((option, i) => [
+          ...(i > 0 ? [text(' or ')] : []),
+          cmd(option),
+        ]),
+        text('?'),
+      ),
+    ],
+  };
+}
+
+// Whether this input is a whole command: the name, and only what it takes.
+export function accepts(command: Command, parsed: ParsedInput): boolean {
+  return Boolean(command.takesArgs) || parsed.rest === '';
+}
+
 export interface RunDeps {
   api: CommandApi;
   actions: CommandActions;
@@ -83,6 +112,9 @@ export async function runInput(
   const command = resolve(parsed.name, registry);
   if (!command) {
     return unknown(parsed.name, parsed.rest);
+  }
+  if (!accepts(command, parsed)) {
+    return extraWords(parsed.name, parsed.rest);
   }
 
   try {

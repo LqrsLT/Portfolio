@@ -451,6 +451,36 @@ describe('runInput', () => {
   });
 });
 
+describe('the whole input', () => {
+  it('does not run a command that takes nothing with words after it', async () => {
+    const d = deps();
+    const result = await runInput('about lars please', d);
+    expect(d.api.fetchAbout).not.toHaveBeenCalled();
+    expect(flatten(result)).toContain('I do not know "about lars please"');
+    expect(segments(result)).toContainEqual({
+      kind: 'command',
+      text: 'about',
+      run: 'about',
+    });
+  });
+
+  it('offers the next word too when that is a command', async () => {
+    const offered = segments(await runInput('hello help', deps()))
+      .filter((s) => s.kind === 'command')
+      .map((s) => s.run);
+    expect(offered).toEqual(['hello', 'help']);
+  });
+
+  it('still hands arguments to the commands that take them', async () => {
+    expect(flatten(await runInput('projects --lang cpp', deps()))).toContain(
+      'ESRead',
+    );
+    expect(flatten(await runInput('sudo make me a sandwich', deps()))).toBe(
+      'Okay.',
+    );
+  });
+});
+
 describe('hints and links', () => {
   it('offers the command a typo was close to, arguments kept', async () => {
     expect(

@@ -1,4 +1,4 @@
-import { parse, resolve, runInput, type RunDeps } from './run';
+import { accepts, parse, resolve, runInput, type RunDeps } from './run';
 import { blank, cmd, line, text, type CommandResult, type Line } from './types';
 
 // Claude Code's look on a machine that cannot run a model. Real commands still run,
@@ -28,7 +28,7 @@ export const SPINNER_VERBS: readonly string[] = [
 export const SHORTCUTS: Line[] = [
   line(text('/ for commands        tab to complete')),
   line(text('up for history        esc to interrupt')),
-  line(text('ctrl+l to clear       /exit to leave')),
+  line(text('ctrl+l to clear       ctrl+c twice to exit')),
 ];
 
 const SLASH: Record<string, () => ClaudeResult> = {
@@ -286,9 +286,16 @@ export async function runClaude(
     return { lines: [line(text('You are already talking to it. Sort of.'))] };
   }
 
-  if (resolve(parsed.name, deps.registry)) {
+  // "help me find the lamp" starts with a command but is a question
+  const command = resolve(parsed.name, deps.registry);
+  if (command && accepts(command, parsed)) {
     const result = await runInput(input, deps);
     return result && { ...result, call: input.trim() };
   }
   return { lines: reply(input) };
+}
+
+// Leaving, the same answer whether it was /exit or ctrl+c twice.
+export function leaveClaude(): ClaudeResult {
+  return SLASH['/exit']();
 }

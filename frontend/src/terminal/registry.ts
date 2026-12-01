@@ -103,6 +103,7 @@ function projectRows(found: Project[]): Line[] {
 const projects: Command = {
   name: 'projects',
   summary: 'what Lars has built, --lang filters',
+  takesArgs: true,
   run: async ({ api, args, signal }) => {
     const all = await api.fetchProjects(signal);
     // the jobs live in the same table, and `cv` is where they belong
@@ -157,6 +158,7 @@ const projects: Command = {
 const find: Command = {
   name: 'find',
   summary: 'search the projects, skills and cv',
+  takesArgs: true,
   run: async ({ api, args, signal }) => {
     const term = args.join(' ').trim();
     if (!term) {
@@ -225,6 +227,7 @@ const find: Command = {
 const open: Command = {
   name: 'open',
   summary: 'open one project',
+  takesArgs: true,
   run: async ({ api, actions, args, signal }) => {
     const slug = args[0];
     if (!slug) {
@@ -388,18 +391,21 @@ const clear: Command = {
 const ls: Command = {
   name: 'ls',
   summary: 'list projects',
+  takesArgs: true,
   run: (ctx: CommandContext) => projects.run(ctx),
 };
 
 const grep: Command = {
   name: 'grep',
   summary: 'search everything',
+  takesArgs: true,
   run: (ctx: CommandContext) => find.run(ctx),
 };
 
 const cat: Command = {
   name: 'cat',
   summary: 'print about or cv',
+  takesArgs: true,
   run: (ctx: CommandContext) => {
     const what = ctx.args[0];
     if (what === 'cv') {

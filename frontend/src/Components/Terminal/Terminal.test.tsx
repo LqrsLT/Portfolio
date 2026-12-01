@@ -158,6 +158,38 @@ describe('Terminal', () => {
     expect(screen.queryByRole('button', { name: 'projects' })).toBeNull();
   });
 
+  it('leaves claude mode on a second ctrl+c, not the first', async () => {
+    render(<Terminal actions={actions()} />);
+    type('claude');
+    await screen.findByText('Welcome back, guest!');
+    const input = screen.getByLabelText('terminal input');
+
+    fireEvent.keyDown(input, { key: 'c', ctrlKey: true });
+    expect(screen.getByText('Press Ctrl-C again to exit')).toBeDefined();
+    expect(screen.queryByPlaceholderText('help')).toBeNull();
+
+    fireEvent.keyDown(input, { key: 'c', ctrlKey: true });
+    expect(screen.getByPlaceholderText('help')).toBeDefined();
+  });
+
+  it('keeps hold in vim until a quit, ctrl+c or not', async () => {
+    render(<Terminal actions={actions()} />);
+    const input = type('vim');
+    await screen.findByText(/VIM - Vi IMproved/);
+
+    fireEvent.keyDown(input, { key: 'c', ctrlKey: true });
+    expect(
+      screen.getByText(/Type\s+:qa\s+and press <Enter> to exit Vim/),
+    ).toBeDefined();
+    type('exit');
+    expect(screen.getByText('E492: Not an editor command: exit')).toBeDefined();
+    expect(screen.queryByPlaceholderText('help')).toBeNull();
+
+    type(':q');
+    expect(screen.getByText('You escaped vim. Very few do.')).toBeDefined();
+    expect(screen.getByPlaceholderText('help')).toBeDefined();
+  });
+
   it('answers free text in claude mode without a model', async () => {
     render(<Terminal actions={actions()} />);
     type('claude');

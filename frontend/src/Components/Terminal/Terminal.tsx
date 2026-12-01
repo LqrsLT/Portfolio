@@ -9,6 +9,7 @@ import {
 } from '../../api/client';
 import { isAbort } from '../../terminal/abort';
 import {
+  leaveClaude,
   runClaude,
   SLASH_COMMANDS,
   SPINNER_VERBS,
@@ -16,6 +17,7 @@ import {
 import { argumentsFor, complete } from '../../terminal/complete';
 import { ORDER, WELCOME } from '../../terminal/registry';
 import { runInput } from '../../terminal/run';
+import { runVim, VIM_CTRL_C } from '../../terminal/vim';
 import {
   cmd,
   line,
@@ -38,6 +40,9 @@ const FOLD_AFTER = 10;
 const FOLDED_LINES = 8;
 
 const RECENT_COUNT = 3;
+
+// how long a first ctrl+c in claude mode waits for the second
+const EXIT_ARM_MS = 2000;
 
 interface Block {
   // the command the visitor ran, echoed above its output
@@ -169,6 +174,10 @@ export default function Terminal({ actions, focusInput }: TerminalProps) {
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<TerminalMode>('shell');
   const [verb, setVerb] = useState(SPINNER_VERBS[0]);
+  // the mode vim drops you back in, since it can be opened from claude too
+  const [vimReturn, setVimReturn] = useState<TerminalMode>('shell');
+  const [exitArmed, setExitArmed] = useState(false);
+  const armTimer = useRef<number | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
@@ -188,6 +197,9 @@ export default function Terminal({ actions, focusInput }: TerminalProps) {
     return () => {
       controllerRef.current?.abort();
       lifetime.abort();
+      if (armTimer.current !== null) {
+        window.clearTimeout(armTimer.current);
+      }
     };
   }, []);
 
@@ -220,6 +232,9 @@ export default function Terminal({ actions, focusInput }: TerminalProps) {
     } else {
       print({ input: raw, lines: result.lines, mode, call: result.call });
     }
+    if (next === 'vim' && mode !== 'vim') {
+      setVimReturn(mode);
+    }
     if (next !== mode) {
       setMode(next);
     }
@@ -231,6 +246,15 @@ export default function Terminal({ actions, focusInput }: TerminalProps) {
     }
     setInput('');
     setPastIndex(null);
+    // nothing in vim reaches the commands, and nothing in it takes time
+    if (mode === 'vim') {
+      const result = runVim(raw);
+      print({ input: raw, lines: result.lines, mode });
+      if (result.mode) {
+        setMode(vimReturn);
+      }
+      return;
+    }
     // claude code ignores an empty prompt, the shell echoes it
     if (mode === 'claude' && !raw.trim()) {
       return;
@@ -336,7 +360,7 @@ export default function Terminal({ actions, focusInput }: TerminalProps) {
     }
 
     // an empty line lets tab move focus on, so the keyboard is never trapped here
-    if (e.key === 'Tab' && input.trim() && !e.shiftKey) {
+    if (e.key === 'Tab' && input.trim() && !e.shiftKey && mode !== 'vim') {
       e.preventDefault();
       onTab().catch((cause: unknown) => {
         if (!isAbort(cause)) {
@@ -362,10 +386,35 @@ export default function Terminal({ actions, focusInput }: TerminalProps) {
         interrupt();
         return;
       }
-      // the shell shows the line it dropped, claude code just empties the box
-      if (mode === 'shell') {
-        print({ input, lines: [], mode, interrupted: true });
+      // the joke is that it does not work here
+      if (mode === 'vim') {
+        print({ lines: [VIM_CTRL_C], mode });
+        return;
       }
+      // claude code: a typed line is cleared, an empty one asks for a second press
+      if (mode === 'claude') {
+        if (input) {
+          setInput('');
+          return;
+        }
+        if (armTimer.current !== null) {
+          window.clearTimeout(armTimer.current);
+          armTimer.current = null;
+        }
+        if (exitArmed) {
+          setExitArmed(false);
+          print({ lines: leaveClaude().lines, mode });
+          setMode('shell');
+          return;
+        }
+        setExitArmed(true);
+        armTimer.current = window.setTimeout(() => {
+          armTimer.current = null;
+          setExitArmed(false);
+        }, EXIT_ARM_MS);
+        return;
+      }
+      print({ input, lines: [], mode, interrupted: true });
       setInput('');
       return;
     }
@@ -410,8 +459,12 @@ export default function Terminal({ actions, focusInput }: TerminalProps) {
     <>
       {block.input !== undefined && (
         <p className="whitespace-pre-wrap text-stroke/70">
-          <span className="text-accent">$ </span>
-          {block.input}
+          {block.mode === 'vim' ? (
+            <span className="text-stroke/80">:</span>
+          ) : (
+            <span className="text-accent">$ </span>
+          )}
+          {block.mode === 'vim' ? block.input.replace(/^:/, '') : block.input}
           {block.interrupted && '^C'}
         </p>
       )}
@@ -542,13 +595,23 @@ export default function Terminal({ actions, focusInput }: TerminalProps) {
             />
           </div>
           <p className="text-stroke/60">
-            <SegmentView segment={cmd('?', '?')} onRun={onRun} /> for shortcuts
+            {exitArmed ? (
+              'Press Ctrl-C again to exit'
+            ) : (
+              <>
+                <SegmentView segment={cmd('?', '?')} onRun={onRun} /> for
+                shortcuts
+              </>
+            )}
           </p>
         </div>
       ) : (
         <div className="flex items-center gap-2 border-t border-stroke/20 pt-2">
-          <span aria-hidden="true" className="text-accent">
-            $
+          <span
+            aria-hidden="true"
+            className={mode === 'vim' ? 'text-stroke/80' : 'text-accent'}
+          >
+            {mode === 'vim' ? ':' : '$'}
           </span>
           <input
             ref={inputRef}
@@ -559,7 +622,7 @@ export default function Terminal({ actions, focusInput }: TerminalProps) {
             autoComplete="off"
             spellCheck={false}
             className="min-w-0 flex-1 bg-transparent caret-accent outline-none placeholder:text-stroke/70"
-            placeholder="help"
+            placeholder={mode === 'vim' ? '' : 'help'}
           />
         </div>
       )}

@@ -15,8 +15,9 @@ export interface Line {
   muted?: boolean;
 }
 
-// The plain shell, or the one dressed up as Claude Code. Same commands in both.
-export type TerminalMode = 'shell' | 'claude';
+// The plain shell, the one dressed up as Claude Code, or vim, which only lets go
+// on a quit.
+export type TerminalMode = 'shell' | 'claude' | 'vim';
 
 export interface CommandResult {
   lines: Line[];
@@ -52,6 +53,9 @@ export interface CommandContext {
 export interface Command {
   name: string;
   summary: string;
+  // whether anything may follow the name. One that takes nothing, given more, is
+  // not run with the rest thrown away.
+  takesArgs?: boolean;
   run: (ctx: CommandContext) => Promise<CommandResult> | CommandResult;
 }
 

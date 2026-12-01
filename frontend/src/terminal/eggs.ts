@@ -1,5 +1,6 @@
 import { isAbort } from './abort';
 import { blank, cmd, line, text, type Command, type Line } from './types';
+import { VIM_SPLASH } from './vim';
 
 // None of these are in help or man. They are here to be found.
 
@@ -12,6 +13,7 @@ const claude: Command = {
 const sudo: Command = {
   name: 'sudo',
   summary: 'ask nicely',
+  takesArgs: true,
   run: ({ rest }) => {
     // xkcd 149
     if (rest.toLowerCase() === 'make me a sandwich') {
@@ -32,6 +34,7 @@ const sudo: Command = {
 const make: Command = {
   name: 'make',
   summary: 'build something',
+  takesArgs: true,
   run: ({ rest }) => {
     if (rest.toLowerCase() === 'me a sandwich') {
       return { lines: [line(text('What? Make it yourself.'))] };
@@ -49,6 +52,7 @@ const make: Command = {
 const rm: Command = {
   name: 'rm',
   summary: 'delete things',
+  takesArgs: true,
   run: ({ args }) => {
     if (args.some((arg) => /^-[a-z]*r[a-z]*$/.test(arg))) {
       return {
@@ -68,12 +72,9 @@ const rm: Command = {
 const vim: Command = {
   name: 'vim',
   summary: 'the editor',
-  run: () => ({
-    lines: [
-      line(text('You are in vim now. Type '), cmd(':q'), text(' to get out.')),
-      line(text('Good luck.')),
-    ],
-  }),
+  // a file name is fine, vim opens empty either way
+  takesArgs: true,
+  run: () => ({ lines: VIM_SPLASH, mode: 'vim' }),
 };
 
 const quitVim: Command = {
@@ -85,6 +86,7 @@ const quitVim: Command = {
 const emacs: Command = {
   name: 'emacs',
   summary: 'the other editor',
+  takesArgs: true,
   run: () => ({
     lines: [
       line(
@@ -98,6 +100,7 @@ const emacs: Command = {
 const nano: Command = {
   name: 'nano',
   summary: 'the friendly editor',
+  takesArgs: true,
   run: () => ({
     lines: [
       line(text('A sensible choice. Sadly there is nothing here to edit.')),
@@ -197,6 +200,7 @@ export function cowsayLines(said: string): string[] {
 const cowsay: Command = {
   name: 'cowsay',
   summary: 'a cow says it',
+  takesArgs: true,
   run: ({ rest }) => ({
     lines: cowsayLines(rest).map((row) => line(text(row))),
   }),
@@ -283,6 +287,7 @@ const hello: Command = {
 const doIt: Command = {
   name: 'do',
   summary: 'do something',
+  takesArgs: true,
   run: ({ rest, actions }) => {
     if (rest.toLowerCase().replace(/\s+/g, ' ') === 'a barrel roll') {
       actions.barrelRoll();
@@ -307,6 +312,7 @@ const matrix: Command = {
 const git: Command = {
   name: 'git',
   summary: 'version control',
+  takesArgs: true,
   run: ({ args }) => {
     if (args[0] === 'blame') {
       return { lines: [line(text('It was Lars. It is always Lars.'))] };

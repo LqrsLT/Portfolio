@@ -101,6 +101,12 @@ describe('runClaude', () => {
     expect(runs(result?.lines ?? [])).toContain('/model');
   });
 
+  it('reads a question that starts with a command word as a question', async () => {
+    const result = await runClaude('help me with the projects', deps());
+    expect(result?.call).toBeUndefined();
+    expect(runs(result?.lines ?? [])).toContain('projects');
+  });
+
   it('ignores an empty prompt', async () => {
     expect(await runClaude('  ', deps())).toBeNull();
   });
