@@ -29,7 +29,6 @@ function deps(): RunDeps {
     actions: {
       openProject: vi.fn(),
       openAdmin: vi.fn(),
-      closeTerminal: vi.fn(),
       barrelRoll: vi.fn(),
     },
   };
@@ -60,6 +59,10 @@ describe('reply', () => {
     expect(runs(reply('show me the projects'))).toContain('projects');
   });
 
+  it('does not mistake a question naming Lars for one about him', () => {
+    expect(runs(reply('what does lars do with esp32'))).toContain('find esp32');
+  });
+
   it('hands anything else to find', () => {
     expect(runs(reply('does he know about esp32 matter'))).toContain(
       'find matter',
@@ -87,11 +90,9 @@ describe('runClaude', () => {
     );
   });
 
-  it('goes back to the shell on exit, not closing anything', async () => {
-    const d = deps();
-    expect((await runClaude('exit', d))?.mode).toBe('shell');
-    expect((await runClaude('/exit', d))?.mode).toBe('shell');
-    expect(d.actions.closeTerminal).not.toHaveBeenCalled();
+  it('goes back to the shell on exit', async () => {
+    expect((await runClaude('exit', deps()))?.mode).toBe('shell');
+    expect((await runClaude('/exit', deps()))?.mode).toBe('shell');
   });
 
   it('gives free text a canned reply, not a tool call', async () => {

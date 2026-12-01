@@ -47,7 +47,8 @@ export default function ClaudeWelcome({ recent, help }: ClaudeWelcomeProps) {
           <p className="font-bold">Welcome back, guest!</p>
           <Mascot />
           <div className="text-stroke/70">
-            <p>No model - Raspberry Pi 5, 8 GB</p>
+            <p>No model loaded</p>
+            <p>Raspberry Pi 5, 8 GB</p>
             <p>~/portfolio</p>
           </div>
         </div>

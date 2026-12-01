@@ -205,7 +205,7 @@ const TOPICS: readonly Topic[] = [
     ],
   },
   {
-    words: ['who', 'lars'],
+    words: ['who'],
     reply: [
       line(
         text('Lars built this site. '),
