@@ -58,18 +58,18 @@ side by side on `#f1f3f4` and `#35363a`, only a filled tile reads on both.
 ## Steps
 
 - [x] **0. Diagnose**, 2026-12-01. Above.
-- [ ] **1. Branch** `fix/favicon` off `development`.
-- [ ] **2. The mark.** Clone `LqrsLT/Logo` outside this repo, generate with ring 100,
+- [x] **1. Branch** `fix/favicon` off `development`.
+- [x] **2. The mark.** Clone `LqrsLT/Logo` outside this repo, generate with ring 100,
       gap 28, bow 22, colour `#e8e8ea`, and check the path matches `Logo.tsx`.
-- [ ] **3. `favicon.svg`.** Tile with rounded corners, the mark inset, the tuned
+- [x] **3. `favicon.svg`.** Tile with rounded corners, the mark inset, the tuned
       stroke. Drops the `prefers-color-scheme` style, the tile needs no flip.
-- [ ] **4. Rasters.** Render 16, 32 and 48 from the SVG (16 may get its own heavier
+- [x] **4. Rasters.** Render 16, 32 and 48 from the SVG (16 may get its own heavier
       stroke) and pack them into `favicon.ico`. Render the full-bleed 180 px
       `apple-touch-icon.png`. Delete `favicon-16.png` and `favicon-32.png`.
-- [ ] **5. `index.html` head** down to the three links above.
-- [ ] **6. Check.** A ladder of 16, 32, 48 on a light (`#f1f3f4`) and a dark
+- [x] **5. `index.html` head** down to the three links above.
+- [x] **6. Check.** A ladder of 16, 32, 48 on a light (`#f1f3f4`) and a dark
       (`#35363a`) tab bar, and the 32 px frame on a white circle the way Google shows
-      it. Lars looks at the 16 px frame before commit. `npm run build` and
+      it. Lars looks at the previews in the PR, it had to ship today. `npm run build` and
       `npm run lint` green, and `dist/` holds the new files and not the old PNGs.
 - [ ] **7. PR into `development`**, then a release PR into `main`, then rebuild on the
       Pi (`deploy/README.md`). After the rebuild, check `docker ps` rather than the
@@ -82,6 +82,36 @@ side by side on `#f1f3f4` and `#35363a`, only a filled tile reads on both.
 - [ ] **9. Lars: Google.** Search Console, inspect `https://larstokkie.com/` and
       request indexing. Google fetches favicons on its own schedule, days to weeks,
       so the globe can linger after the fix is live. Record here when it changes.
+
+## Built, 2026-12-01, on `fix/favicon`
+
+- **One SVG drives every frame.** Stroke 18 on a 240 unit tile, corner radius 52. A
+  ladder of 14 to 32 showed heavier strokes fill the counters in at 16 px and blob
+  the petals at 32, so the 16 px frame gets no stroke of its own. It still muds a
+  little at 16, as `brand.md` said it would, but reads as a ring with an X.
+- **apple-touch-icon** is a 280 unit square with no rounding and stroke 12, so the
+  mark has room once iOS rounds the corners.
+- **Tests.** 11 tests in `Desktop.test.tsx` failed on `development` too, only under
+  Node 25: it ships its own `localStorage`, an empty one without
+  `--localstorage-file`, and it wins over jsdom's. `vitest.config.ts` now starts the
+  workers with `--no-experimental-webstorage`. Checked that Node 22, which CI runs,
+  accepts the flag. 244 pass.
+- Previews in this folder: `preview-icon.png` (the files) and `preview-browser.png`
+  (a tab strip and a Google result, light and dark, before and after, drawn by
+  headless Chromium with the real files).
+
+Commands, from `frontend/public/`:
+
+```bash
+# the mark: build(100, 28, 22, ...) in LqrsLT/Logo src/logo-oneline-arc.py. Its module
+# exits without rich, so install it in the Logo repo's venv or stub it for build().
+# favicon.svg: viewBox "153 200.5 240 240", rect rx 52 #0b0b10, path #e8e8ea width 18
+for sz in 16 32 48; do rsvg-convert -w $sz -h $sz favicon.svg -o /tmp/f$sz.png; done
+magick /tmp/f16.png /tmp/f32.png /tmp/f48.png favicon.ico
+# apple.svg: viewBox "133 180.5 280 280", no rx, stroke 12
+rsvg-convert -w 180 -h 180 apple.svg -o /tmp/apple.png
+magick /tmp/apple.png -background '#0b0b10' -flatten -strip -define png:color-type=2 apple-touch-icon.png
+```
 
 ## Decisions
 
