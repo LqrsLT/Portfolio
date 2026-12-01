@@ -47,6 +47,8 @@ function actions() {
   return {
     openProject: vi.fn(),
     openAdmin: vi.fn(),
+    closeTerminal: vi.fn(),
+    barrelRoll: vi.fn(),
   };
 }
 
@@ -91,10 +93,88 @@ describe('Terminal', () => {
 
   it('nudges toward help on unknown input', async () => {
     render(<Terminal actions={actions()} />);
-    type('sudo');
+    type('frobnicate');
     await waitFor(() =>
-      expect(screen.getByText(/I do not know "sudo"/)).toBeDefined(),
+      expect(screen.getByText(/I do not know "frobnicate"/)).toBeDefined(),
     );
+  });
+
+  it('completes a command name on tab', () => {
+    render(<Terminal actions={actions()} />);
+    const input = screen.getByLabelText('terminal input') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'neo' } });
+    fireEvent.keyDown(input, { key: 'Tab' });
+    expect(input.value).toBe('neofetch ');
+  });
+
+  it('completes a project slug after open', async () => {
+    render(<Terminal actions={actions()} />);
+    const input = screen.getByLabelText('terminal input') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'open es' } });
+    fireEvent.keyDown(input, { key: 'Tab' });
+    await waitFor(() => expect(input.value).toBe('open esread '));
+  });
+
+  it('lets tab leave an empty input alone', () => {
+    render(<Terminal actions={actions()} />);
+    const input = screen.getByLabelText('terminal input');
+    const tab = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      bubbles: true,
+      cancelable: true,
+    });
+    input.dispatchEvent(tab);
+    expect(tab.defaultPrevented).toBe(false);
+  });
+
+  it('closes itself on exit', async () => {
+    const a = actions();
+    render(<Terminal actions={a} />);
+    type('exit');
+    await waitFor(() => expect(a.closeTerminal).toHaveBeenCalled());
+  });
+
+  it('turns into claude code and back', async () => {
+    render(<Terminal actions={actions()} />);
+    type('claude');
+    await waitFor(() =>
+      expect(screen.getByText('Welcome back, guest!')).toBeDefined(),
+    );
+    expect(screen.getByPlaceholderText('Try "find esp32"')).toBeDefined();
+
+    type('about');
+    await waitFor(() =>
+      expect(screen.getByText('Hi, I am Lars.')).toBeDefined(),
+    );
+    expect(screen.getByText('(about)')).toBeDefined();
+
+    type('/exit');
+    await waitFor(() =>
+      expect(screen.getByPlaceholderText('help')).toBeDefined(),
+    );
+  });
+
+  it('answers free text in claude mode without a model', async () => {
+    render(<Terminal actions={actions()} />);
+    type('claude');
+    await screen.findByText('Welcome back, guest!');
+    type('what can the volumetric display do');
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'find volumetric' }),
+      ).toBeDefined(),
+    );
+  });
+
+  it('interrupts claude on escape', async () => {
+    render(<Terminal actions={actions()} />);
+    type('claude');
+    await screen.findByText('Welcome back, guest!');
+    const input = type('about');
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(screen.getByText('Interrupted by user')).toBeDefined();
+    await new Promise((done) => setTimeout(done, 700));
+    expect(screen.queryByText('Hi, I am Lars.')).toBeNull();
   });
 
   it('walks the input history with the arrow keys', async () => {
