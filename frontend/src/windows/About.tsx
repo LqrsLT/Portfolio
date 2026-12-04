@@ -4,8 +4,8 @@ import { fetchAbout } from '../api/client';
 import { useApi } from '../state/useApi';
 import { paragraphs } from './paragraphs';
 
-// the intro runs to about six lines on a phone, the narrowest place it is shown
-const INTRO_LINES = 6;
+// the intro runs to about twenty lines on a phone, the narrowest place it is shown
+const INTRO_LINES = 20;
 
 export default function About() {
   const { data, error, loading, retry } = useApi(fetchAbout);
