@@ -158,7 +158,9 @@ namespace LLMS
     {
         std::ostringstream out;
         out << "# Lars Tokkie\n\n";
-        out << "> Embedded and full stack developer. " << text(about, "intro") << "\n\n";
+        // the intro has paragraphs now, and a blockquote would only take the first
+        out << "> Software developer. Go and integrations at work, C++ at home.\n\n";
+        out << text(about, "intro") << "\n\n";
         out << "This is the text of " << SITE_URL
             << ", a portfolio built as a tiling window manager. The page itself needs "
                "javascript.\n\n";
