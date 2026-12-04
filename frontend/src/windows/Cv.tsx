@@ -1,4 +1,5 @@
 import { Download } from 'lucide-react';
+import { paragraphs } from './paragraphs';
 import { yearRange } from './years';
 import { CV_PDF, CV_PDF_AVAILABLE } from '../assets';
 import { WindowError, WindowSkeleton } from '../Components/Window/WindowState';
@@ -18,9 +19,11 @@ export default function Cv() {
             <h2 className="font-mono text-xs lowercase tracking-wide text-stroke/60">
               about
             </h2>
-            <p className="max-w-prose text-sm leading-relaxed text-stroke/80">
-              {data.profile}
-            </p>
+            <div className="flex max-w-prose flex-col gap-3 text-sm leading-relaxed text-stroke/80">
+              {paragraphs(data.profile).map((paragraph) => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
+            </div>
           </section>
 
           <section className="flex flex-col gap-3">
@@ -38,9 +41,11 @@ export default function Cv() {
                       {job.company ? `${job.title}, ${job.company}` : job.title}
                     </span>
                   </div>
-                  <p className="max-w-prose text-sm text-stroke/70">
-                    {job.description}
-                  </p>
+                  <div className="flex max-w-prose flex-col gap-2 text-sm text-stroke/70">
+                    {paragraphs(job.description).map((paragraph) => (
+                      <p key={paragraph}>{paragraph}</p>
+                    ))}
+                  </div>
                   {job.bullets.length > 0 && (
                     <ul className="ml-4 list-disc text-sm text-stroke/70">
                       {job.bullets.map((bullet) => (

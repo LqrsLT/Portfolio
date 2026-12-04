@@ -222,6 +222,47 @@ describe('runInput', () => {
     );
   });
 
+  it('prints each paragraph of the intro on its own, a blank line between', async () => {
+    const d = deps({
+      fetchAbout: vi.fn(async () => ({
+        ...ABOUT,
+        intro: 'First paragraph.\n\nSecond paragraph.',
+      })),
+    });
+    expect(flatten(await runInput('about', d))).toBe(
+      'First paragraph.\n\nSecond paragraph.',
+    );
+  });
+
+  it('spaces the cv profile and a job description into paragraphs', async () => {
+    const d = deps({
+      fetchCv: vi.fn(async () => ({
+        ...CV,
+        profile: 'Profile one.\n\nProfile two.',
+        experience: CV.experience.map((job) => ({
+          ...job,
+          description: 'Job one.\n\nJob two.',
+        })),
+      })),
+    });
+    const lines = (await runInput('cv', d))?.lines ?? [];
+    const texts = lines.map((l) => l.segments.map((s) => s.text).join(''));
+    const profile = texts.findIndex((t) => t.trim() === 'Profile one.');
+    expect(texts.slice(profile, profile + 3).map((t) => t.trim())).toEqual([
+      'Profile one.',
+      '',
+      'Profile two.',
+    ]);
+    const job = texts.findIndex((t) => t.trim() === 'Job one.');
+    expect(texts.slice(job, job + 3).map((t) => t.trim())).toEqual([
+      'Job one.',
+      '',
+      'Job two.',
+    ]);
+    // a wrapped paragraph still hangs in the job's column
+    expect(lines[job].indent).toBe(lines[job + 2].indent);
+  });
+
   it('lists projects with a clickable open command each', async () => {
     const result = await runInput('projects', deps());
     expect(segments(result)).toContainEqual({
