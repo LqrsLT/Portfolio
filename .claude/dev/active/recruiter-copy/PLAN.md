@@ -62,8 +62,16 @@ the app is MyReadest on his phone). "It is a good project". Same branch.
 - The section order and the project order stay as they are.
 - MyReadest goes in second, after Kalai. The other projects keep their order behind it.
 - MyReadest gets no link while `LqrsLT/read` is private.
+- Lars's own title is Software Engineer (Lars, 2026-12-05): page title, meta and og text,
+  the json-ld `jobTitle`, the share image, the llms.txt tagline, the cv profile and the
+  cv pdf's header. The Digitect row, the intro's "software developer at Digitect" and the
+  cv's job line keep "Software Developer": that is the job's own title (it was "Software
+  Developer Intern" until 2026-12-01).
 
 ## For Lars to check
+
+- Is the Digitect title still Software Developer? If it is Software Engineer too, the
+  job row, the intro and the cv's job line change with it.
 
 - MyReadest: its title, its place in the list, and no link (the repo is private; it can
   link once public).
