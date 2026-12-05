@@ -65,17 +65,21 @@ Lars, 2026-12-05: "add more skills, like myreadest added a few around local ai".
       font's ligatures, which drew `C++` with the two plus signs joined.
 - [x] 4a. More skills: the new rows and tags above. 67 tags seed, 41 chips show
       (was 25).
-- [ ] 4b. No joined glyphs in the mono font, site wide (Lars, 2026-12-05): JetBrains
+- [x] 4b. No joined glyphs in the mono font, site wide (Lars, 2026-12-05): JetBrains
       Mono draws `C++` with the plus signs joined, in the skill chips too.
       `fontFeatureSettings: '"calt" 0'` on `fontFamily.mono` in `tailwind.config.js`.
       Tested: `"calt" 0` stops `++`, `->` and `==` joining, `"liga" 0` does not. The
       `font-mono` utility and preflight's `code, pre` carry it, and form fields inherit
       it, so the terminal's input line is covered too.
 - [x] 5. llms.txt tagline in `backend/src/llms/llms.cpp`.
-- [ ] 6. `cv/cv.html` and a reprinted `cv.pdf`, still one page. MyReadest may earn a
-      line in its projects.
-- [ ] 7. `npm run build`, `npm run lint`, `npm test`, typecheck, backend build.
-- [ ] 8. After merge: the migration below on the Pi.
+- [x] 6. `cv/cv.html` and a reprinted `cv.pdf`, one page: Software Engineer under the
+      name, larstokkie.com in the contact line, the profile from the seed (shortened),
+      MyReadest first in the projects, seven animations on the display (it said six),
+      the skills from the site, spoken languages folded into skills. "References
+      available on request." went to keep it on one page.
+- [x] 7. `npm run build`, `npm run lint`, `npm run typecheck`, `npx vitest run` (310
+      passed, 28 files), backend built in Docker after the llms.txt change (2026-12-05).
+- [ ] 8. After merge and release: `pi-migration.sql` on the Pi (see below).
 
 ## Decisions
 
@@ -97,7 +101,10 @@ Lars, 2026-12-05: "add more skills, like myreadest added a few around local ai".
 - JavaScript and Next.js stay off MyReadest, they oversell it (Lars, 2026-12-05). Their
   skill rows go too, nothing else used them.
 - OpenAPI and AsyncAPI stay on Digitect. Lars never worked on those exports himself,
-  but keeps the tags (2026-12-05).
+  but keeps the tags (2026-12-05). The cv names them only as what the tool exports, not
+  in its tools line.
+- llms.txt needs nothing more: it is built from the database, and its one fixed line,
+  the tagline, is done. robots.txt and sitemap.xml hold nothing this branch changed.
 
 ## For Lars to check
 
@@ -112,10 +119,24 @@ Lars, 2026-12-05: "add more skills, like myreadest added a few around local ai".
 
 ## Pi migration
 
-(filled in once the seed text is final)
+`pi-migration.sql` in this folder, generated from the difference between main's
+`db/init.sql` (the same as this branch's base, 33cf86d) and this branch's. It updates the
+intro, the cv profile, every changed project field and the skill sort orders by slug,
+and inserts MyReadest, the new skills and the new tags with `ON CONFLICT DO NOTHING`.
+Run in one transaction with `ON_ERROR_STOP`.
 
-- MyReadest: first move the projects from `sort_order` 1 up by one, then insert the row
-  with the sequence's id, then its four tags.
-- More skills: `UPDATE skills SET sort_order = sort_order + 40 WHERE kind = 'domain'`,
-  then insert the 13 new skill rows, then every new `project_skills` pair (by slug, as
-  in `init.sql`, so the ids on the Pi do not matter).
+Tested 2026-12-05 on a database seeded from main's `init.sql`: after one run and after a
+second run, its content equals a fresh seed of this branch's `init.sql`.
+
+Not checked: whether the live database still equals main's seed (a read-only look over
+ssh was refused). The migration finds rows by slug, so drift cannot make it fail; it
+would overwrite a live edit to any field it rewrites.
+
+Run on the Pi from the clone, after the release is deployed (the plan folder is in
+`closed/` by then):
+
+```bash
+docker compose --env-file .env -f deploy/pi.compose.yml exec -T portfolio-db \
+    psql -U portfolio -d portfolio -v ON_ERROR_STOP=1 \
+    < .claude/dev/closed/recruiter-copy/pi-migration.sql
+```
