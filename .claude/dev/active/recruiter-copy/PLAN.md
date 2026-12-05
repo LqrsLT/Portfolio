@@ -36,8 +36,7 @@ Lars, 2026-12-05: "add more skills, like myreadest added a few around local ai".
   Tagged TypeScript, React, Docker and APIs and integrations.
 - **More skills**, each backed by a repo:
   - MyReadest: Local AI, ONNX Runtime, WebGPU, WebAssembly (the worker's CPU
-    fallback), JavaScript (the worker is plain JS), Next.js, Raspberry Pi, Bash/Shell
-    (three scripts), Linux and Automated testing.
+    fallback), Raspberry Pi, Bash/Shell (three scripts), Linux and Automated testing.
   - Volumetric display: FreeRTOS (`xTaskCreate` in `main.cpp`).
   - RGB lamp: Electronics (PT4115 drivers, 2N7002 on the dim pins, optocouplers).
   - This site: Raspberry Pi, Web security (TOTP login, bcrypt, rate limits, headers) and
@@ -64,8 +63,14 @@ Lars, 2026-12-05: "add more skills, like myreadest added a few around local ai".
 - [x] 3a. MyReadest as a project: seed row, tags, second in the list.
 - [x] 4. `index.html` head, `og/og.html` and a new `og.png`. The tagline turns off the
       font's ligatures, which drew `C++` with the two plus signs joined.
-- [x] 4a. More skills: the new rows and tags above. 69 tags seed, 43 chips show
+- [x] 4a. More skills: the new rows and tags above. 67 tags seed, 41 chips show
       (was 25).
+- [ ] 4b. No joined glyphs in the mono font, site wide (Lars, 2026-12-05): JetBrains
+      Mono draws `C++` with the plus signs joined, in the skill chips too.
+      `fontFeatureSettings: '"calt" 0'` on `fontFamily.mono` in `tailwind.config.js`.
+      Tested: `"calt" 0` stops `++`, `->` and `==` joining, `"liga" 0` does not. The
+      `font-mono` utility and preflight's `code, pre` carry it, and form fields inherit
+      it, so the terminal's input line is covered too.
 - [x] 5. llms.txt tagline in `backend/src/llms/llms.cpp`.
 - [ ] 6. `cv/cv.html` and a reprinted `cv.pdf`, still one page. MyReadest may earn a
       line in its projects.
@@ -89,6 +94,10 @@ Lars, 2026-12-05: "add more skills, like myreadest added a few around local ai".
 - Not tagged on MyReadest: Rust and Tauri. The app is built on them, but the fork's
   changes hold no Rust, and the Android build only drives Tauri's CLI.
 - Kalai gets no new skills: its child theme is not on disk to check.
+- JavaScript and Next.js stay off MyReadest, they oversell it (Lars, 2026-12-05). Their
+  skill rows go too, nothing else used them.
+- OpenAPI and AsyncAPI stay on Digitect. Lars never worked on those exports himself,
+  but keeps the tags (2026-12-05).
 
 ## For Lars to check
 
@@ -100,8 +109,6 @@ Lars, 2026-12-05: "add more skills, like myreadest added a few around local ai".
 - MyReadest's lessons: small edits to upstream files, and the GPU gibberish fix. Others
   on hand: one cache key so PC audio plays on the phone, and a cache that failed
   silently after a crash (plan 04).
-- New skills: OpenAPI and AsyncAPI on Digitect (did your own work touch those
-  exports?), and JavaScript and Next.js on MyReadest. Drop any that oversell.
 
 ## Pi migration
 
@@ -110,5 +117,5 @@ Lars, 2026-12-05: "add more skills, like myreadest added a few around local ai".
 - MyReadest: first move the projects from `sort_order` 1 up by one, then insert the row
   with the sequence's id, then its four tags.
 - More skills: `UPDATE skills SET sort_order = sort_order + 40 WHERE kind = 'domain'`,
-  then insert the 15 new skill rows, then every new `project_skills` pair (by slug, as
+  then insert the 13 new skill rows, then every new `project_skills` pair (by slug, as
   in `init.sql`, so the ids on the Pi do not matter).
