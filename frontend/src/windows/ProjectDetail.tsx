@@ -3,6 +3,7 @@ import GithubMark from '../Components/Icons/GithubMark';
 import { WindowError, WindowSkeleton } from '../Components/Window/WindowState';
 import { fetchProjects } from '../api/client';
 import { useApi } from '../state/useApi';
+import { paragraphs } from './paragraphs';
 import { yearRange } from './years';
 
 interface ProjectDetailProps {
@@ -43,9 +44,13 @@ export default function ProjectDetail({
           </span>
         )}
       </div>
-      <p className="max-w-prose text-sm leading-relaxed text-stroke/80">
-        {project.longDescription || project.shortDescription}
-      </p>
+      <div className="flex max-w-prose flex-col gap-3 text-sm leading-relaxed text-stroke/80">
+        {paragraphs(project.longDescription || project.shortDescription).map(
+          (paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ),
+        )}
+      </div>
       {project.skills.length > 0 && (
         <ul className="flex flex-wrap gap-2">
           {project.skills.map((skill) => {
@@ -88,7 +93,11 @@ export default function ProjectDetail({
                 {link.type === 'github' ? (
                   <GithubMark />
                 ) : (
-                  <ExternalLink size={16} strokeWidth={1.5} aria-hidden="true" />
+                  <ExternalLink
+                    size={16}
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
                 )}
                 {link.label}
               </a>

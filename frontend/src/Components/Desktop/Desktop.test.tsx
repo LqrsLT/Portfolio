@@ -47,7 +47,7 @@ function api(path: string) {
     return PROJECTS;
   }
   if (path.includes('about')) {
-    return { text: 'hello' };
+    return { intro: 'hello', email: 'lars@example.com' };
   }
   if (path.includes('skills')) {
     return [
@@ -56,7 +56,13 @@ function api(path: string) {
       { ...JAVA, projectCount: 1 },
     ];
   }
-  return { summary: '', experience: [], education: [], contact: null };
+  return {
+    profile: '',
+    experience: [],
+    education: [],
+    expertise: [],
+    contact: { email: 'lars@example.com', location: '', languages: [] },
+  };
 }
 
 beforeEach(() => {

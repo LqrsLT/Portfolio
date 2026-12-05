@@ -1,0 +1,105 @@
+<!doctype html>
+<!--
+  Source of frontend/public/og.png, the link preview image. Print it from the repo root with:
+  chromium --headless --hide-scrollbars --force-device-scale-factor=1 --window-size=1200,630 --screenshot=frontend/public/og.png og/og.html
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Lars Tokkie - share image</title>
+    <style>
+      @font-face {
+        font-family: 'Inter';
+        font-weight: 600;
+        src: url('../frontend/src/fonts/inter-v20-latin-600.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'JetBrains Mono';
+        font-weight: 400;
+        src: url('../frontend/src/fonts/jetbrains-mono-v24-latin-regular.woff2')
+          format('woff2');
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background: #0b0b10;
+        color: #e8e8ea;
+      }
+      .frame {
+        position: absolute;
+        inset: 40px;
+        border: 2px solid #22d3ee;
+        box-shadow: 0 0 28px rgba(34, 211, 238, 0.35);
+        display: flex;
+        flex-direction: column;
+      }
+      .bar {
+        height: 46px;
+        padding: 0 22px;
+        display: flex;
+        align-items: center;
+        border-bottom: 2px solid #22d3ee;
+        font: 20px 'JetBrains Mono', monospace;
+      }
+      .body {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 58px;
+        padding: 0 0 46px 82px;
+      }
+      svg {
+        width: 240px;
+        height: 240px;
+        flex: none;
+      }
+      h1 {
+        font: 600 72px 'Inter', sans-serif;
+        letter-spacing: -0.02em;
+      }
+      .tagline {
+        margin-top: 22px;
+        font: 26px 'JetBrains Mono', monospace;
+        /* the font joins ++ into one glyph, and C++ should read as C++ */
+        font-variant-ligatures: none;
+        color: rgba(232, 232, 234, 0.75);
+      }
+      .url {
+        margin-top: 40px;
+        font: 22px 'JetBrains Mono', monospace;
+        color: #22d3ee;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="frame">
+      <div class="bar">~ lars</div>
+      <div class="body">
+        <svg
+          viewBox="167 214.5 212 212"
+          fill="none"
+          stroke="#e8e8ea"
+          stroke-width="7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path
+            d="M 368.63 349.74 A 100.00 100.00 0 0 0 343.71 249.79 A 100.00 100.00 0 0 0 202.29 249.79 A 100.00 100.00 0 0 0 202.29 391.21 A 238.27 238.27 0 0 0 343.71 249.79 A 238.27 238.27 0 0 0 202.29 391.21 A 100.00 100.00 0 0 0 343.71 391.21 A 238.27 238.27 0 0 0 202.29 249.79 A 238.27 238.27 0 0 0 343.71 391.21"
+          />
+        </svg>
+        <div>
+          <h1>Lars Tokkie</h1>
+          <p class="tagline">software engineer, Go and C++</p>
+          <p class="url">larstokkie.com</p>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
