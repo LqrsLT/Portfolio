@@ -12,11 +12,11 @@ afterEach(cleanup);
 
 describe('About while loading', () => {
   // the phone stack shifts if this is shorter than the intro it stands in for
-  it('reserves six lines for the intro', () => {
+  it('reserves twenty lines for the intro', () => {
     const { container } = render(<About />);
     const skeleton = container.querySelector(
       '[aria-hidden="true"].leading-relaxed',
     );
-    expect(skeleton?.children).toHaveLength(6);
+    expect(skeleton?.children).toHaveLength(20);
   });
 });

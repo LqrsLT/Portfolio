@@ -1,5 +1,6 @@
 import type { Host, Project, ProjectSkill } from '../api/types';
 import { CV_PDF, CV_PDF_AVAILABLE } from '../assets';
+import { paragraphs } from '../windows/paragraphs';
 import { visibleSkills } from '../windows/visibleSkills';
 import { yearRange } from '../windows/years';
 import { isAbort } from './abort';
@@ -73,12 +74,19 @@ const help: Command = {
   },
 };
 
+// One line per paragraph with a blank line between, the way the windows space them.
+function spaced(value: string, toLine: (paragraph: string) => Line): Line[] {
+  return paragraphs(value).flatMap((paragraph, i) =>
+    i === 0 ? [toLine(paragraph)] : [blank(), toLine(paragraph)],
+  );
+}
+
 const about: Command = {
   name: 'about',
   summary: 'who Lars is',
   run: async ({ api, signal }) => {
     const data = await api.fetchAbout(signal);
-    return { lines: [line(text(data.intro))] };
+    return { lines: spaced(data.intro, (paragraph) => line(text(paragraph))) };
   },
 };
 
@@ -297,7 +305,7 @@ const cv: Command = {
     return {
       lines: [
         heading('about'),
-        hanging(2, data.profile),
+        ...spaced(data.profile, (paragraph) => hanging(2, paragraph)),
         blank(),
         heading('experience'),
         ...data.experience.flatMap((job) => [
@@ -311,7 +319,7 @@ const cv: Command = {
             ),
             indent: column,
           },
-          ...(job.description ? [hanging(column, job.description)] : []),
+          ...spaced(job.description, (paragraph) => hanging(column, paragraph)),
           ...job.bullets.map((bullet) => ({
             ...hanging(column, `- ${bullet}`),
             indent: column + 2,

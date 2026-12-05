@@ -14,11 +14,16 @@ module.exports = {
       },
       fontFamily: {
         mono: [
-          '"JetBrains Mono"',
-          'ui-monospace',
-          'SFMono-Regular',
-          'Menlo',
-          'monospace',
+          [
+            '"JetBrains Mono"',
+            'ui-monospace',
+            'SFMono-Regular',
+            'Menlo',
+            'monospace',
+          ],
+          // calt off: the font joins ++, -> and == into one glyph, and C++ should read
+          // as C++. Form fields inherit it, so the terminal's input line does too.
+          { fontFeatureSettings: '"calt" 0' },
         ],
         sans: ['Inter', 'system-ui', 'sans-serif'],
       },
