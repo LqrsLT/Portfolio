@@ -46,8 +46,9 @@ Lars, 2026-12-05: "add more skills, like myreadest added a few around local ai".
   - WorldMap: GIS (geopandas, rasterio, pyproj, shapely) and Automated testing (pytest).
   - Logo: SVG.
   - Digitect: OpenAPI and AsyncAPI, the formats EC-API-Design exports.
-  - New rows sort after the old ones of their kind (language 13, tools 60 on,
-    domains 80 on). Nothing existing moves.
+  - A project's chips follow `sort_order` across kinds, so the domains move up to 80 on
+    and the new tools take 39 to 46. Chips still read languages, then tools, then
+    domains. JavaScript is language 13.
 - **The share image** has no source in the repo. It gets one, `og/og.html`, printed
   with chromium like the cv.
 - Facts only from the repos, the READMEs and Lars. Anything inferred is listed below
@@ -63,7 +64,8 @@ Lars, 2026-12-05: "add more skills, like myreadest added a few around local ai".
 - [x] 3a. MyReadest as a project: seed row, tags, second in the list.
 - [x] 4. `index.html` head, `og/og.html` and a new `og.png`. The tagline turns off the
       font's ligatures, which drew `C++` with the two plus signs joined.
-- [ ] 4a. More skills: the new rows and tags above.
+- [x] 4a. More skills: the new rows and tags above. 69 tags seed, 43 chips show
+      (was 25).
 - [x] 5. llms.txt tagline in `backend/src/llms/llms.cpp`.
 - [ ] 6. `cv/cv.html` and a reprinted `cv.pdf`, still one page. MyReadest may earn a
       line in its projects.
@@ -107,5 +109,6 @@ Lars, 2026-12-05: "add more skills, like myreadest added a few around local ai".
 
 - MyReadest: first move the projects from `sort_order` 1 up by one, then insert the row
   with the sequence's id, then its four tags.
-- More skills: insert the 15 new skill rows, then every new `project_skills` pair (by
-  slug, as in `init.sql`, so the ids on the Pi do not matter).
+- More skills: `UPDATE skills SET sort_order = sort_order + 40 WHERE kind = 'domain'`,
+  then insert the 15 new skill rows, then every new `project_skills` pair (by slug, as
+  in `init.sql`, so the ids on the Pi do not matter).
