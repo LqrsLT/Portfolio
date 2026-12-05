@@ -45,8 +45,8 @@ the app is MyReadest on his phone). "It is a good project". Same branch.
       prints paragraphs. Tests.
 - [x] 3. Seed copy and the new domain.
 - [x] 3a. MyReadest as a project: seed row, tags, second in the list.
-- [ ] 4. `index.html` head, `og/og.html` and a new `og.png`. Written, not committed
-      yet (2026-12-05).
+- [x] 4. `index.html` head, `og/og.html` and a new `og.png`. The tagline turns off the
+      font's ligatures, which drew `C++` with the two plus signs joined.
 - [x] 5. llms.txt tagline in `backend/src/llms/llms.cpp`.
 - [ ] 6. `cv/cv.html` and a reprinted `cv.pdf`, still one page. MyReadest may earn a
       line in its projects.
