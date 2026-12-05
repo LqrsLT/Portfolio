@@ -15,6 +15,8 @@ Digitect.
 Lars, 2026-12-05: add the Readest fork that adds the Kokoro voice (`~/Projects/Zelf/Read`,
 the app is MyReadest on his phone). "It is a good project". Same branch.
 
+Lars, 2026-12-05: "add more skills, like myreadest added a few around local ai".
+
 ## Approach
 
 - **Paragraphs.** The about intro and the project descriptions get a few short
@@ -32,6 +34,20 @@ the app is MyReadest on his phone). "It is a good project". Same branch.
   the Read repo's `.claude/docs/product.md`, `readest-tts.md` and plans 02 to 04, and
   its diff against `upstream/main` (TypeScript and React, a Pi deploy in Docker).
   Tagged TypeScript, React, Docker and APIs and integrations.
+- **More skills**, each backed by a repo:
+  - MyReadest: Local AI, ONNX Runtime, WebGPU, WebAssembly (the worker's CPU
+    fallback), JavaScript (the worker is plain JS), Next.js, Raspberry Pi, Bash/Shell
+    (three scripts), Linux and Automated testing.
+  - Volumetric display: FreeRTOS (`xTaskCreate` in `main.cpp`).
+  - RGB lamp: Electronics (PT4115 drivers, 2N7002 on the dim pins, optocouplers).
+  - This site: Raspberry Pi, Web security (TOTP login, bcrypt, rate limits, headers) and
+    Automated testing (28 test files).
+  - Haskell platformer: Functional programming.
+  - WorldMap: GIS (geopandas, rasterio, pyproj, shapely) and Automated testing (pytest).
+  - Logo: SVG.
+  - Digitect: OpenAPI and AsyncAPI, the formats EC-API-Design exports.
+  - New rows sort after the old ones of their kind (language 13, tools 60 on,
+    domains 80 on). Nothing existing moves.
 - **The share image** has no source in the repo. It gets one, `og/og.html`, printed
   with chromium like the cv.
 - Facts only from the repos, the READMEs and Lars. Anything inferred is listed below
@@ -47,6 +63,7 @@ the app is MyReadest on his phone). "It is a good project". Same branch.
 - [x] 3a. MyReadest as a project: seed row, tags, second in the list.
 - [x] 4. `index.html` head, `og/og.html` and a new `og.png`. The tagline turns off the
       font's ligatures, which drew `C++` with the two plus signs joined.
+- [ ] 4a. More skills: the new rows and tags above.
 - [x] 5. llms.txt tagline in `backend/src/llms/llms.cpp`.
 - [ ] 6. `cv/cv.html` and a reprinted `cv.pdf`, still one page. MyReadest may earn a
       line in its projects.
@@ -67,6 +84,9 @@ the app is MyReadest on his phone). "It is a good project". Same branch.
   cv pdf's header. The Digitect row, the intro's "software developer at Digitect" and the
   cv's job line keep "Software Developer": that is the job's own title (it was "Software
   Developer Intern" until 2026-12-01).
+- Not tagged on MyReadest: Rust and Tauri. The app is built on them, but the fork's
+  changes hold no Rust, and the Android build only drives Tauri's CLI.
+- Kalai gets no new skills: its child theme is not on disk to check.
 
 ## For Lars to check
 
@@ -78,6 +98,8 @@ the app is MyReadest on his phone). "It is a good project". Same branch.
 - MyReadest's lessons: small edits to upstream files, and the GPU gibberish fix. Others
   on hand: one cache key so PC audio plays on the phone, and a cache that failed
   silently after a crash (plan 04).
+- New skills: OpenAPI and AsyncAPI on Digitect (did your own work touch those
+  exports?), and JavaScript and Next.js on MyReadest. Drop any that oversell.
 
 ## Pi migration
 
@@ -85,3 +107,5 @@ the app is MyReadest on his phone). "It is a good project". Same branch.
 
 - MyReadest: first move the projects from `sort_order` 1 up by one, then insert the row
   with the sequence's id, then its four tags.
+- More skills: insert the 15 new skill rows, then every new `project_skills` pair (by
+  slug, as in `init.sql`, so the ids on the Pi do not matter).
