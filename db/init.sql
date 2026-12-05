@@ -348,7 +348,7 @@ INSERT INTO resume_languages (contact_id, language) VALUES
 
 -- Resume profile
 INSERT INTO resume_profile (text) VALUES
-('Software developer and Computer Science student. At Digitect I write Go on EC-API-Design, which generates an organisation''s API contracts from its data models. Integration work is what I enjoy most right now: APIs, message contracts, and the code between two systems that have to agree on their data. For work I prefer Go or Rust. At home I write C++ for ESP32 hardware, and I take a project all the way from the firmware to the app or page that talks to it.');
+('Software engineer and Computer Science student. At Digitect I write Go on EC-API-Design, which generates an organisation''s API contracts from its data models. Integration work is what I enjoy most right now: APIs, message contracts, and the code between two systems that have to agree on their data. For work I prefer Go or Rust. At home I write C++ for ESP32 hardware, and I take a project all the way from the firmware to the app or page that talks to it.');
 
 -- Resume education
 INSERT INTO resume_education (degree, school, start_year, end_year, sort_order) VALUES
