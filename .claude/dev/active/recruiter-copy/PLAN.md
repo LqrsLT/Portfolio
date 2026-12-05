@@ -44,7 +44,7 @@ the app is MyReadest on his phone). "It is a good project". Same branch.
 - [x] 2. Paragraph helper, used in About, ProjectDetail and Cv. Terminal `about`
       prints paragraphs. Tests.
 - [x] 3. Seed copy and the new domain.
-- [ ] 3a. MyReadest as a project: seed row, tags, second in the list.
+- [x] 3a. MyReadest as a project: seed row, tags, second in the list.
 - [ ] 4. `index.html` head, `og/og.html` and a new `og.png`. Written, not committed
       yet (2026-12-05).
 - [x] 5. llms.txt tagline in `backend/src/llms/llms.cpp`.
